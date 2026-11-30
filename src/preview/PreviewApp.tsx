@@ -74,7 +74,11 @@ export function PreviewApp() {
         <a href="?boardView&failLoad" className="text-accent">
           a load error
         </a>
-        ).
+        ), and labels on{' '}
+        <a href="?labels" className="text-accent">
+          the labels playground
+        </a>
+        .
       </p>
       <nav aria-label="Sections" className="flex flex-wrap gap-12 py-16">
         {['Foundations', ...DESIGN_SYSTEM_SECTIONS].map((title) => (
