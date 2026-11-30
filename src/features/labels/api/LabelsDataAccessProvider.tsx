@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { LabelsDataAccess } from '../types'
+import { LabelsDataAccessContext } from './LabelsDataAccessContext'
 
 type LabelsDataAccessProviderProps = {
   dataAccess: LabelsDataAccess
@@ -7,8 +8,13 @@ type LabelsDataAccessProviderProps = {
 }
 
 /** Gives the label hooks their data access. The app layer provides the real one. */
-export function LabelsDataAccessProvider(
-  _props: LabelsDataAccessProviderProps,
-): ReactNode {
-  throw new Error('not implemented')
+export function LabelsDataAccessProvider({
+  dataAccess,
+  children,
+}: LabelsDataAccessProviderProps) {
+  return (
+    <LabelsDataAccessContext value={dataAccess}>
+      {children}
+    </LabelsDataAccessContext>
+  )
 }

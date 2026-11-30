@@ -1,4 +1,4 @@
-import { createContext } from 'react'
+import { createContext, useContext } from 'react'
 import type { LabelsDataAccess } from '../types'
 
 export const LabelsDataAccessContext = createContext<LabelsDataAccess | null>(
@@ -7,5 +7,11 @@ export const LabelsDataAccessContext = createContext<LabelsDataAccess | null>(
 
 /** The labels data access. Throws outside `LabelsDataAccessProvider`. */
 export function useLabelsDataAccess(): LabelsDataAccess {
-  throw new Error('not implemented')
+  const dataAccess = useContext(LabelsDataAccessContext)
+  if (!dataAccess) {
+    throw new Error(
+      'useLabelsDataAccess must be used inside LabelsDataAccessProvider',
+    )
+  }
+  return dataAccess
 }

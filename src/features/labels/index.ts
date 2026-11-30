@@ -8,3 +8,9 @@ export {
 } from './types'
 export { LabelsPageRoot } from './components/LabelsPageRoot'
 export { LabelsField } from './components/LabelsField'
+export {
+  createInMemoryLabelsDataAccess,
+  type InMemoryLabelsDataAccess,
+  type LabelsMethod,
+} from './testing/createInMemoryLabelsDataAccess'
+export { sampleLabels } from './testing/sampleLabels'

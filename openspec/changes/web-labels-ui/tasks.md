@@ -24,7 +24,7 @@
 
 - [x] 5.1 [scaffold] Add `src/features/labels/types.ts` in full (`Label`, `LabelFieldError`, `LabelsErrorKind`, `LabelsError`, `LabelsDataAccess`, design.md section 1). Add `api/LabelsDataAccessContext.ts`, `api/LabelsDataAccessProvider.tsx` and `api/labelsQueries.ts` (`labelsKeys`, `labelsQueryOptions`, `useLabels`, `labelsErrorOf`, `useCreateLabel`, `useUpdateLabel`, `useDeleteLabel`) with stub bodies. Add the public exports of design.md section 10 to `src/features/labels/index.ts`. Verify with `npm run typecheck`.
 - [x] 5.2 [red] Write the test infrastructure of design.md section 8 in `src/features/labels/testing/`: `createInMemoryLabelsDataAccess` with its controls, `sampleLabels`, `LabelsTestProviders`, `renderLabelsPage` and `renderLabelsField`. Then write C26–C29 as `createInMemoryLabelsDataAccess.test.ts`, C22 as `src/features/labels/api/labelsQueries.test.ts` and C30 as `src/features/labels/api/LabelsDataAccessContext.test.tsx`.
-- [ ] 5.3 [green] Implement the context, provider and query hooks as design.md section 4 describes (local cache updates and re-sort, invalidation after `other` or a name clash on create, a 404 on update removes the label and reloads, a 404 on delete counts as success). Verify with the tests of 5.2 passing.
+- [x] 5.3 [green] Implement the context, provider and query hooks as design.md section 4 describes (local cache updates and re-sort, invalidation after `other` or a name clash on create, a 404 on update removes the label and reloads, a 404 on delete counts as success). Verify with the tests of 5.2 passing.
 
 ## 6. Design-system components leaving the preview-only lists
 
