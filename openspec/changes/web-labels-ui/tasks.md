@@ -46,8 +46,8 @@
 
 ## 9. Preview and manual checks
 
-- [ ] 9.1 [plain] Add a `LabelsPlayground` to the preview page. It renders `LabelsPageRoot` and a `LabelsField` host over `createInMemoryLabelsDataAccess` with a delay, plus controls to fail the next call and to empty the list (design.md section 10). Verify by opening the preview page with `npm run dev` and checking every state.
-- [ ] 9.2 [plain] Manual check (D24): on the preview page, compare the Labels page at 834 px (loading, list, empty, error, all dialogs) with the desktop Figma frames, and the phone Edit label dialog with the phone New label frame (Figma page `9:8`). Also check the picker popover at 1440 px and the sheet at 390 px against Figma page `9:7`. Record any difference in the change folder and fix it, or raise it with the user.
+- [x] 9.1 [plain] Add a `LabelsPlayground` to the preview page. It renders `LabelsPageRoot` and a `LabelsField` host over `createInMemoryLabelsDataAccess` with a delay, plus controls to fail the next call and to empty the list (design.md section 10). Verify by opening the preview page with `npm run dev` and checking every state.
+- [x] 9.2 [plain] Manual check (D24): on the preview page, compare the Labels page at 834 px (loading, list, empty, error, all dialogs) with the desktop Figma frames, and the phone Edit label dialog with the phone New label frame (Figma page `9:8`). Also check the picker popover at 1440 px and the sheet at 390 px against Figma page `9:7`. Record any difference in the change folder and fix it, or raise it with the user.
 
 ## 10. Integration
 
