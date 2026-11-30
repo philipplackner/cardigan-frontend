@@ -33,10 +33,13 @@ type RenderLabelsPageOptions = {
 
 const main = () => within(screen.getByRole('main'))
 
-/** The label names of the rows on the page, in DOM order, read from their Edit buttons. */
+/**
+ * The label names of the rows on the page, in DOM order, read from their Edit buttons.
+ * Also works while a modal dialog is open, which hides the page from the accessibility tree.
+ */
 export function rowNames(): string[] {
-  return main()
-    .queryAllByRole('button', { name: /^Edit “.*”$/ })
+  return within(screen.getByRole('main', { hidden: true }))
+    .queryAllByRole('button', { name: /^Edit “.*”$/, hidden: true })
     .map(
       (button) =>
         /^Edit “(.*)”$/.exec(

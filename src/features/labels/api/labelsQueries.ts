@@ -94,8 +94,9 @@ function removeLabel(queryClient: QueryClient, id: string) {
 }
 
 /**
- * Creates a label. On success the label goes into the cached list, which is re-sorted. After `other`
- * or a name `ALREADY_USED` the list reloads.
+ * Creates a label. On success the label goes into the cached list, which is re-sorted. After a name
+ * `ALREADY_USED` or any failure that can't show under the Name field, the list reloads, so a label
+ * created despite a lost response is caught by the local clash check on retry.
  */
 export function useCreateLabel(): UseMutationResult<
   Label,
@@ -109,9 +110,12 @@ export function useCreateLabel(): UseMutationResult<
     onSuccess: (label) => putLabel(queryClient, label),
     onError: (error) => {
       const failure = labelsErrorOf(error)
-      if (failure.kind === 'other' || isNameClash(failure)) {
-        void invalidateLabels(queryClient)
-      }
+      if (failure.kind === 'sessionEnded') return
+      const hasOtherNameError =
+        failure.kind === 'invalid' &&
+        failure.fields.some((field) => field.field === 'name') &&
+        !isNameClash(failure)
+      if (!hasOtherNameError) void invalidateLabels(queryClient)
     },
   })
 }

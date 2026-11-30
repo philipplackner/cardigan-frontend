@@ -35,7 +35,7 @@
 
 - [x] 7.1 [scaffold] Add the `labels` namespace in `src/features/labels/i18n/en.json` with all copy from decisions D8, D11, D13, D14, D16, D25 and Figma (including `colors.<name>`). Register it in `src/app/i18n.ts` and `src/app/i18next.d.ts`. Add `useLabelsPageViewModel`, `useLabelDialogViewModel` and `useDeleteLabelDialogViewModel` (design.md section 5) and the components `LabelsPageRoot`, `LabelsPageScreen`, `LabelDialog` and `DeleteLabelDialog` (section 6), all with stub bodies. Verify with `npm run typecheck`.
 - [x] 7.2 [red] Write C14, C31–C49 and C65–C69 from tests.md: the screen tests (C31–C33) as `src/features/labels/components/LabelsPageScreen.test.tsx`, and the feature tests as `src/features/labels/components/LabelsPageRoot.test.tsx` and `src/features/labels/components/LabelDialog.test.tsx`, split by subject.
-- [ ] 7.3 [green] Implement the three view-models and the page, dialog and delete dialog components as design.md sections 5 and 6 describe. This covers the live re-checks (D20), normalized names (D21), session end (D22), the saving state with `aria-busy` and the submit guard, the post-failure reload, and the CSS-only phone/wide switch. Verify with the tests of 7.2 passing.
+- [x] 7.3 [green] Implement the three view-models and the page, dialog and delete dialog components as design.md sections 5 and 6 describe. This covers the live re-checks (D20), normalized names (D21), session end (D22), the saving state with `aria-busy` and the submit guard, the post-failure reload, and the CSS-only phone/wide switch. Verify with the tests of 7.2 passing.
 
 ## 8. Labels field and picker
 
