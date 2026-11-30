@@ -41,7 +41,7 @@
 
 - [x] 8.1 [scaffold] Add `useLabelPickerViewModel` (design.md section 5) and the components `LabelsField` and the internal `LabelPicker` (section 6) with stub bodies. Export `LabelsField` from `index.ts`. Verify with `npm run typecheck`.
 - [x] 8.2 [red] Write C50–C58 from tests.md as `src/features/labels/components/LabelsField.test.tsx`.
-- [ ] 8.3 [green] Implement the picker view-model, `LabelsField` and `LabelPicker`. That covers the popover on wide layouts and the `BottomSheet` on phone (via `useIsPhoneLayout`), reload on every open with the cached list, gone-label dropping after successful loads only, search over normalized and folded text, the no-labels state, and "Manage labels"/"Go to Labels". Verify with the tests of 8.2 passing.
+- [x] 8.3 [green] Implement the picker view-model, `LabelsField` and `LabelPicker`. That covers the popover on wide layouts and the `BottomSheet` on phone (via `useIsPhoneLayout`), reload on every open with the cached list, gone-label dropping after successful loads only, search over normalized and folded text, the no-labels state, and "Manage labels"/"Go to Labels". Verify with the tests of 8.2 passing.
 - [ ] 8.4 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `npx vitest run src/features/labels` passing.
 
 ## 9. Preview and manual checks
