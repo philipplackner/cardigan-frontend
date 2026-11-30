@@ -255,7 +255,7 @@
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 }
 
-/* The only place the breakpoint numbers appear. Phone is narrow OR short. */
+/* Phone is narrow OR short. PHONE_MEDIA_QUERY in useIsPhoneLayout.ts repeats this query; a test keeps them equal. */
 @custom-variant phone {
   @media (width < 640px), (height < 480px) {
     @slot;

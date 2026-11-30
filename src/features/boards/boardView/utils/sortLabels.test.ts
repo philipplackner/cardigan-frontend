@@ -29,6 +29,19 @@ describe('sortLabels', () => {
     },
   )
 
+  // tests.md: web-labels-ui C07
+  it.each([[['Straße', 'STRASSE']], [['STRASSE', 'Straße']]])(
+    'keeps the given order of names that are equal after full case folding: %j',
+    (given) => {
+      expect(names(sortLabels(given.map(label)))).toEqual(given)
+    },
+  )
+
+  // tests.md: web-labels-ui C08
+  it('orders by the code points of the folded names', () => {
+    expect(names(sortLabels(['st', 'ßa'].map(label)))).toEqual(['ßa', 'st'])
+  })
+
   it('does not change the given array', () => {
     const given = Object.freeze(['b', 'a'].map(label))
 
