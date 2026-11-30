@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/core/ui'
+import { CARD_TITLE_MAX, checkCardTitle } from '@/core/utils/cardText'
 import { useBoardsDataAccess } from '../../api/BoardsDataAccessContext'
 import { boardsQueryOptions } from '../../api/boardsQueries'
 import type { BoardDialogResult } from '../../hooks/boardDialogResult'
@@ -23,12 +24,7 @@ import {
   handleBoardViewError,
   type BoardViewChange,
 } from '../utils/handleBoardViewError'
-import {
-  CARD_TITLE_MAX,
-  COLUMN_NAME_MAX,
-  checkCardTitle,
-  checkColumnName,
-} from '../utils/limits'
+import { COLUMN_NAME_MAX, checkColumnName } from '../utils/limits'
 import {
   boardViewReducer,
   initialBoardViewUiState,

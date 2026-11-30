@@ -1,4 +1,5 @@
 import { checkText } from '@/core/utils/text'
+import { CARD_TITLE_MAX } from '@/core/utils/cardText'
 import type { InMemoryBoardsDataAccess } from '../../testing/createInMemoryBoardsDataAccess'
 import {
   BoardViewError,
@@ -8,7 +9,7 @@ import {
   type BoardViewErrorKind,
   type BoardViewFieldError,
 } from '../types'
-import { COLUMN_NAME_MAX, CARD_TITLE_MAX } from '../utils/limits'
+import { COLUMN_NAME_MAX } from '../utils/limits'
 import {
   CARDIGAN_BOARD_ID,
   DEFAULT_COLUMN_NAMES,

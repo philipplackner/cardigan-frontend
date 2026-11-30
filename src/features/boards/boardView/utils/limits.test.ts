@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { checkCardTitle } from '@/core/utils/cardText'
 import { nameErrorMessageKey } from '../../utils/boardName'
-import { checkCardTitle, checkColumnName } from './limits'
+import { checkColumnName } from './limits'
 
 describe('column name and card title limits', () => {
   it.each([
