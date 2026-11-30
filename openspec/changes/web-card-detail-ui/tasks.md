@@ -20,7 +20,7 @@ Test IDs refer to tests.md. Paths are under `src/` unless stated. The area for `
 
 - [x] 4.1 [scaffold] Add stubs for `utils/formatCardTime.ts`, `utils/displayId.ts`, `utils/sortCardLabels.ts`, `utils/cardDraft.ts` (`draftFromCard`, `hasUnsavedChanges`, `fieldErrors`, `toCardUpdate`, `CardDraft`) and `utils/cardText.ts` (`CARD_DESCRIPTION_MAX`, `checkCardDescription`) in `features/cards`. Verify with `npm run typecheck`.
 - [x] 4.2 [red] Write C01–C17 and C43 from tests.md as `*.test.ts` files next to each helper in `features/cards/utils/`.
-- [ ] 4.3 [green] Implement the helpers as design.md › 1 describes. Verify with the tests of 4.2 passing.
+- [x] 4.3 [green] Implement the helpers as design.md › 1 describes. Verify with the tests of 4.2 passing.
 
 ## 5. Reducer
 
