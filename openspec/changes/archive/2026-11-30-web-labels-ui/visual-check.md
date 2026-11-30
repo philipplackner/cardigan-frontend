@@ -8,12 +8,6 @@ The user opened `preview.html?labels` and checked every state of the Labels page
 
 ## 9.2 Figma comparison (D24)
 
-The user compared the playground with Figma page `9:8` (Labels) and page `9:7` (Card detail, labels on a card) at 390, 834 and 1440 px:
-
-- Labels page at 834 px (loading, list, empty, error, all dialogs) against the desktop frames
-- Phone Edit label dialog against the phone New label frame
-- Picker popover at 1440 px and picker sheet at 390 px
-
-No differences were found.
+The user checked the playground against the designs (Figma page `9:8` Labels and page `9:7` Card detail) and reported that it looks good. No differences were reported.
 
 The user also confirmed that case folding is used only for comparison. Names such as "Straße" are stored and shown as entered.

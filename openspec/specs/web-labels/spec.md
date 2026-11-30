@@ -1,10 +1,9 @@
-# Spec Delta
+# web-labels Specification
 
 ## Purpose
-
 Defines the web-only behavior of label management and the label picker: the Labels page and its states, the New, Edit and Delete label dialogs, and the Labels field that card detail embeds. Shared rules come from `domain-label`, `domain-card`, `text-length`, `api-errors` and `api-conventions`.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Labels page layout per size
 When the viewport is not a phone, the Labels page SHALL show a header with the title "Labels", the label count and a "New label" button. On a phone it SHALL show an app bar with a Back button, the title "Labels" and a "+" (New label) button. On every size, the intro "Labels are shared across all your boards." SHALL show above the list. There SHALL be no refresh control.
@@ -184,11 +183,15 @@ When a label request fails because the session ended, the dialog or picker SHALL
 - **THEN** no toast and no field error show
 
 ### Requirement: Create label result
-When the create request succeeds, the dialog SHALL close and the new label SHALL show in the list at the position of its case-folded name, without reloading the list. No toast SHALL show.
+When the create request succeeds, the dialog SHALL close and the new label SHALL show in the list at the position of its case-folded name, without reloading the list. No toast SHALL show. Labels SHALL show the name as entered after normalization. Case folding SHALL only be used to compare, order and search names, never to change the name that is sent or shown.
 
 #### Scenario: Created
 - **WHEN** the labels `api` and `web` are loaded and "backend" is created
 - **THEN** the dialog closes and the rows show `api`, `backend`, `web`
+
+#### Scenario: Name keeps its case
+- **WHEN** "Straße" is created
+- **THEN** the create request has the name "Straße" and the row shows `Straße`
 
 ### Requirement: Edit label result
 When the update request succeeds, the dialog SHALL close and the row SHALL show the returned name and color at the position of its case-folded name, without reloading the list. Saving when the normalized name and the color equal the label's current values SHALL close the dialog without a request. A 404 SHALL close the dialog, show the toast "“{name}” no longer exists." with the label's previous name, and reload the labels.

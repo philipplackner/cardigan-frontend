@@ -111,7 +111,7 @@ export function dropGoneLabels(selected: readonly Label[], loaded: readonly Labe
   - `labelsKeys = { all: ['labels'] as const }`
   - `labelsQueryOptions(dataAccess)` and `useLabels()`: the one cache entry the page, the dialogs' clash check and the picker share (D7).
   - `labelsErrorOf(error): LabelsErrorKind`, where non-`LabelsError` values count as `other`.
-  - `useCreateLabel()`: on success, inserts the label and re-sorts with `sortLabelsByName`. On `other` or a name `ALREADY_USED`, it invalidates `labelsKeys.all` (D19).
+  - `useCreateLabel()`: on success, inserts the label and re-sorts with `sortLabelsByName`. On every failure except `sessionEnded` and a name error other than `ALREADY_USED`, it invalidates `labelsKeys.all` (D19). That covers `other`, a name `ALREADY_USED`, and errors that can't show under the Name field (spec › Reload after a failed create).
   - `useUpdateLabel()`: on success, replaces the label and re-sorts. On `notFound`, it removes the label and invalidates. On a name `ALREADY_USED`, it invalidates.
   - `useDeleteLabel()`: a 404 counts as success. On success, it removes the label.
 
