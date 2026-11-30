@@ -30,9 +30,9 @@ Test IDs refer to tests.md. Paths are under `src/` unless stated. The area for `
 
 ## 6. In-memory data access
 
-- [ ] 6.1 [scaffold] Add `features/cards/testing/createInMemoryCardsDataAccess.ts` with the `InMemoryCardsDataAccess` and `CardsMethod` types in full and a stub factory, exported from `features/cards/index.ts`. Verify with `npm run typecheck`.
+- [x] 6.1 [scaffold] Add `features/cards/testing/createInMemoryCardsDataAccess.ts` with the `InMemoryCardsDataAccess` and `CardsMethod` types in full and a stub factory, exported from `features/cards/index.ts`. Verify with `npm run typecheck`.
 - [x] 6.2 [red] Write C27–C29 from tests.md as `features/cards/testing/createInMemoryCardsDataAccess.test.ts`.
-- [ ] 6.3 [green] Implement the in-memory data access as design.md › 11 describes (normalize, validate like the backend, bump `updatedAt`, `notFound` for unknown IDs, `failNext`, `holdNext`, `calls`, `stored`, `removeCard`, `delayMs`). Verify with the tests of 6.2 passing.
+- [x] 6.3 [green] Implement the in-memory data access as design.md › 11 describes (normalize, validate like the backend, bump `updatedAt`, `notFound` for unknown IDs, `failNext`, `holdNext`, `calls`, `stored`, `removeCard`, `delayMs`). Verify with the tests of 6.2 passing.
 
 ## 7. Panel phone header
 

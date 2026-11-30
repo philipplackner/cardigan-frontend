@@ -43,3 +43,8 @@ export {
 export { sortCardLabels } from './utils/sortCardLabels'
 export { formatCardTime } from './utils/formatCardTime'
 export { displayId } from './utils/displayId'
+export {
+  createInMemoryCardsDataAccess,
+  type CardsMethod,
+  type InMemoryCardsDataAccess,
+} from './testing/createInMemoryCardsDataAccess'
