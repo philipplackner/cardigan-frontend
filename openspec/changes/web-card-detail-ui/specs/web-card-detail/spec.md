@@ -41,6 +41,10 @@ When loading fails for any reason other than the card not existing, the card det
 ### Requirement: Card no longer exists
 When loading or saving reports that the card does not exist, the card detail SHALL close and a toast SHALL show "This card no longer exists.". The host SHALL be told so it can refresh the board.
 
+#### Scenario: Card gone on open
+- **WHEN** the card detail opens and loading reports that the card does not exist
+- **THEN** the card detail closes, "This card no longer exists." shows and "Couldn’t load this card" does not show
+
 #### Scenario: Card deleted elsewhere before save
 - **WHEN** the user saves changes and the save reports that the card does not exist
 - **THEN** the card detail closes and "This card no longer exists." shows
@@ -171,7 +175,7 @@ While a save runs, Save, the fields and the Labels field SHALL be disabled. Whil
 - **THEN** no second update is sent
 
 ### Requirement: Discarding unsaved changes
-While the draft has unsaved changes, the close button, Escape, "Cancel", a click outside the side panel and a leave request from the host SHALL first ask "Discard changes?" with "Your changes to {displayId} haven’t been saved.", "Keep editing" and "Discard". "Discard" SHALL drop the draft and leave; "Keep editing" and Escape on the dialog SHALL keep the card detail open with the draft. Without unsaved changes these actions SHALL leave without asking.
+While the draft has unsaved changes and nothing is saving or deleting, the close button, Escape, "Cancel", a click outside the side panel and a leave request from the host SHALL first ask "Discard changes?" with "Your changes to {displayId} haven’t been saved.", "Keep editing" and "Discard". "Discard" SHALL drop the draft and leave; "Keep editing" and Escape on the dialog SHALL keep the card detail open with the draft. Without unsaved changes these actions SHALL leave without asking.
 
 #### Scenario: Close with changes
 - **WHEN** the description was changed and the user presses "Close card"
@@ -188,6 +192,13 @@ While the draft has unsaved changes, the close button, Escape, "Cancel", a click
 #### Scenario: Close without changes
 - **WHEN** the draft has no unsaved changes and the user presses Escape
 - **THEN** the card detail closes without asking
+
+### Requirement: Leaving while busy
+While a save or delete runs, the close button, Escape, "Cancel" and a click outside the side panel SHALL do nothing, and a leave request from the host SHALL be refused without asking.
+
+#### Scenario: Escape while saving
+- **WHEN** a save with changes is running and the user presses Escape
+- **THEN** no dialog shows and the card detail stays open
 
 ### Requirement: Browser leave prompt
 While the draft has unsaved changes, reloading or closing the browser tab SHALL trigger the browser's native leave prompt. Without unsaved changes it SHALL NOT.

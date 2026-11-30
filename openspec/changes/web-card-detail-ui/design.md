@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for the motivation and decisions.md for every product decision (D1–D14). Relevant current state:
+See proposal.md for the motivation and decisions.md for every product decision (D1–D19). Relevant current state:
 
 - `src/features/cards/` has only empty `api`, `components`, `hooks` and `utils` folders.
 - `core/ui` already has the card detail shell: `Panel` (header with display ID, context and a close button, scrolling body, footer slot) and the `panel` slot of `AppLayout` (side panel on tablet and desktop, fixed full screen on phone with the rest inert). Also `Field`, `Input`, `TextArea` (`type="title" | "description"`), `Button`, `Dialog` (with `type="progress"`), `Skeleton`, `Spinner`, `ToastProvider`/`useToast`, `useReturnFocus`.
@@ -128,7 +128,7 @@ type CardDetailRootProps = CardDetailCallbacks & {
 }
 ```
 
-`CardDetailRoot` renders a `Panel` and the two dialogs. It needs `CardsDataAccessProvider`, a `QueryClientProvider` and a `ToastProvider` around it. It does no routing. The host places it in `AppLayout`'s `panel` slot and unmounts it on any callback. Exactly one of the four callbacks is called per close.
+`CardDetailRoot` renders a `Panel` and the two dialogs. It needs `CardsDataAccessProvider`, a `QueryClientProvider` and a `ToastProvider` around it. It does no routing. The host places it in `AppLayout`'s `panel` slot and unmounts it on any callback. The host renders it with `key={`${boardId}/${cardId}`}`, so another card always mounts a fresh Root. Changing `boardId` or `cardId` on a mounted Root is not supported. Exactly one of the four callbacks is called per close.
 
 **Screen:** `components/CardDetailScreen.tsx`, `CardDetailScreen({ state, place, onAction, renderLabelsField })`, renders from `CardDetailState` only.
 
@@ -183,8 +183,8 @@ Server results reach the reducer as internal actions, also part of `CardDetailAc
 
 - `cardText.ts`: `CARD_DESCRIPTION_MAX = 10_000`, `checkCardDescription(value): TextCheck` (multi-line, max 10,000; an empty or whitespace-only description returns `error: null`). Title uses `checkCardTitle` from core (decision 2).
 - `cardDraft.ts`: `draftFromCard(card): CardDraft`, `hasUnsavedChanges(card, draft): boolean` (normalized title and description compared, label sets compared by ID, order ignored), `fieldErrors(draft): { title: TextError | null; description: TextError | null }`, `toCardUpdate(draft): CardUpdate`.
-- `sortCardLabels.ts`: `sortCardLabels(labels): CardLabel[]` by Unicode code points of the case-folded name (shared `domain-label`). Applied to `labelsChange` and to loaded cards.
-- `formatCardTime.ts`: `formatCardTime(time: Date, now: Date): string`, e.g. `"Oct 12, 2026, 14:03"`, `"today, 11:20"`, `"yesterday, 09:15"`, in the runtime's local time zone, 24-hour, months `Jan`…`Dec`. "today"/"yesterday" compare local calendar dates; every other day, future days included, uses the full date (D17).
+- `sortCardLabels.ts`: `sortCardLabels(labels): CardLabel[]` returns a copy sorted with `compareFoldedNames` from `core/utils/foldCase.ts` (added by `web-labels-ui`; whichever change lands first adds that file as `web-labels-ui` design › 2 describes), so the order follows shared `domain-label`. Applied to `labelsChange` and to loaded cards.
+- `formatCardTime.ts`: `formatCardTime(time: Date, now: Date): string`, e.g. `"Oct 12, 2026, 14:03"`, `"today, 11:20"`, `"yesterday, 09:15"`, in the runtime's local time zone, 24-hour, months `Jan`…`Dec`. "today"/"yesterday" compare local calendar dates; every other day, future days included, uses the full date (D17). The Screen passes `new Date()` on each render. No timer re-renders at midnight.
 - `displayId.ts`: `displayId(boardKey, number): string` → `"CRD-109"`.
 
 ### 2. Move the card title check to core
@@ -193,7 +193,7 @@ Server results reach the reducer as internal actions, also part of `CardDetailAc
 
 ### 3. Server state with TanStack Query
 
-`api/cardQueries.ts` exports `cardQueryOptions(dataAccess, boardId, cardId)` with key `['cards', boardId, cardId]`, `retry: false` for `CardsError` with `notFound`. Save and delete use `useMutation`. On save success the query data is set to the returned card; on delete success or `notFound` the query is removed. The draft lives in the reducer, never in the cache. Alternative: load into reducer state directly — rejected, AGENTS.md keeps server data in the Query cache.
+`api/cardQueries.ts` exports `cardQueryOptions(dataAccess, boardId, cardId)` with key `['cards', boardId, cardId]`, `staleTime: 0` and `refetchOnMount: 'always'`, so every mount loads the card, and `retry: false` for `CardsError` with `notFound`. The view model dispatches `loaded` only for the first successful fetch after mount or after `retryLoad`; data already in the cache is not shown, and later cache updates never replace the draft. The Root removes the query on unmount. Save and delete use `useMutation`. On save success the query data is set to the returned card; on delete success or `notFound` the query is removed. The draft lives in the reducer, never in the cache. Alternative: load into reducer state directly — rejected, AGENTS.md keeps server data in the Query cache.
 
 ### 4. Leave guard
 
@@ -225,7 +225,7 @@ While `hasUnsavedChanges` is true, a `beforeunload` listener calls `preventDefau
 - Footer: `Button variant="dangerGhost"` with text "Delete" and accessible name "Delete card CRD-109"; "Cancel"; primary "Save" / "Save changes" / "Saving…" with `Spinner`. Save is `disabled` while a field error shows; all controls, including the Labels slot (`disabled: true`), are disabled while saving.
 - Delete dialog title quotes the loaded card's saved title, never the draft (D15).
 - Discard dialog: `Dialog title="Discard changes?" description="Your changes to CRD-109 haven’t been saved."`, actions "Keep editing", "Discard" (danger).
-- Delete dialog: `Dialog title="Delete card CRD-109?" description="“{title}” will be deleted. This can’t be undone."`, actions "Cancel", "Delete card" (danger). While deleting, `Dialog` blocks Escape and scrim, "Cancel" is disabled and "Delete card" shows a spinner.
+- Delete dialog: `Dialog title="Delete card CRD-109?" description="“{title}” will be deleted. This can’t be undone."`, actions "Cancel", "Delete card" (danger). The delete dialog uses `Dialog` with the default type. While deleting, the Screen passes `onOpenChange` through as `deleteCancel`, which the reducer ignores while `deleting` is true (C23). That keeps the dialog open on Escape and scrim clicks. "Cancel" is disabled, and "Delete card" uses `Button`'s loading state. `Dialog` is not changed.
 - Toasts through `useToast().show({ type: 'error', message })`: "Couldn’t save CRD-109. Check your connection and try again.", "Couldn’t delete CRD-109. Check your connection and try again.", "This card no longer exists.".
 - Focus: on load the title field gets focus; dialogs return focus with `useReturnFocus`.
 
@@ -246,7 +246,7 @@ New namespace `cards` in `src/features/cards/i18n/en.json`, registered in `src/a
 - `testing/createInMemoryCardsDataAccess.ts`: `createInMemoryCardsDataAccess({ cards?, delayMs? })` returning `InMemoryCardsDataAccess = CardsDataAccess & { failNext(method, error: CardsErrorKind); holdNext(method): () => void; calls(method): unknown[][]; stored(cardId): CardDetail | undefined; removeCard(cardId): void }`. It normalizes, validates like the backend (field errors for bad text), bumps `updatedAt`, and rejects unknown IDs with `notFound`. `CardsMethod = keyof CardsDataAccess`.
 - `testing/sampleCards.ts`: `sampleCard` (CRD-109 from Figma) and `samplePlace`.
 - `testing/FakeLabelsField.tsx`: a `renderLabelsField` stand-in that lists the draft's labels as "Label {name}" and offers buttons to toggle sample labels, drop a label, and "Manage labels" (calls `onLeaveWithoutSaving`).
-- `testing/renderCardDetail.tsx`: renders `CardDetailRoot` inside `AppLayout`'s panel slot with Query, Toast and data access providers, spy callbacks and a `leaveGuardRef`; takes an optional `queryClient` (default `createTestQueryClient()`), so a test can pass the production client to check that `notFound` is not retried; returns the fake, the callbacks, the guard and `userEvent`.
+- `testing/renderCardDetail.tsx`: renders `CardDetailRoot` inside `AppLayout`'s panel slot with Query, Toast and data access providers, spy callbacks and a `leaveGuardRef`; takes an optional `queryClient` (default `createTestQueryClient()`), so a test can pass a client that retries by default to check that `notFound` is not retried, or reuse one client across two renders; returns the fake, the callbacks, the guard and `userEvent`.
 - Preview: `src/preview/CardDetailPlayground.tsx` hosting the Root with the in-memory fake (with delay) and controls to fail or hold the next call, so every state can be shown at every width.
 
 ### 12. Test levels

@@ -42,7 +42,7 @@ Conventions for every test below:
 | `web-card-detail` > Leaving before the card loaded (Escape, Cancel, after failure, host leave request) | A48, C34 |
 | `web-card-detail` > Load error > Retry after a failed load | A04, C31, C45 |
 | `web-card-detail` > Card no longer exists > Card deleted elsewhere before save | A05 |
-| `web-card-detail` > Card no longer exists (on load) | A35, C32 |
+| `web-card-detail` > Card no longer exists > Card gone on open | A35, C32 |
 | `web-card-detail` > Card fields > Markup in the description | A06 |
 | `web-card-detail` > Card fields (Title, Labels, Description with hint "Plain text") | A36 |
 | `web-card-detail` > Timestamps > Older date | A07, C01, C02 |
@@ -79,6 +79,8 @@ Conventions for every test below:
 | `web-card-detail` > Discarding unsaved changes > Host asks to open another card | A26 |
 | `web-card-detail` > Discarding unsaved changes > Close without changes | A27 |
 | `web-card-detail` > Discarding unsaved changes (Escape on the dialog, "Keep editing" on a leave request, outside click) | A43, A44, A45, C35 |
+| `web-card-detail` > Leaving while busy > Escape while saving | A41, C38 |
+| `web-card-detail` > Leaving while busy (outside click, leave request while saving or deleting) | C34, C38 |
 | `web-card-detail` > Browser leave prompt > Reload with changes | A28 |
 | `web-card-detail` > Browser leave prompt (no prompt without changes) | A46, C39 |
 | `web-card-detail` > Leaving for the Labels page > Manage labels with changes | A29 |
@@ -98,6 +100,7 @@ Conventions for every test below:
 | design.md › 1 State, reducer and internal actions, `serverErrors` | C18 – C25, C44, C45 |
 | design.md › 2 Move the card title check to core | C26 |
 | design.md › 3 Server state (`retry: false` for `notFound`) | C32 |
+| design.md › 3 Server state (load on every mount, cache never seeds the draft) | C47 |
 | design.md › 4 Leave guard (busy, not loaded, dialogs already open, overlapping calls) | C34, C46 |
 | design.md › 5 Close triggers (outside click exceptions, Escape scope, ignored while busy) | C35, C37, C38 |
 | design.md › 6 Browser leave prompt (removed on unmount) | C39 |
@@ -583,9 +586,10 @@ Conventions for every test below:
 - Expect (it.each):
   - `frontend`, `Bug`, `api` → `api`, `Bug`, `frontend`;
   - `Éclair`, `zebra` → `zebra`, `Éclair` (é U+00E9 > z; a locale collator puts Éclair first);
-  - `😀`, `Ａ` (U+FF21) → `Ａ`, `😀` (U+FF41 < U+1F600; UTF-16 code-unit order puts the emoji first).
+  - `😀`, `Ａ` (U+FF21) → `Ａ`, `😀` (U+FF41 < U+1F600; UTF-16 code-unit order puts the emoji first);
+  - `st`, `ßa` → `ßa`, `st` (full folding: ß → ss, and "ssa" < "st"; `toLowerCase()` keeps ß, U+00DF, which sorts after "st").
   - empty list → empty list; one label → that label.
-- Must fail when: it uses `localeCompare`/`Intl.Collator`, sorts case-sensitively (`Bug` before `api`), or compares UTF-16 code units.
+- Must fail when: it uses `localeCompare`/`Intl.Collator`, sorts case-sensitively (`Bug` before `api`), compares UTF-16 code units, or folds with `toLowerCase()` instead of `compareFoldedNames`.
 
 ### C09: Sorting does not mutate its input
 - Source: design.md › 1 (`sortCardLabels` returns `CardLabel[]`); react-unit-testing (mutating sort)
@@ -777,10 +781,10 @@ Conventions for every test below:
 ### C32: notFound on load is not retried
 - Source: design.md › 3 (`retry: false` for `notFound`)
 - Level: feature
-- Unit under test: `CardDetailRoot` via `renderCardDetail({ queryClient: createQueryClient() })`, the production client that retries by default (design.md › 11, D19 d)
+- Unit under test: `CardDetailRoot` via `renderCardDetail({ queryClient: new QueryClient({ defaultOptions: { queries: { retry: 3, retryDelay: 0 } } }) })`, a client that retries by default, so only `cardQueryOptions` can stop the retry (design.md › 3, 11, D19 d)
 - Arrange: unknown card ID.
 - Expect: after `onGone`, `calls('loadCard')` has length 1.
-- Must fail when: `notFound` is retried, delaying the toast and calling the API several times.
+- Must fail when: `cardQueryOptions` has no `retry` rule of its own, so `notFound` is retried, delaying the toast and calling the API several times.
 
 ### C33: Server error mapping edge cases
 - Source: design.md › 9 (load › invalid treated as other; delete › invalid treated as other)
@@ -907,3 +911,13 @@ Conventions for every test below:
   - changes, discard dialog opened by "Close card", then `requestLeave()` twice; click "Discard" → both promises resolve `true`, `onClose` is not called (the dialog switched to the leave reason);
   - same, but click "Keep editing" → both resolve `false`, draft kept, no callback.
 - Must fail when: a second call replaces the first one's resolver (first promise never settles), or Discard after the switch still calls `onClose`.
+
+### C47: Every mount loads the card, even with it in the cache
+- Source: spec > Loading the card ("On open, the card detail SHALL load the card"); design.md › 3 (`staleTime: 0`, `refetchOnMount: 'always'`, first fetch after mount seeds the draft)
+- Level: feature
+- Unit under test: `CardDetailRoot` via `renderCardDetail({ queryClient: createQueryClient() })`, the production client with `staleTime: Infinity` and `refetchOnMount: false`
+- Technique: state transition
+- Arrange: render with a shared `queryClient`; wait for the title; unmount. Change the stored card's title in the fake to "Changed elsewhere"; `holdNext('loadCard')`.
+- Act: render again with the same `queryClient`.
+- Expect: the "Loading card" status shows and no "Title" textbox; `calls('loadCard')` has length 2; after release, the "Title" textbox has the value "Changed elsewhere".
+- Must fail when: `cardQueryOptions` inherits the app defaults, so the cached card shows at once without a request, or cached data seeds the draft before the fetch finishes.
