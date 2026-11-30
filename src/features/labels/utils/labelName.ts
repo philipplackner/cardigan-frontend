@@ -1,4 +1,4 @@
-import type { TextCheck, TextError } from '@/core/utils/text'
+import { checkText, type TextCheck, type TextError } from '@/core/utils/text'
 
 export const LABEL_NAME_MAX = 30
 
@@ -7,13 +7,21 @@ export type LabelNameErrorKey =
   'nameErrors.required' | 'nameErrors.tooLong' | 'nameErrors.invalidCharacter'
 
 /** `checkText` with the single-line rule and max 30. */
-export function checkLabelName(_value: string): TextCheck {
-  throw new Error('not implemented')
+export function checkLabelName(value: string): TextCheck {
+  return checkText(value, { kind: 'singleLine', max: LABEL_NAME_MAX })
 }
 
 /** i18n key for a name error, shared by local checks and server codes; unknown codes map to the control-character message. */
 export function labelNameErrorKey(
-  _error: TextError | string,
+  error: TextError | string,
 ): LabelNameErrorKey {
-  throw new Error('not implemented')
+  switch (error) {
+    case 'EMPTY':
+    case 'REQUIRED':
+      return 'nameErrors.required'
+    case 'TOO_LONG':
+      return 'nameErrors.tooLong'
+    default:
+      return 'nameErrors.invalidCharacter'
+  }
 }

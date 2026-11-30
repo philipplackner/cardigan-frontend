@@ -18,7 +18,7 @@
 
 - [x] 4.1 [scaffold] Add `src/features/labels/utils/labelName.ts` (`LABEL_NAME_MAX`, `checkLabelName`, `labelNameErrorKey` and its key type) and `src/features/labels/utils/labelList.ts` (`sortLabelsByName`, `findNameClash`, `filterLabels`, `dropGoneLabels`), as design.md section 3 lists, with stub bodies. Verify with `npm run typecheck`.
 - [x] 4.2 [red] Write C09–C13 and C15 as `src/features/labels/utils/labelName.test.ts`, and C16–C21 as `src/features/labels/utils/labelList.test.ts`.
-- [ ] 4.3 [green] Implement the helpers of 4.1 as design.md section 3 describes. Verify with the tests of 4.2 passing.
+- [x] 4.3 [green] Implement the helpers of 4.1 as design.md section 3 describes. Verify with the tests of 4.2 passing.
 
 ## 5. Labels data access and server state
 
