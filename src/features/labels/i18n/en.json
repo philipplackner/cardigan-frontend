@@ -1,0 +1,80 @@
+{
+  "title": "Labels",
+  "labelCount_one": "{{count, number}} label",
+  "labelCount_other": "{{count, number}} labels",
+  "intro": "Labels are shared across all your boards.",
+  "newLabel": "New label",
+  "back": "Back",
+  "editLabel": "Edit “{{name}}”",
+  "deleteLabel": "Delete “{{name}}”",
+  "empty": {
+    "title": "No labels yet",
+    "description": "Labels work across all your boards. Create one, then add it to cards from the card detail."
+  },
+  "loadError": {
+    "title": "Couldn’t load your labels",
+    "description": "Check your connection and try again.",
+    "tryAgain": "Try again"
+  },
+  "dialog": {
+    "newTitle": "New label",
+    "editTitle": "Edit label",
+    "nameLabel": "Name",
+    "colorLabel": "Color",
+    "preview": "Preview",
+    "create": "Create label",
+    "save": "Save",
+    "nameClash": "You already have a label named “{{name}}”.",
+    "createFailed": "Couldn’t create the label. Check your connection and try again.",
+    "saveFailed": "Couldn’t save “{{name}}”. Check your connection and try again.",
+    "notFound": "“{{name}}” no longer exists."
+  },
+  "deleteDialog": {
+    "title": "Delete label “{{name}}”?",
+    "description": "It will be removed from every card that uses it, on all boards. This can’t be undone.",
+    "submit": "Delete label",
+    "failed": "Couldn’t delete “{{name}}”. Check your connection and try again."
+  },
+  "field": {
+    "noLabels": "No labels",
+    "editLabels": "Edit labels",
+    "chip": "Label {{name}}"
+  },
+  "picker": {
+    "title": "Labels",
+    "search": "Find a label",
+    "noMatch": "No labels match “{{query}}”.",
+    "sharedNote": "Labels are shared across boards",
+    "manageLabels": "Manage labels",
+    "done": "Done",
+    "loadError": "Couldn't load your labels",
+    "tryAgain": "Try again",
+    "empty": {
+      "title": "You don’t have any labels yet",
+      "description": "Create labels on the Labels page, then come back to add them to this card.",
+      "action": "Go to Labels"
+    }
+  },
+  "colors": {
+    "red": "Red",
+    "orange": "Orange",
+    "amber": "Amber",
+    "yellow": "Yellow",
+    "lime": "Lime",
+    "green": "Green",
+    "emerald": "Emerald",
+    "teal": "Teal",
+    "cyan": "Cyan",
+    "sky": "Sky",
+    "blue": "Blue",
+    "indigo": "Indigo",
+    "violet": "Violet",
+    "purple": "Purple",
+    "fuchsia": "Fuchsia",
+    "pink": "Pink",
+    "rose": "Rose",
+    "brown": "Brown",
+    "olive": "Olive",
+    "slate": "Slate"
+  }
+}
