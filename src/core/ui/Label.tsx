@@ -24,6 +24,7 @@ type LabelProps = {
 export function Label({ name, color, size, className }: LabelProps) {
   return (
     <span
+      data-color={color}
       className={cn(
         'inline-flex min-w-[0] max-w-full items-center gap-5',
         className,

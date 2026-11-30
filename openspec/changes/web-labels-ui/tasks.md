@@ -29,7 +29,7 @@
 ## 6. Design-system components leaving the preview-only lists
 
 - [x] 6.1 [red] Write C59–C64 from tests.md as `src/core/ui/<Name>.test.tsx` for `BottomSheet`, `Checkbox`, `Option`, `Popover`, `LabelChip`/`Label`/`LabelDot` (`data-color`), `LabelRow` and `Swatch`/`SwatchGroup`, against the props in design.md section 11.
-- [ ] 6.2 [green] Add `data-color` to `LabelChip`, `Label` and `LabelDot`. Remove `BottomSheet`, `Checkbox`, `LabelChip`, `LabelRow`, `Option`, `Popover` and `Swatch` from `coverage.exclude` in `vitest.config.ts` and from the `mutate` excludes in `stryker.config.mjs`. Verify with the tests of 6.1 passing and `npm run coverage -- src/core/ui` listing those files.
+- [x] 6.2 [green] Add `data-color` to `LabelChip`, `Label` and `LabelDot`. Remove `BottomSheet`, `Checkbox`, `LabelChip`, `LabelRow`, `Option`, `Popover` and `Swatch` from `coverage.exclude` in `vitest.config.ts` and from the `mutate` excludes in `stryker.config.mjs`. Verify with the tests of 6.1 passing and `npm run coverage -- src/core/ui` listing those files.
 
 ## 7. Labels page and dialogs
 

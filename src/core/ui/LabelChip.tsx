@@ -26,6 +26,7 @@ export function LabelChip({
 }: LabelChipProps) {
   return (
     <span
+      data-color={color}
       className={cn(
         'inline-flex min-w-[0] max-w-full items-center gap-5 rounded-full border border-border bg-background-surface py-4 pr-9 pl-8',
         className,

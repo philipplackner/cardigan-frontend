@@ -11,6 +11,7 @@ export function LabelDot({ color, size, className }: LabelDotProps) {
   return (
     <span
       aria-hidden
+      data-color={color}
       className={cn(
         'shrink-0 rounded-full',
         size === 'small' ? 'size-7' : 'size-10',

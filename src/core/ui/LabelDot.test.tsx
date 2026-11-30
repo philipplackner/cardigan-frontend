@@ -8,4 +8,12 @@ describe('LabelDot', () => {
 
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
   })
+
+  // tests.md: web-labels-ui C64
+  it('exposes its color and stays hidden from assistive technology', () => {
+    const { container } = render(<LabelDot color="teal" />)
+
+    expect(container.firstElementChild).toHaveAttribute('data-color', 'teal')
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
+  })
 })
