@@ -26,7 +26,7 @@ Test IDs refer to tests.md. Paths are under `src/` unless stated. The area for `
 
 - [x] 5.1 [scaffold] Add `features/cards/hooks/cardDetailReducer.ts` with `CardDetailState` (including `serverErrors`), `CardDetailAction` (including the internal actions) and `initialCardDetailState` in full, and `cardDetailReducer` with a stub body. Verify with `npm run typecheck`.
 - [x] 5.2 [red] Write C18–C25, C44 and C45 from tests.md as `features/cards/hooks/cardDetailReducer.test.ts`.
-- [ ] 5.3 [green] Implement `cardDetailReducer` as design.md › 1, 4, 5 and 9 describe. Verify with the tests of 5.2 passing.
+- [x] 5.3 [green] Implement `cardDetailReducer` as design.md › 1, 4, 5 and 9 describe. Verify with the tests of 5.2 passing.
 
 ## 6. In-memory data access
 
