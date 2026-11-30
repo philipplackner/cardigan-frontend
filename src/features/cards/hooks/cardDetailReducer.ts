@@ -168,11 +168,14 @@ export function hasChanges(state: CardDetailState): boolean {
   )
 }
 
-const KNOWN_FIELD_CODES = ['REQUIRED', 'TOO_LONG', 'INVALID_CHARACTER']
+const KNOWN_FIELD_CODES: Record<CardFieldError['field'], readonly string[]> = {
+  title: ['REQUIRED', 'TOO_LONG', 'INVALID_CHARACTER'],
+  description: ['TOO_LONG', 'INVALID_CHARACTER'],
+}
 
-/** True when a field error from a failed save has a code this client has no message for. */
-export function hasUnknownFieldCode(fields: readonly CardFieldError[]) {
-  return fields.some((field) => !KNOWN_FIELD_CODES.includes(field.code))
+/** True when the client has a message for this server field error. */
+export function isKnownFieldError(error: CardFieldError): boolean {
+  return KNOWN_FIELD_CODES[error.field]?.includes(error.code) ?? false
 }
 
 function knownFieldError(
@@ -180,9 +183,8 @@ function knownFieldError(
   field: CardFieldError['field'],
 ): CardFieldError | null {
   return (
-    fields.find(
-      (each) => each.field === field && KNOWN_FIELD_CODES.includes(each.code),
-    ) ?? null
+    fields.find((each) => each.field === field && isKnownFieldError(each)) ??
+    null
   )
 }
 

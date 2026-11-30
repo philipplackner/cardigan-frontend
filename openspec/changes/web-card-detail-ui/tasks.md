@@ -44,7 +44,7 @@ Test IDs refer to tests.md. Paths are under `src/` unless stated. The area for `
 
 - [x] 8.1 [scaffold] Add `features/cards/components/CardDetailScreen.tsx` with its props type in full and a stub body. Verify with `npm run typecheck`.
 - [x] 8.2 [red] Write C30 and C31 from tests.md as `features/cards/components/CardDetailScreen.test.tsx`.
-- [ ] 8.3 [green] Implement `CardDetailScreen` for the loading, load error and loaded states, footer, field errors and both dialogs as design.md › 8 describes. Verify with the tests of 8.2 passing.
+- [x] 8.3 [green] Implement `CardDetailScreen` for the loading, load error and loaded states, footer, field errors and both dialogs as design.md › 8 describes. Verify with the tests of 8.2 passing.
 
 ## 9. Root, view model and leave guard
 

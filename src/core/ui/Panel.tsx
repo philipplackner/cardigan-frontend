@@ -11,6 +11,8 @@ type PanelProps = {
   /** Where the card is on phones, shown as the first line of the body, for example "In progress · Cardigan v1". */
   phoneContext?: string
   closeLabel: string
+  /** Disables the close button, for example while a save runs. */
+  isCloseDisabled?: boolean
   onClose: () => void
   /** Body slot. Scrolls when it's taller than the panel. */
   children: ReactNode
@@ -29,6 +31,7 @@ export function Panel({
   context,
   phoneContext,
   closeLabel,
+  isCloseDisabled,
   onClose,
   children,
   footer,
@@ -59,6 +62,7 @@ export function Panel({
         <IconButton
           icon={CloseIcon}
           label={closeLabel}
+          disabled={isCloseDisabled}
           onClick={onClose}
           className="phone:order-first"
         />
