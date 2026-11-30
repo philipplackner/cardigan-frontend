@@ -6,7 +6,7 @@
 
 ## 2. Setup
 
-- [ ] 2.1 [plain] Add `unicode-case-folding` pinned at exactly `1.1.2` to `dependencies` (D12). Verify with `npm ls unicode-case-folding` showing 1.1.2 and `npm run build` passing.
+- [x] 2.1 [plain] Add `unicode-case-folding` pinned at exactly `1.1.2` to `dependencies` (D12). Verify with `npm ls unicode-case-folding` showing 1.1.2 and `npm run build` passing.
 
 ## 3. Case folding and phone layout (core)
 
