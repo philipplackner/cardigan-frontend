@@ -51,8 +51,8 @@
 
 ## 10. Integration
 
-- [ ] 10.1 [plain] Run `openspec validate web-labels-ui --strict` and the full check from `.claude/tdd/project.md` (`npm run typecheck && npm run lint && npm run format:check && npm test && npm run build`). Verify both pass.
-- [ ] 10.2 [plain] Run `npm run coverage -- src/features/labels src/core/utils src/core/ui` and confirm that the new files are covered and the files removed from the exclude lists show up in the report. Verify the report lists `src/features/labels` with no uncovered view-model branches left unexplained.
+- [x] 10.1 [plain] Run `openspec validate web-labels-ui --strict` and the full check from `.claude/tdd/project.md` (`npm run typecheck && npm run lint && npm run format:check && npm test && npm run build`). Verify both pass.
+- [x] 10.2 [plain] Run `npm run coverage -- src/features/labels src/core/utils src/core/ui` and confirm that the new files are covered and the files removed from the exclude lists show up in the report. Verify the report lists `src/features/labels` with no uncovered view-model branches left unexplained.
 
 ## Workflow follow-up
 

@@ -169,20 +169,18 @@ export function useLabelDialogViewModel({
   const onAction = (action: LabelDialogAction) => {
     switch (action.type) {
       case 'changeName':
-        if (isSending.current) return
         setName(action.value)
         setServerError(null)
         if (isSubmitted) setLocalError(checkName(action.value))
         return
       case 'changeColor':
-        if (isSending.current) return
         setColor(action.color)
         return
       case 'submit':
         submit()
         return
       case 'cancel':
-        if (!isSending.current) onClose()
+        onClose()
     }
   }
 

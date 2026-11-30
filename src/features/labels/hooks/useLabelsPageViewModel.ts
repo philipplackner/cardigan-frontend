@@ -61,7 +61,7 @@ export function useLabelsPageViewModel(): LabelsPageViewModel {
 
   return {
     status,
-    labels: status === 'ready' ? (labels.data ?? []) : [],
+    labels: labels.data ?? [],
     dialog,
     onAction,
   }

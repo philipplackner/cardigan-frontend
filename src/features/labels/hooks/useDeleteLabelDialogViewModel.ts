@@ -48,7 +48,7 @@ export function useDeleteLabelDialogViewModel({
     isDeleting: deleteLabel.isPending,
     onAction: (action) => {
       if (action.type === 'confirm') confirm()
-      else if (!isSending.current) onClose()
+      else onClose()
     },
   }
 }
