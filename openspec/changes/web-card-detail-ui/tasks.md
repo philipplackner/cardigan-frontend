@@ -50,8 +50,8 @@ Test IDs refer to tests.md. Paths are under `src/` unless stated. The area for `
 
 - [x] 9.1 [scaffold] Add `features/cards/api/cardQueries.ts` (`cardQueryOptions`), `features/cards/hooks/useCardDetailViewModel.ts` and `features/cards/components/CardDetailRoot.tsx` with the types of design.md › 1 (`CardDetailPlace`, `LabelsFieldSlotProps`, `CardDetailCallbacks`, `CardDetailLeaveGuard`, props) in full and stub bodies. Verify with `npm run typecheck`.
 - [x] 9.2 [red] Write C32–C39, C41, C42, C46 and C47 from tests.md as `features/cards/components/CardDetailRoot.test.tsx`.
-- [ ] 9.3 [green] Implement `cardQueryOptions`, the view-model hook (load, save and delete through TanStack Query, error mapping of design.md › 9, toasts, callbacks) and `CardDetailRoot`. Verify with the load, save and delete tests of 9.2 passing (C32, C33, C47).
-- [ ] 9.4 [green] Implement the close triggers (close button, Escape inside the card detail, Cancel, outside pointer down with the `data-card-detail-ignore-outside` exception), the leave guard via `leaveGuardRef`, the `beforeunload` listener and focus handling as design.md › 4–6 and 8 describe. Verify with all tests of 9.2 passing.
+- [x] 9.3 [green] Implement `cardQueryOptions`, the view-model hook (load, save and delete through TanStack Query, error mapping of design.md › 9, toasts, callbacks) and `CardDetailRoot`. Verify with the load, save and delete tests of 9.2 passing (C32, C33, C47).
+- [x] 9.4 [green] Implement the close triggers (close button, Escape inside the card detail, Cancel, outside pointer down with the `data-card-detail-ignore-outside` exception), the leave guard via `leaveGuardRef`, the `beforeunload` listener and focus handling as design.md › 4–6 and 8 describe. Verify with all tests of 9.2 passing.
 - [ ] 9.5 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `npx vitest run src/features/cards` passing.
 
 ## 10. Preview

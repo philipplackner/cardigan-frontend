@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { CardsDataAccess } from '../types'
+import { CardsDataAccessContext } from './CardsDataAccessContext'
 
 type CardsDataAccessProviderProps = {
   dataAccess: CardsDataAccess
@@ -7,8 +8,13 @@ type CardsDataAccessProviderProps = {
 }
 
 /** Gives the card detail its data access. The app layer provides the real one. */
-export function CardsDataAccessProvider(
-  _props: CardsDataAccessProviderProps,
-): ReactNode {
-  throw new Error('not implemented')
+export function CardsDataAccessProvider({
+  dataAccess,
+  children,
+}: CardsDataAccessProviderProps) {
+  return (
+    <CardsDataAccessContext value={dataAccess}>
+      {children}
+    </CardsDataAccessContext>
+  )
 }

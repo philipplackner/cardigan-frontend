@@ -1,5 +1,14 @@
-import type { ReactNode, Ref } from 'react'
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  type ReactNode,
+  type Ref,
+} from 'react'
+import { hasChanges } from '../hooks/cardDetailReducer'
+import { useCardDetailViewModel } from '../hooks/useCardDetailViewModel'
 import type { CardDetail, CardLabel } from '../types'
+import { CardDetailScreen } from './CardDetailScreen'
 
 /** Where the card is. The host passes it. */
 export type CardDetailPlace = {
@@ -54,6 +63,73 @@ export type CardDetailRootProps = CardDetailCallbacks & {
  * called per close. Pointer downs on elements marked `data-card-detail-ignore-outside` (card tiles)
  * don't count as outside clicks, so the host should call `requestLeave` for those.
  */
-export function CardDetailRoot(_props: CardDetailRootProps): ReactNode {
-  throw new Error('not implemented')
+export function CardDetailRoot({
+  boardId,
+  cardId,
+  place,
+  renderLabelsField,
+  leaveGuardRef,
+  onClose,
+  onSaved,
+  onDeleted,
+  onGone,
+}: CardDetailRootProps) {
+  const { state, onAction, requestLeave } = useCardDetailViewModel(
+    boardId,
+    cardId,
+    { onClose, onSaved, onDeleted, onGone },
+    place.boardKey,
+  )
+  const rootRef = useRef<HTMLDivElement>(null)
+  const isDirty = hasChanges(state)
+
+  useImperativeHandle(leaveGuardRef, () => ({ requestLeave }))
+
+  const onActionRef = useRef(onAction)
+  useEffect(() => {
+    onActionRef.current = onAction
+  })
+
+  useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (rootRef.current?.contains(target)) return
+      if (target.closest(IGNORED_OUTSIDE)) return
+      onActionRef.current({ type: 'close' })
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [])
+
+  useEffect(() => {
+    if (!isDirty) return
+    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [isDirty])
+
+  return (
+    <div
+      ref={rootRef}
+      className="contents"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return
+        // React bubbles events out of portals; only Escape from inside the panel itself closes it.
+        if (!rootRef.current?.contains(event.target as Node)) return
+        onAction({ type: 'close' })
+      }}
+    >
+      <CardDetailScreen
+        state={state}
+        place={place}
+        onAction={onAction}
+        renderLabelsField={renderLabelsField}
+      />
+    </div>
+  )
 }
+
+/** Pointer downs here are not outside clicks: dialogs, popovers and elements a host marks, such as card tiles. */
+const IGNORED_OUTSIDE =
+  '[role="dialog"], [data-radix-popper-content-wrapper], [data-card-detail-ignore-outside]'
