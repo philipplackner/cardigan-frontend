@@ -19,10 +19,15 @@ type PanelProps = {
   className?: string
 }
 
-/** The card detail panel. `AppLayout` places it beside the content, or full screen on phones. */
+/**
+ * The card detail panel. `AppLayout` places it beside the content, or full screen on phones. On phones
+ * the header is an app bar with the close button leading and the display ID centered, and
+ * `phoneContext` replaces `context` as the first line of the body.
+ */
 export function Panel({
   cardId,
   context,
+  phoneContext,
   closeLabel,
   onClose,
   children,
@@ -38,22 +43,36 @@ export function Panel({
         className,
       )}
     >
-      <header className="flex min-w-[0] items-center gap-6 border-b border-border py-12 pr-12 pl-20">
+      <header className="flex min-w-[0] items-center gap-6 border-b border-border py-12 pr-12 pl-20 phone:px-12">
         <h2
           id={headingId}
-          className="shrink-0 type-mono-12.5-regular-145 text-text-muted"
+          className="shrink-0 type-mono-12.5-regular-145 text-text-muted phone:flex-1 phone:text-center"
         >
           {cardId}
         </h2>
         {context && (
-          <span className="truncate type-sans-12.5-regular-145 text-text-muted">
+          <span className="truncate type-sans-12.5-regular-145 text-text-muted phone:hidden">
             {context}
           </span>
         )}
-        <span className="flex-1" />
-        <IconButton icon={CloseIcon} label={closeLabel} onClick={onClose} />
+        <span className="flex-1 phone:hidden" />
+        <IconButton
+          icon={CloseIcon}
+          label={closeLabel}
+          onClick={onClose}
+          className="phone:order-first"
+        />
+        <span
+          aria-hidden
+          className="hidden size-icon-button-medium shrink-0 phone:block"
+        />
       </header>
       <div className="flex min-h-[0] flex-1 flex-col gap-20 overflow-y-auto p-20">
+        {phoneContext && (
+          <p className="hidden type-sans-12.5-regular-145 text-text-muted phone:block">
+            {phoneContext}
+          </p>
+        )}
         {children}
       </div>
       {footer && (

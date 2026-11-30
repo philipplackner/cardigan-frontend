@@ -38,7 +38,7 @@ Test IDs refer to tests.md. Paths are under `src/` unless stated. The area for `
 
 - [x] 7.1 [scaffold] Add the optional `phoneContext?: string` prop to `core/ui/Panel.tsx` without using it. Verify with `npm run typecheck`.
 - [x] 7.2 [red] Write C40 from tests.md in `core/ui/Panel.test.tsx` (create it if missing), injecting a stylesheet as `core/ui/layout/AppLayout.test.tsx` does.
-- [ ] 7.3 [green] Implement the phone header layout and `phoneContext` as design.md › 7 describes. Verify with the tests of 7.2 passing and `npx vitest run src/core/ui` passing.
+- [x] 7.3 [green] Implement the phone header layout and `phoneContext` as design.md › 7 describes. Verify with the tests of 7.2 passing and `npx vitest run src/core/ui` passing.
 
 ## 8. Screen
 
