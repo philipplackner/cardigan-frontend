@@ -9,6 +9,7 @@ import { LayoutPreview } from './LayoutPreview'
 import { PreviewApp } from './PreviewApp'
 import { BoardListPlayground } from './sections/BoardListSection'
 import { BoardViewPlayground } from './BoardViewPlayground'
+import { CardDetailPlayground } from './CardDetailPlayground'
 import { LabelsPlayground } from './LabelsPlayground'
 import { TransferPlayground } from './TransferPlayground'
 
@@ -19,6 +20,8 @@ const page = params.has('layout') ? (
   <BoardListPlayground />
 ) : params.has('boardView') ? (
   <BoardViewPlayground />
+) : params.has('cardDetail') ? (
+  <CardDetailPlayground />
 ) : params.has('labels') ? (
   <LabelsPlayground />
 ) : params.has('transfer') ? (

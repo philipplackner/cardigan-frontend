@@ -48,3 +48,10 @@ export {
   type CardsMethod,
   type InMemoryCardsDataAccess,
 } from './testing/createInMemoryCardsDataAccess'
+export { FakeLabelsField } from './testing/FakeLabelsField'
+export {
+  sampleBoardId,
+  sampleCard,
+  sampleCardLabels,
+  samplePlace,
+} from './testing/sampleCards'

@@ -74,9 +74,13 @@ export function PreviewApp() {
         <a href="?boardView&failLoad" className="text-accent">
           a load error
         </a>
-        ), and labels on{' '}
+        ), labels on{' '}
         <a href="?labels" className="text-accent">
           the labels playground
+        </a>
+        , and the card detail on{' '}
+        <a href="?cardDetail" className="text-accent">
+          the card detail playground
         </a>
         .
       </p>
