@@ -59,6 +59,8 @@ export function useLabelDialogViewModel({
   const [name, setName] = useState(label?.name ?? '')
   const [color, setColor] = useState<LabelColor>(label?.color ?? 'red')
   const [isSubmitted, setIsSubmitted] = useState(false)
+  // Local errors are checked on submit and on name changes only, so a reload alone never adds one.
+  const [localError, setLocalError] = useState<string | null>(null)
   const [serverError, setServerError] = useState<string | null>(null)
   const [hasCreateFailed, setHasCreateFailed] = useState(false)
   // The pending state renders a frame late, so a fast second Enter would send twice without this.
@@ -67,7 +69,7 @@ export function useLabelDialogViewModel({
   const isSaving = createLabel.isPending || updateLabel.isPending
   const isWaitingForReload = hasCreateFailed && labels.isFetching
 
-  const localError = (value: string): string | null => {
+  const checkName = (value: string): string | null => {
     const check = checkLabelName(value)
     if (check.error) {
       return tCommon(labelNameErrorKey(check.error), { n: LABEL_NAME_MAX })
@@ -77,7 +79,7 @@ export function useLabelDialogViewModel({
     return clash ? t('dialog.nameClash', { name: check.value }) : null
   }
 
-  const nameError = serverError ?? (isSubmitted ? localError(name) : null)
+  const nameError = serverError ?? localError
 
   const fieldErrorText = (field: LabelFieldError, sentName: string) =>
     field.code === 'ALREADY_USED'
@@ -153,7 +155,9 @@ export function useLabelDialogViewModel({
   const submit = () => {
     if (isSending.current || isWaitingForReload) return
     setIsSubmitted(true)
-    if (serverError || localError(name)) return
+    const error = checkName(name)
+    setLocalError(error)
+    if (serverError || error) return
     const sentName = checkLabelName(name).value
     if (label && sentName === label.name && color === label.color) {
       onClose()
@@ -168,6 +172,7 @@ export function useLabelDialogViewModel({
         if (isSending.current) return
         setName(action.value)
         setServerError(null)
+        if (isSubmitted) setLocalError(checkName(action.value))
         return
       case 'changeColor':
         if (isSending.current) return
