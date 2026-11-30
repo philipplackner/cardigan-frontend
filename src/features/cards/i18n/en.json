@@ -1,0 +1,48 @@
+{
+  "closeCard": "Close card",
+  "context": "in {{column}}",
+  "phoneContext": "{{column}} · {{board}}",
+  "loading": "Loading card",
+  "loadError": {
+    "title": "Couldn’t load this card",
+    "description": "Check your connection and try again.",
+    "tryAgain": "Try again"
+  },
+  "fields": {
+    "title": "Title",
+    "description": "Description",
+    "descriptionHint": "Plain text"
+  },
+  "created": "Created {{time}}",
+  "updated": "Updated {{time}}",
+  "errors": {
+    "titleRequired": "Enter a title.",
+    "tooLong": "Use at most {{max, number}} characters.",
+    "descriptionInvalidCharacter": "Remove control characters."
+  },
+  "footer": {
+    "delete": "Delete",
+    "deleteLabel": "Delete card {{displayId}}",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saveChanges": "Save changes",
+    "saving": "Saving…"
+  },
+  "discardDialog": {
+    "title": "Discard changes?",
+    "description": "Your changes to {{displayId}} haven’t been saved.",
+    "keepEditing": "Keep editing",
+    "discard": "Discard"
+  },
+  "deleteDialog": {
+    "title": "Delete card {{displayId}}?",
+    "description": "“{{title}}” will be deleted. This can’t be undone.",
+    "cancel": "Cancel",
+    "submit": "Delete card"
+  },
+  "toasts": {
+    "saveFailed": "Couldn’t save {{displayId}}. Check your connection and try again.",
+    "deleteFailed": "Couldn’t delete {{displayId}}. Check your connection and try again.",
+    "gone": "This card no longer exists."
+  }
+}

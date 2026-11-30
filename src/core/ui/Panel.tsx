@@ -8,6 +8,8 @@ type PanelProps = {
   cardId: string
   /** Where the card is, for example "in In progress". */
   context?: string
+  /** Where the card is on phones, shown as the first line of the body, for example "In progress · Cardigan v1". */
+  phoneContext?: string
   closeLabel: string
   onClose: () => void
   /** Body slot. Scrolls when it's taller than the panel. */
