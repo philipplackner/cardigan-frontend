@@ -79,6 +79,7 @@ Conventions for every test below:
 | `web-card-detail` > Discarding unsaved changes > Host asks to open another card | A26 |
 | `web-card-detail` > Discarding unsaved changes > Close without changes | A27 |
 | `web-card-detail` > Discarding unsaved changes (Escape on the dialog, "Keep editing" on a leave request, outside click) | A43, A44, A45, C35 |
+| `web-card-detail` > Toasts are not outside clicks > Closing a toast with changes | A54, C48 |
 | `web-card-detail` > Leaving while busy > Escape while saving | A41, C38 |
 | `web-card-detail` > Leaving while busy (outside click, leave request while saving or deleting) | C34, C38 |
 | `web-card-detail` > Browser leave prompt > Reload with changes | A28 |
@@ -103,8 +104,10 @@ Conventions for every test below:
 | design.md › 3 Server state (load on every mount, cache never seeds the draft) | C47 |
 | design.md › 4 Leave guard (busy, not loaded, dialogs already open, overlapping calls) | C34, C46 |
 | design.md › 5 Close triggers (outside click exceptions, Escape scope, ignored while busy) | C35, C37, C38 |
+| design.md › 5 Close triggers (toast viewport is not outside; no listener while `useIsPhoneLayout` is true) | A54, C48, C49 |
 | design.md › 6 Browser leave prompt (removed on unmount) | C39 |
 | design.md › 7 Phone header (`Panel` `phoneContext`, per-width visibility) | C40, A01, A02 |
+| design.md › 7 `Panel` `isCloseDisabled`, both layouts without `phoneContext` | C50, C51 |
 | design.md › 8 Focus | C41, C42 |
 | design.md › 9 Error mapping (load and delete `invalid`) | C33 |
 | design.md › 11 Test doubles (`createInMemoryCardsDataAccess`) | C27, C28, C29 |
@@ -512,6 +515,14 @@ Conventions for every test below:
 - Act: change the title to "Fix logout"; click "Delete card CRD-109".
 - Expect: the dialog shows "“Fix login” will be deleted. This can’t be undone."; no "Discard changes?" dialog.
 - Must fail when: the dialog reads the draft title.
+
+### A54: Closing a toast with changes keeps the card detail and the draft
+- Source: spec > Toasts are not outside clicks > Closing a toast with changes; design.md › 5 (toast viewport is not outside)
+- Level: feature (`renderCardDetail`); file `features/cards/components/CardDetailRoot.test.tsx` (tasks.md › 12.1)
+- Arrange: loaded sample card; type " x" at the end of the title; `failNext('updateCard', { kind: 'other' })`; click "Save changes"; wait for the text "Couldn’t save CRD-109. Check your connection and try again." (an error toast stays until closed: `web-design-system` › Toasts).
+- Act: click the toast's close button, the button named exactly "Close" (the `closeLabel` `renderCardDetail` passes to `ToastProvider`; not "Close card"), with `user.click`, so a `pointerdown` reaches the document listener.
+- Expect: the toast text is gone; no dialog named "Discard changes?"; stays open; the title value still ends with " x"; the save button reads "Save changes".
+- Must fail when: the outside-click check only exempts the `Panel` element, `[role="dialog"]` and `[data-radix-popper-content-wrapper]`, so the pointer down on the toast's close button dispatches `close` and opens the discard dialog.
 
 ## Component tests
 
@@ -921,3 +932,47 @@ Conventions for every test below:
 - Act: render again with the same `queryClient`.
 - Expect: the "Loading card" status shows and no "Title" textbox; `calls('loadCard')` has length 2; after release, the "Title" textbox has the value "Changed elsewhere".
 - Must fail when: `cardQueryOptions` inherits the app defaults, so the cached card shows at once without a request, or cached data seeds the draft before the fetch finishes.
+
+### C48: Any pointer down inside the toast is exempt, other outside clicks still count
+- Source: design.md › 5 ("anything inside the toast viewport of `ToastProvider`" is not an outside click; the rest of the outside-click rule is unchanged); spec > Toasts are not outside clicks
+- Level: feature; file `features/cards/components/CardDetailRoot.test.tsx` (tasks.md › 12.1)
+- Unit under test: `CardDetailRoot` outside-click listener
+- Technique: equivalence class (toast body vs. toast close button vs. real outside), state transition
+- Arrange: loaded sample card; change the title; fail the next update with `other`; click "Save changes"; wait for the save-failed toast text.
+- Act 1: `user.pointer({ keys: '[MouseLeft>]', target })` on the toast's message text (not its close button).
+- Expect 1: no "Discard changes?" dialog; stays open; the toast text still shows.
+- Act 2: with the toast still showing, the same pointer down on the "Board content" button (`outside()`).
+- Expect 2: the "Discard changes?" dialog shows; no callback called.
+- Must fail when: only the toast's close button is exempt (for example a check on the close label or on `closest('button')` inside the toast), or every outside click is ignored while a toast is visible.
+
+### C49: No outside-click close in the phone layout, and the listener follows layout changes
+- Source: design.md › 5 ("Not active on phone … registers no listener while [`useIsPhoneLayout`] returns `true`"); `useIsPhoneLayout` follows `matchMedia` changes (web-labels-ui C24, existing hook test)
+- Level: feature; file `features/cards/components/CardDetailRoot.test.tsx` (tasks.md › 13.1)
+- Unit under test: `CardDetailRoot` outside-click listener with `useIsPhoneLayout`
+- Technique: decision table (phone × unsaved changes), state transition (layout switch while open)
+- Arrange: a `matchMedia` stub that answers `PHONE_MEDIA_QUERY` from `core/ui` with a switchable value and every other query with `false`, fires `change` on switch, and is restored after each test. `cards` must not import `features/labels/testing/matchMediaStub.ts`, so copy it into `features/cards/testing/` or the test file (tasks.md › 13.1). Every other card detail test that clicks outside (A45, A54, C35, C38, C48) needs the not-phone answer: install the stub with `false` for them (for example in `renderCardDetail` by default or in a `beforeEach`), since jsdom has no `matchMedia`.
+- Act/Expect (it.each, pointer down on an element outside the card detail; use the "Board content" button found by text, or an element appended to `document.body`, since `AppLayout` may hide the content area from the accessibility tree on phone):
+  - phone, no changes → `onClose` not called;
+  - phone, title changed → no "Discard changes?" dialog, no callback, title value kept;
+  - starts phone, then `setPhone(false)` (inside `act`), no changes → `onClose` called once;
+  - starts not phone, then `setPhone(true)`, no changes → `onClose` not called.
+- Must fail when: the Root keeps the listener on phone, reads the layout once on mount instead of through `useIsPhoneLayout` (the switch cases fail), or checks a media query other than `PHONE_MEDIA_QUERY`.
+
+### C50: Panel close button and isCloseDisabled in both layouts
+- Source: design.md › 7 (`isCloseDisabled?: boolean`, default `false`, disables the close button; tests cover both layouts and `isCloseDisabled`)
+- Level: screen (component); file `core/ui/Panel.test.tsx` (tasks.md › 14.1)
+- Unit under test: `Panel` with `closeLabel="Close card"` and a spy `onClose`
+- Technique: decision table (`isCloseDisabled` omitted / `false` / `true` × layout stylesheet none / wide / phone, as `applyLayout` in the existing `Panel.test.tsx`)
+- Act: click the button named "Close card" (the single accessible one in each layout).
+- Expect: omitted or `false` → the button is enabled and `onClose` is called once; `true` → the button is disabled and `onClose` is not called. The same in all three stylesheet cases.
+- Must fail when: `onClose` is not wired to the close button, the prop is ignored, its default is `true`, it is applied only to one of the layout-specific header parts, or the button only looks disabled and still calls `onClose`.
+
+### C51: Panel without phoneContext in each layout
+- Source: design.md › 7 (on phone: close button and display ID in the app bar, no inline `context`, `phoneContext` is the only extra body line; on tablet and desktop `context` shows as today); C40 covers the same with `phoneContext`
+- Level: screen (component); file `core/ui/Panel.test.tsx` (tasks.md › 14.1)
+- Unit under test: `Panel` without `phoneContext`
+- Technique: equivalence class (layout wide / phone)
+- Act/Expect (it.each):
+  - wide stylesheet → "CRD-109", "in In progress" and the "Close card" button are visible;
+  - phone stylesheet → "CRD-109" and the "Close card" button are visible; "in In progress" is not visible; the visible text below the header is only the body content.
+- Must fail when: on phone `context` is shown as a fallback when `phoneContext` is missing, or the display ID or close button carry a phone-only or wide-only class and vanish in one layout.

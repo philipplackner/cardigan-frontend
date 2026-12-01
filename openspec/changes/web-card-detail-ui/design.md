@@ -202,7 +202,7 @@ Server results reach the reducer as internal actions, also part of `CardDetailAc
 ### 5. Close triggers
 
 - Close button ("Close card"), "Cancel" and Escape while focus is inside the card detail dispatch `close`.
-- Outside click: a `pointerdown` listener on the document while the card detail is open; a pointer down outside the `Panel` element and outside any open dialog or popover (Radix portals, checked with `closest('[role="dialog"], [data-radix-popper-content-wrapper]')`) dispatches `close`. Not active on phone, where nothing outside is reachable.
+- Outside click: a `pointerdown` listener on the document while the card detail is open; a pointer down outside the `Panel` element and outside any open dialog or popover (Radix portals, checked with `closest('[role="dialog"], [data-radix-popper-content-wrapper]')`) dispatches `close`. A pointer down on a toast, including its close button (anything inside the toast viewport of `ToastProvider`), is not an outside click either. Not active on phone, where nothing outside is reachable: the Root reads the layout with `useIsPhoneLayout` from `core/ui` and registers no listener while it returns `true`.
 - `close` without unsaved changes calls `onClose`; with changes it opens the discard dialog (`reason: 'close'`); "Discard" then calls `onClose`.
 - While loading or after a load failure, close, Escape and "Cancel" call `onClose` at once.
 - During saving or deleting all close triggers are ignored.
@@ -214,6 +214,8 @@ While `hasUnsavedChanges` is true, a `beforeunload` listener calls `preventDefau
 ### 7. Phone header
 
 `Panel` gets an optional `phoneContext?: string`. On phone (`phone:` variant), the header becomes the app bar layout from Figma: close button leading, display ID centered, no inline `context`; `phoneContext` shows as the first line of the body ("In progress · Cardigan v1"). On tablet and desktop `phoneContext` is hidden and `context` shows as today. CSS variants only, so `AppLayout` keeps deciding sizes. The phone-only and wide-only parts use the theme's `phone:hidden` and `hidden phone:block` classes, so a test can inject a stylesheet for those classes, as `AppLayout.test.tsx` does, and check visibility per width (D19). Alternative: two header components switched in JS — rejected, the theme's variants already define the breakpoints in one place.
+
+`Panel` also gets an optional `isCloseDisabled?: boolean` (default `false`) that disables the close button. The Screen sets it while saving, since all controls are disabled then (§8). `Panel` is removed from `coverage.exclude` in `vitest.config.ts` and from the `mutate` excludes in `stryker.config.mjs`, and its tests cover both layouts, `phoneContext` and `isCloseDisabled`.
 
 ### 8. Screen content and accessible names
 

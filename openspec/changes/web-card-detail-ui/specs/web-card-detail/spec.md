@@ -193,6 +193,13 @@ While the draft has unsaved changes and nothing is saving or deleting, the close
 - **WHEN** the draft has no unsaved changes and the user presses Escape
 - **THEN** the card detail closes without asking
 
+### Requirement: Toasts are not outside clicks
+A pointer down on a toast, including its close button, SHALL NOT count as a click outside the side panel.
+
+#### Scenario: Closing a toast with changes
+- **WHEN** the draft has unsaved changes, a toast shows, and the user closes the toast with its close button
+- **THEN** no dialog shows, the card detail stays open, and the draft is kept
+
 ### Requirement: Leaving while busy
 While a save or delete runs, the close button, Escape, "Cancel" and a click outside the side panel SHALL do nothing, and a leave request from the host SHALL be refused without asking.
 

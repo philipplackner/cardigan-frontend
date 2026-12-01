@@ -56,11 +56,30 @@ Test IDs refer to tests.md. Paths are under `src/` unless stated. The area for `
 
 ## 10. Preview
 
-- [ ] 10.1 [plain] Add `src/preview/CardDetailPlayground.tsx` that hosts `CardDetailRoot` in `AppLayout`'s panel slot with the in-memory data access (with a delay), `FakeLabelsField`, and controls to fail or hold the next load, save or delete, and link it from the preview app. Verify by opening the preview at 390, 834 and 1440 widths and comparing every state with the Figma Card detail page (`9:7`): view, editing, empty title, saving, save failed, unsaved changes, delete card, plus loading and load error.
+- [x] 10.1 [plain] Add `src/preview/CardDetailPlayground.tsx` that hosts `CardDetailRoot` in `AppLayout`'s panel slot with the in-memory data access (with a delay), `FakeLabelsField`, and controls to fail or hold the next load, save or delete, and link it from the preview app. Verify by opening the preview at 390, 834 and 1440 widths and comparing every state with the Figma Card detail page (`9:7`): view, editing, empty title, saving, save failed, unsaved changes, delete card, plus loading and load error.
 
 ## 11. Integration
 
 - [x] 11.1 [plain] Run `openspec validate web-card-detail-ui --strict` and the full check `npm run typecheck && npm run lint && npm run format:check && npm test && npm run build`. Verify both pass, including the import-boundary lint (no `cards` → `boards` or `labels` imports).
+
+## 12. Toast clicks are not outside clicks
+
+- [ ] 12.1 [red] Write A54 and C48 from tests.md ("Closing a toast with changes"; spec › Toasts are not outside clicks; design.md › 5) in `features/cards/components/CardDetailRoot.test.tsx`.
+- [ ] 12.2 [green] Make a pointer down on a toast, including its close button, not count as an outside click, as design.md › 5 describes. Verify with the tests of 12.1 passing and `npx vitest run src/features/cards` passing.
+
+## 13. No outside click on phone
+
+- [ ] 13.1 [red] Write C49 from tests.md (outside-click listener inactive in the phone layout, design.md › 5) in `features/cards/components/CardDetailRoot.test.tsx`, stubbing `matchMedia` in `features/cards/testing/` so every card detail test answers "not phone" by default and C49 can switch to the phone breakpoint.
+- [ ] 13.2 [green] Register the outside-click listener only when `useIsPhoneLayout` returns `false`, as design.md › 5 describes. Verify with the tests of 13.1 passing and `npx vitest run src/features/cards` passing.
+
+## 14. Panel coverage
+
+- [ ] 14.1 [red] Write C50 and C51 from tests.md for `Panel` (both layouts, `phoneContext`, `isCloseDisabled`, design.md › 7) in `core/ui/Panel.test.tsx`.
+- [ ] 14.2 [green] Remove `src/core/ui/Panel.tsx` from `coverage.exclude` in `vitest.config.ts` and from the `mutate` excludes in `stryker.config.mjs`, and make the tests of 14.1 pass. Verify with `npx vitest run src/core/ui` passing and `npm run coverage -- src/core/ui` listing `Panel.tsx`.
+
+## 15. Integration after the follow-ups
+
+- [ ] 15.1 [plain] Run `openspec validate web-card-detail-ui --strict` and the full check `npm run typecheck && npm run lint && npm run format:check && npm test && npm run build`. Verify both pass.
 
 ## Workflow follow-up
 
