@@ -1,0 +1,29 @@
+{
+  "path": ["."],
+  "format": ["typescript", "tsx", "javascript"],
+  "crossFormats": [["typescript", "tsx"]],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/reports/**",
+    "**/.stryker-tmp/**",
+    "**/.claude/**",
+    "src/core/api/generated/**",
+    "**/*.gen.ts",
+    "**/*.d.ts",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "src/testSetup.ts"
+  ],
+  "ignorePattern": [
+    "(?ms)^import\\b[^;]*?\\bfrom\\s+['\"][^'\"]*['\"]",
+    "(?m)^import\\s+['\"][^'\"]*['\"]",
+    "(?ms)^export\\s+(?:type\\s+)?(?:\\*(?:\\s+as\\s+\\w+)?|\\{[^}]*\\})\\s+from\\s+['\"][^'\"]*['\"]"
+  ],
+  "minTokens": 120,
+  "minLines": 5,
+  "mode": "mild",
+  "gitignore": true,
+  "reporters": ["console"]
+}
