@@ -39,7 +39,7 @@ Prerequisite: the change `web-eslint-setup` is archived and `openspec/specs/web-
 
 ## 8. Integration check
 
-- [ ] 8.1 Run all five gates on the whole repo and `openspec validate web-architectural-rules --strict`. Verify they pass with no new warnings in `npm run lint`.
+- [x] 8.1 Run all five gates on the whole repo and `openspec validate web-architectural-rules --strict`. Verify they pass with no new warnings in `npm run lint`.
 
 ## Workflow follow-up
 
