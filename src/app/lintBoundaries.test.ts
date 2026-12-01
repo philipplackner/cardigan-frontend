@@ -7,6 +7,7 @@ const RULES = {
   noDefaultExport: 'import-x/no-default-export',
   typeDefinitions: '@typescript-eslint/consistent-type-definitions',
   noExplicitAny: '@typescript-eslint/no-explicit-any',
+  dataAccessReturnsPromise: 'architecture/data-access-returns-promise',
 }
 
 const RULES_UNDER_TEST = Object.values(RULES)
@@ -87,6 +88,17 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
     source: 'export const value: any = 1',
     rule: RULES.noExplicitAny,
   },
+  {
+    file: 'src/features/labels/dataAccessMethodReturnsValue.ts',
+    source: 'export type LabelsDataAccess = { listLabels(): string[] }',
+    rule: RULES.dataAccessReturnsPromise,
+  },
+  {
+    file: 'src/features/labels/dataAccessPropertyReturnsValue.ts',
+    source:
+      'export type LabelsDataAccess = { deleteLabel: (id: string) => void }',
+    rule: RULES.dataAccessReturnsPromise,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
@@ -109,6 +121,20 @@ const ALLOWED: { file: string; source: string }[] = [
   {
     file: 'foo.config.ts',
     source: 'export default 1',
+  },
+  {
+    file: 'src/features/labels/dataAccessReturnsPromise.ts',
+    source:
+      'export type LabelsDataAccess = { listLabels(): Promise<string[]>; deleteLabel: (id: string) => Promise<void> }',
+  },
+  {
+    file: 'src/features/labels/otherTypeReturnsValue.ts',
+    source: 'export type LabelPickerState = { selected(): string[] }',
+  },
+  {
+    file: 'src/features/labels/testing/testDoubleReturnsValue.ts',
+    source:
+      "import type { LabelsDataAccess } from '../types'\nexport type InMemoryLabelsDataAccess = LabelsDataAccess & { reset(): void }",
   },
 ]
 

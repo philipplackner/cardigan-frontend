@@ -74,6 +74,13 @@ export default defineConfig([
     },
   },
   {
+    files: ['src/**'],
+    ignores: ['**/testing/**'],
+    rules: {
+      'architecture/data-access-returns-promise': 'error',
+    },
+  },
+  {
     files: ['src/core/**'],
     rules: {
       'no-restricted-imports': [

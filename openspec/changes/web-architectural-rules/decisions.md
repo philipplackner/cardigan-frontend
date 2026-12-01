@@ -114,6 +114,13 @@ The web client gets ESLint checks that stand in for the architectural rules the 
 - **Alternatives**: AGENTS.md and matching skills; AGENTS.md only.
 - **Depends on**: —
 
+### D17 — DataAccess rule and test doubles
+- **Question**: The in-memory test doubles in `features/*/testing/` are named `InMemory<Feature>DataAccess` and add sync test-control methods (`reset`, `failNext`, `holdNext`, ...). How does the DataAccess rule treat them?
+- **Decision**: The rule skips files under `testing/`. The `<Feature>DataAccess` contract they extend is still checked in `types.ts`.
+- **Alternatives**: Rename the test doubles so their names no longer end in `DataAccess`; check only type-literal bodies, not intersections.
+- **Why**: Test doubles aren't the contract. Found while applying the change: the rule reported 23 methods in the four doubles. Asked during apply.
+- **Depends on**: D2, D5
+
 ## Facts
 
 - `npm run lint` runs `eslint .` with a flat config in `eslint.config.mjs`; only errors fail it. Core and feature import boundaries use `no-restricted-imports` per folder. — source: `eslint.config.mjs`, `package.json`

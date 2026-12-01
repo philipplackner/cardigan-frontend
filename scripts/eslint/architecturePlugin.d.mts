@@ -1,5 +1,7 @@
-import type { ESLint } from 'eslint'
+import type { ESLint, Rule } from 'eslint'
 
 export declare const architecturePlugin: ESLint.Plugin & {
-  rules: NonNullable<ESLint.Plugin['rules']>
+  rules: {
+    'data-access-returns-promise': Rule.RuleModule
+  }
 }

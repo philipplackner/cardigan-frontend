@@ -9,8 +9,8 @@ Prerequisite: the change `web-eslint-setup` is archived and `openspec/specs/web-
 
 ## 2. DataAccess methods are asynchronous
 
-- [ ] 2.1 Implement `architecture/data-access-returns-promise` as in design.md §4. Add RuleTester cases for: method signature, function-typed property, missing return type, intersection body, non-`*DataAccess` alias, non-function property. Verify the cases pass.
-- [ ] 2.2 Enable it as an error for `src/**`. Add `FORBIDDEN` and `ALLOWED` fixtures for every scenario of the requirement to `src/app/lintBoundaries.test.ts`. Verify `npm test` passes and `npm run lint` reports nothing on the current code.
+- [x] 2.1 Implement `architecture/data-access-returns-promise` as in design.md §4. Add RuleTester cases for: method signature, function-typed property, missing return type, intersection body, non-`*DataAccess` alias, non-function property. Verify the cases pass.
+- [x] 2.2 Enable it as an error for `src/**`. Add `FORBIDDEN` and `ALLOWED` fixtures for every scenario of the requirement to `src/app/lintBoundaries.test.ts`. Verify `npm test` passes and `npm run lint` reports nothing on the current code.
 
 ## 3. Feature domain is framework-free
 

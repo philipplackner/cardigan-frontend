@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: DataAccess methods are asynchronous
-The lint commands SHALL report an error when a method or function-typed property of a type alias whose name ends in `DataAccess` under `src/` has no return type annotation or a return type other than `Promise<...>`.
+The lint commands SHALL report an error when a method or function-typed property of a type alias whose name ends in `DataAccess` under `src/`, outside `testing/` folders, has no return type annotation or a return type other than `Promise<...>`.
 
 #### Scenario: Method returns a plain value
 - **WHEN** a file declares `type LabelsDataAccess = { listLabels(): Label[] }`
@@ -19,6 +19,10 @@ The lint commands SHALL report an error when a method or function-typed property
 
 #### Scenario: Other types are not checked
 - **WHEN** a file declares `type LabelPickerState = { selected(): string[] }`
+- **THEN** `npm run lint` does not report it under this rule
+
+#### Scenario: Test double in a testing folder
+- **WHEN** `src/features/labels/testing/a.ts` declares `type InMemoryLabelsDataAccess = LabelsDataAccess & { reset(): void }`
 - **THEN** `npm run lint` does not report it under this rule
 
 ### Requirement: Feature domain is framework-free
