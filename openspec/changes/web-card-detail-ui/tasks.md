@@ -64,17 +64,17 @@ Test IDs refer to tests.md. Paths are under `src/` unless stated. The area for `
 
 ## 12. Toast clicks are not outside clicks
 
-- [ ] 12.1 [red] Write A54 and C48 from tests.md ("Closing a toast with changes"; spec › Toasts are not outside clicks; design.md › 5) in `features/cards/components/CardDetailRoot.test.tsx`.
-- [ ] 12.2 [green] Make a pointer down on a toast, including its close button, not count as an outside click, as design.md › 5 describes. Verify with the tests of 12.1 passing and `npx vitest run src/features/cards` passing.
+- [x] 12.1 [red] Write A54 and C48 from tests.md ("Closing a toast with changes"; spec › Toasts are not outside clicks; design.md › 5) in `features/cards/components/CardDetailRoot.test.tsx`.
+- [x] 12.2 [green] Make a pointer down on a toast, including its close button, not count as an outside click, as design.md › 5 describes. Verify with the tests of 12.1 passing and `npx vitest run src/features/cards` passing.
 
 ## 13. No outside click on phone
 
-- [ ] 13.1 [red] Write C49 from tests.md (outside-click listener inactive in the phone layout, design.md › 5) in `features/cards/components/CardDetailRoot.test.tsx`, stubbing `matchMedia` in `features/cards/testing/` so every card detail test answers "not phone" by default and C49 can switch to the phone breakpoint.
+- [x] 13.1 [red] Write C49 from tests.md (outside-click listener inactive in the phone layout, design.md › 5) in `features/cards/components/CardDetailRoot.test.tsx`, stubbing `matchMedia` in `features/cards/testing/` so every card detail test answers "not phone" by default and C49 can switch to the phone breakpoint.
 - [ ] 13.2 [green] Register the outside-click listener only when `useIsPhoneLayout` returns `false`, as design.md › 5 describes. Verify with the tests of 13.1 passing and `npx vitest run src/features/cards` passing.
 
 ## 14. Panel coverage
 
-- [ ] 14.1 [red] Write C50 and C51 from tests.md for `Panel` (both layouts, `phoneContext`, `isCloseDisabled`, design.md › 7) in `core/ui/Panel.test.tsx`.
+- [x] 14.1 [red] Write C50 and C51 from tests.md for `Panel` (both layouts, `phoneContext`, `isCloseDisabled`, design.md › 7) in `core/ui/Panel.test.tsx`.
 - [ ] 14.2 [green] Remove `src/core/ui/Panel.tsx` from `coverage.exclude` in `vitest.config.ts` and from the `mutate` excludes in `stryker.config.mjs`, and make the tests of 14.1 pass. Verify with `npx vitest run src/core/ui` passing and `npm run coverage -- src/core/ui` listing `Panel.tsx`.
 
 ## 15. Integration after the follow-ups

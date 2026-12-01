@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { act, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { createQueryClient } from '@/core/api/queryClient'
 import {
   expectClosedWith,
@@ -289,6 +289,87 @@ describe('CardDetailRoot', () => {
       await act(async () => release())
       await waitFor(() => expect(view.onSaved).toHaveBeenCalled())
       expectClosedWith(view, 'onSaved')
+    })
+
+    describe('toasts', () => {
+      const SAVE_FAILED =
+        'Couldn’t save CRD-109. Check your connection and try again.'
+
+      // jsdom lacks pointer capture, which Radix Toast's swipe handling calls on pointer up.
+      const pointerCapture = [
+        'hasPointerCapture',
+        'setPointerCapture',
+        'releasePointerCapture',
+      ] as const
+      const added: string[] = []
+      beforeAll(() => {
+        for (const name of pointerCapture) {
+          if (!(name in Element.prototype)) {
+            added.push(name)
+            Object.defineProperty(Element.prototype, name, {
+              configurable: true,
+              writable: true,
+              value: name === 'hasPointerCapture' ? () => false : () => {},
+            })
+          }
+        }
+      })
+      afterAll(() => {
+        for (const name of added.splice(0)) {
+          delete (Element.prototype as unknown as Record<string, unknown>)[name]
+        }
+      })
+
+      async function failedSaveWithChanges(
+        change: (view: CardDetailRender) => Promise<void>,
+      ) {
+        const view = await loadedCard()
+        await change(view)
+        view.fake.failNext('updateCard', { kind: 'other' })
+        await view.user.click(view.saveButton())
+        await screen.findByText(SAVE_FAILED)
+        return view
+      }
+
+      // tests.md: web-card-detail-ui A54
+      it('keeps the card detail and the draft when the toast is closed', async () => {
+        const view = await failedSaveWithChanges((each) =>
+          each.user.type(each.titleField(), ' x'),
+        )
+
+        await view.user.click(screen.getByRole('button', { name: 'Close' }))
+        await waitFor(() => expect(screen.queryByText(SAVE_FAILED)).toBeNull())
+        await settle()
+
+        expect(discardDialog()).toBeNull()
+        expectStillOpen(view)
+        expect((view.titleField() as HTMLInputElement).value).toMatch(/ x$/)
+        expect(view.saveButton()).toHaveTextContent(/^Save changes$/)
+      })
+
+      // tests.md: web-card-detail-ui C48
+      it('ignores a pointer down on the toast message but not one outside', async () => {
+        const view = await failedSaveWithChanges((each) => changeTitle(each))
+        const message = screen.getByText(SAVE_FAILED)
+
+        await view.user.pointer({ keys: '[MouseLeft>]', target: message })
+        await settle()
+
+        expect(discardDialog()).toBeNull()
+        expectStillOpen(view)
+        expect(screen.getByText(SAVE_FAILED)).toBeInTheDocument()
+
+        await view.user.pointer({ keys: '[/MouseLeft]', target: message })
+        await view.user.pointer({
+          keys: '[MouseLeft>]',
+          target: view.outside(),
+        })
+
+        expect(
+          await screen.findByRole('dialog', { name: 'Discard changes?' }),
+        ).toBeInTheDocument()
+        expectStillOpen(view)
+      })
     })
   })
 

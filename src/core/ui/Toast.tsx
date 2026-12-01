@@ -69,7 +69,10 @@ export function ToastProvider({
             </ToastPrimitive.Close>
           </ToastPrimitive.Root>
         )}
-        <ToastPrimitive.Viewport className="pointer-events-none fixed inset-x-[0] bottom-24 z-50 flex justify-center outline-none phone:bottom-28 phone:px-16" />
+        <ToastPrimitive.Viewport
+          data-toast-viewport
+          className="pointer-events-none fixed inset-x-[0] bottom-24 z-50 flex justify-center outline-none phone:bottom-28 phone:px-16"
+        />
       </ToastPrimitive.Provider>
     </ToastContext>
   )
