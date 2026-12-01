@@ -81,7 +81,7 @@ The domain and presentation patterns carry messages in the style of the existing
 ## Risks / Trade-offs
 
 - **[Props types from another file aren't followed]**: `screen-props-only` only resolves `*ViewModel` references inline or through same-file aliases. A Screen whose props type is imported and embeds a view-model type passes. → Today every Screen declares its props in its own file. The MVI skill keeps it that way.
-- **[`import { type X } from 'react'` counts as a runtime import]**: under `verbatimModuleSyntax` it really is one, so the rule is right to report it. Developers may be surprised. → The message points to `import type`.
+- **[`import { type X } from 'react'` passes]**: `allowTypeImports` also allows imports whose specifiers are all inline `type`. Under `verbatimModuleSyntax` such an import stays as a side-effect import of the module. → Accepted. The message points to `import type`, and the current code uses `import type` throughout.
 - **[Hooks mutating their arguments aren't caught]**: `react-hooks/immutability` only reports mutation inside components and of hook return values. → Accepted. The spec states what is enforced.
 - **[Screen detection by name]**: a Screen named differently escapes the rule. → The MVI skill's naming convention is fixed (`<Page>Screen`). All 7 current Screens follow it.
 - **[Lint time]**: three extra rules and a few patterns. → Expected to be well under a second for the repo. The rules are syntax-only.

@@ -14,9 +14,9 @@ Prerequisite: the change `web-eslint-setup` is archived and `openspec/specs/web-
 
 ## 3. Feature domain is framework-free
 
-- [ ] 3.1 Move `src/features/auth/utils/testT.ts` to `src/features/auth/testing/testT.ts`. Update the imports in `fieldErrorText.test.ts` and `retryAfterText.test.ts`. Verify `npm test` passes.
-- [ ] 3.2 Add the domain block of `@typescript-eslint/no-restricted-imports` (design.md §2: files, test-file ignores, patterns, `allowTypeImports: true`, message). Verify the feature boundary fixtures for utils files still pass.
-- [ ] 3.3 Add `FORBIDDEN`/`ALLOWED` fixtures for every scenario of the requirement, including the nested `boardView/utils` case, a `*.test.ts` in `utils/` and a `boards/utils` fixture importing `@/features/cards/a`. That last one keeps the boundary rule working next to the new one. Verify `npm test` passes and `npm run lint` is clean.
+- [x] 3.1 Move `src/features/auth/utils/testT.ts` to `src/features/auth/testing/testT.ts`. Update the imports in `fieldErrorText.test.ts` and `retryAfterText.test.ts`. Verify `npm test` passes.
+- [x] 3.2 Add the domain block of `@typescript-eslint/no-restricted-imports` (design.md §2: files, test-file ignores, patterns, `allowTypeImports: true`, message). Verify the feature boundary fixtures for utils files still pass.
+- [x] 3.3 Add `FORBIDDEN`/`ALLOWED` fixtures for every scenario of the requirement, including the nested `boardView/utils` case, a `*.test.ts` in `utils/` and a `boards/utils` fixture importing `@/features/cards/a`. That last one keeps the boundary rule working next to the new one. Verify `npm test` passes and `npm run lint` is clean.
 
 ## 4. Presentation reaches no network or storage
 

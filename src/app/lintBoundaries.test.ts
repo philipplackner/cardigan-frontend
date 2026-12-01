@@ -8,6 +8,7 @@ const RULES = {
   typeDefinitions: '@typescript-eslint/consistent-type-definitions',
   noExplicitAny: '@typescript-eslint/no-explicit-any',
   dataAccessReturnsPromise: 'architecture/data-access-returns-promise',
+  frameworkFreeDomain: '@typescript-eslint/no-restricted-imports',
 }
 
 const RULES_UNDER_TEST = Object.values(RULES)
@@ -99,6 +100,31 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
       'export type LabelsDataAccess = { deleteLabel: (id: string) => void }',
     rule: RULES.dataAccessReturnsPromise,
   },
+  {
+    file: 'src/features/boards/utils/domainImportsReact.ts',
+    source: "export { useState } from 'react'",
+    rule: RULES.frameworkFreeDomain,
+  },
+  {
+    file: 'src/features/labels/types.ts',
+    source: "export { LABEL_COLORS } from '@/core/ui'",
+    rule: RULES.frameworkFreeDomain,
+  },
+  {
+    file: 'src/features/boards/boardView/utils/nestedDomainImportsI18next.ts',
+    source: "import i18next from 'i18next'\nexport const t = i18next.t",
+    rule: RULES.frameworkFreeDomain,
+  },
+  {
+    file: 'src/features/boards/utils/domainImportsCoreApiSubpath.ts',
+    source: "export { a } from '@/core/api/generated/a'",
+    rule: RULES.frameworkFreeDomain,
+  },
+  {
+    file: 'src/features/boards/utils/domainImportsOtherFeature.ts',
+    source: "export { a } from '@/features/cards/a'",
+    rule: RULES.restrictedImports,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
@@ -135,6 +161,19 @@ const ALLOWED: { file: string; source: string }[] = [
     file: 'src/features/labels/testing/testDoubleReturnsValue.ts',
     source:
       "import type { LabelsDataAccess } from '../types'\nexport type InMemoryLabelsDataAccess = LabelsDataAccess & { reset(): void }",
+  },
+  {
+    file: 'src/features/labels/types.ts',
+    source:
+      "import type { LabelColor } from '@/core/ui'\nexport type Label = { color: LabelColor }",
+  },
+  {
+    file: 'src/features/cards/utils/domainImportsCoreUtils.ts',
+    source: "export { checkText } from '@/core/utils/text'",
+  },
+  {
+    file: 'src/features/boards/utils/domainTest.test.ts',
+    source: "import i18next from 'i18next'\nexport const t = i18next.t",
   },
 ]
 

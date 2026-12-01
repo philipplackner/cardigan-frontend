@@ -125,4 +125,44 @@ export default defineConfig([
       ],
     },
   },
+  {
+    files: ['src/features/**/types.ts', 'src/features/**/utils/**'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'react',
+                'react/**',
+                'react-dom',
+                'react-dom/**',
+                '@tanstack/*',
+                'i18next',
+                'i18next/**',
+                'react-i18next',
+                'react-i18next/**',
+                'radix-ui',
+                'radix-ui/*',
+                '@radix-ui/*',
+                'react-hook-form',
+                'react-hook-form/**',
+                '@/core/ui',
+                '@/core/ui/**',
+                '@/core/auth',
+                '@/core/auth/**',
+                '@/core/api',
+                '@/core/api/**',
+              ],
+              allowTypeImports: true,
+              message:
+                'The feature domain (types.ts, utils/) must not depend on frameworks. Use `import type` for types.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ])
