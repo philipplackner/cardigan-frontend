@@ -9,6 +9,9 @@ const RULES = {
   noExplicitAny: '@typescript-eslint/no-explicit-any',
   dataAccessReturnsPromise: 'architecture/data-access-returns-promise',
   frameworkFreeDomain: '@typescript-eslint/no-restricted-imports',
+  presentationImports: '@typescript-eslint/no-restricted-imports',
+  restrictedGlobals: 'no-restricted-globals',
+  restrictedProperties: 'no-restricted-properties',
 }
 
 const RULES_UNDER_TEST = Object.values(RULES)
@@ -125,6 +128,41 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
     source: "export { a } from '@/features/cards/a'",
     rule: RULES.restrictedImports,
   },
+  {
+    file: 'src/features/boards/components/A.tsx',
+    source: "export const load = () => fetch('/api/v1/boards')",
+    rule: RULES.restrictedGlobals,
+  },
+  {
+    file: 'src/features/labels/hooks/useA.ts',
+    source: "export const read = () => window.localStorage.getItem('x')",
+    rule: RULES.restrictedProperties,
+  },
+  {
+    file: 'src/features/labels/hooks/useGlobalThisFetch.ts',
+    source: "export const load = () => globalThis.fetch('/api/v1/labels')",
+    rule: RULES.restrictedProperties,
+  },
+  {
+    file: 'src/features/boards/boardView/components/NestedUsesStorage.tsx',
+    source: "export const read = () => sessionStorage.getItem('x')",
+    rule: RULES.restrictedGlobals,
+  },
+  {
+    file: 'src/features/cards/components/ImportsGeneratedApi.tsx',
+    source: "export { a } from '@/core/api/generated/a'",
+    rule: RULES.presentationImports,
+  },
+  {
+    file: 'src/features/cards/hooks/useImportsHttpClient.ts',
+    source: "export { a } from '@/core/api'",
+    rule: RULES.presentationImports,
+  },
+  {
+    file: 'src/features/boards/components/StorageInTest.test.tsx',
+    source: "export const read = () => localStorage.getItem('x')",
+    rule: RULES.restrictedGlobals,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
@@ -174,6 +212,18 @@ const ALLOWED: { file: string; source: string }[] = [
   {
     file: 'src/features/boards/utils/domainTest.test.ts',
     source: "import i18next from 'i18next'\nexport const t = i18next.t",
+  },
+  {
+    file: 'src/features/labels/hooks/useA.ts',
+    source: "export { useLabels } from '../api/labelsQueries'",
+  },
+  {
+    file: 'src/features/labels/api/dataLayerFetch.ts',
+    source: "export const load = () => fetch('/api/v1/labels')",
+  },
+  {
+    file: 'src/features/boards/components/QueryClientInTest.test.tsx',
+    source: "export { createTestQueryClient } from '@/core/api/queryClient'",
   },
 ]
 

@@ -121,6 +121,13 @@ The web client gets ESLint checks that stand in for the architectural rules the 
 - **Why**: Test doubles aren't the contract. Found while applying the change: the rule reported 23 methods in the four doubles. Asked during apply.
 - **Depends on**: D2, D5
 
+### D18 — Presentation import ban and test files
+- **Question**: 12 test files in `components/` and `hooks/` import `createTestQueryClient` or `createQueryClient` from `@/core/api/queryClient` to set up providers. Does the `@/core/api` import ban apply to them?
+- **Decision**: No. Test files (`*.test.ts`, `*.test.tsx`) in `components/` and `hooks/` are exempt from the `@/core/api` import ban. The network and storage globals ban still applies to them.
+- **Alternatives**: Allow only `@/core/api/queryClient` in presentation, for production too; route the tests through feature `testing/` helpers.
+- **Why**: Like D16. Test setup isn't presentation code. Found while applying the change. Asked during apply.
+- **Depends on**: D7, D16
+
 ## Facts
 
 - `npm run lint` runs `eslint .` with a flat config in `eslint.config.mjs`; only errors fail it. Core and feature import boundaries use `no-restricted-imports` per folder. — source: `eslint.config.mjs`, `package.json`

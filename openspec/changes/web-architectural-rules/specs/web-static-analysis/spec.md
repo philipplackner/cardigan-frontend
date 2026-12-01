@@ -57,7 +57,7 @@ The lint commands SHALL report an error when a production file that is a feature
 - **THEN** it reports no error under this rule, because the test helper that builds a translation function with `i18next` lives in the auth feature's `testing/` folder instead of `utils/`
 
 ### Requirement: Presentation reaches no network or storage
-The lint commands SHALL report an error when a file in a feature's `components/` or `hooks/` folder (under `src/features/`, at any depth) uses the globals `fetch`, `XMLHttpRequest`, `WebSocket`, `localStorage`, `sessionStorage` or `indexedDB`, directly or through `window` or `globalThis`, or imports `@/core/api` (with subpaths). Imports from the feature's own `api/` folder SHALL stay allowed.
+The lint commands SHALL report an error when a file in a feature's `components/` or `hooks/` folder (at any depth) uses `fetch`, `XMLHttpRequest`, `WebSocket`, `localStorage`, `sessionStorage` or `indexedDB`, directly or through `window` or `globalThis`, or, unless it is a test file, imports `@/core/api` (with subpaths). Imports from the feature's own `api/` folder SHALL stay allowed.
 
 #### Scenario: Component calls fetch
 - **WHEN** `src/features/boards/components/A.tsx` calls `fetch('/api/v1/boards')`
@@ -74,6 +74,14 @@ The lint commands SHALL report an error when a file in a feature's `components/`
 #### Scenario: Hook uses a query hook from the feature's api folder
 - **WHEN** `src/features/labels/hooks/useA.ts` imports `useLabels` from `../api/labelsQueries`
 - **THEN** `npm run lint` does not report it
+
+#### Scenario: Test sets up a QueryClient
+- **WHEN** `src/features/boards/components/A.test.tsx` imports `createTestQueryClient` from `@/core/api/queryClient`
+- **THEN** `npm run lint` does not report it under this rule
+
+#### Scenario: Test uses storage
+- **WHEN** `src/features/boards/components/A.test.tsx` calls `localStorage.getItem('x')`
+- **THEN** `npm run lint` reports an error
 
 #### Scenario: Data layer may use the network
 - **WHEN** a file under `src/features/labels/api/` calls `fetch`

@@ -20,8 +20,8 @@ Prerequisite: the change `web-eslint-setup` is archived and `openspec/specs/web-
 
 ## 4. Presentation reaches no network or storage
 
-- [ ] 4.1 Add the presentation block: `@typescript-eslint/no-restricted-imports` for `@/core/api` and subpaths, `no-restricted-globals` for the six globals, `no-restricted-properties` for them on `window` and `globalThis` (design.md §2–3). Verify `npm run lint` is clean on the current code.
-- [ ] 4.2 Add `FORBIDDEN`/`ALLOWED` fixtures for every scenario of the requirement, including `globalThis.fetch` and the `api/` folder case. Verify `npm test` passes.
+- [x] 4.1 Add the presentation block: `@typescript-eslint/no-restricted-imports` for `@/core/api` and subpaths, `no-restricted-globals` for the six globals, `no-restricted-properties` for them on `window` and `globalThis` (design.md §2–3). Verify `npm run lint` is clean on the current code.
+- [x] 4.2 Add `FORBIDDEN`/`ALLOWED` fixtures for every scenario of the requirement, including `globalThis.fetch` and the `api/` folder case. Verify `npm test` passes.
 
 ## 5. Screens receive data only through props
 

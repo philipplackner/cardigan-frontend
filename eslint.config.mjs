@@ -7,6 +7,18 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import { architecturePlugin } from './scripts/eslint/architecturePlugin.mjs'
 
+const NETWORK_AND_STORAGE_GLOBALS = [
+  'fetch',
+  'XMLHttpRequest',
+  'WebSocket',
+  'localStorage',
+  'sessionStorage',
+  'indexedDB',
+]
+
+const PRESENTATION_IO_MESSAGE =
+  'Presentation code (components/, hooks/) must not reach the network or storage. Go through the feature api/ folder.'
+
 export default defineConfig([
   globalIgnores([
     'src/core/api/generated/**',
@@ -162,6 +174,45 @@ export default defineConfig([
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    files: ['src/features/**/components/**', 'src/features/**/hooks/**'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/core/api', '@/core/api/**'],
+              message: PRESENTATION_IO_MESSAGE,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/features/**/components/**', 'src/features/**/hooks/**'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...NETWORK_AND_STORAGE_GLOBALS.map((name) => ({
+          name,
+          message: PRESENTATION_IO_MESSAGE,
+        })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['window', 'globalThis'].flatMap((object) =>
+          NETWORK_AND_STORAGE_GLOBALS.map((property) => ({
+            object,
+            property,
+            message: PRESENTATION_IO_MESSAGE,
+          })),
+        ),
       ],
     },
   },

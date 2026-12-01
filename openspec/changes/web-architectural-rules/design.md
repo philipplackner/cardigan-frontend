@@ -40,7 +40,7 @@ In a flat config, a later block that sets the same rule replaces its options ent
 
 Domain and presentation folders don't overlap, so each gets its own block of this rule:
 - Domain: `files: ['src/features/**/types.ts', 'src/features/**/utils/**']`, `ignores: ['**/*.test.ts', '**/*.test.tsx']` (D16), patterns for `react`, `react-dom`, `@tanstack/*`, `i18next`, `react-i18next`, `radix-ui`, `radix-ui/*`, `@radix-ui/*`, `react-hook-form`, `@/core/ui`, `@/core/auth`, `@/core/api` and their subpaths, `allowTypeImports: true`.
-- Presentation: `files: ['src/features/**/components/**', 'src/features/**/hooks/**']`, patterns for `@/core/api` and `@/core/api/**`. There's no HTTP client or generated code yet, so this guards the future. Tests in these folders are covered too: they use fakes from `testing/`, not the network.
+- Presentation: `files: ['src/features/**/components/**', 'src/features/**/hooks/**']`, patterns for `@/core/api` and `@/core/api/**`. There's no HTTP client or generated code yet, so this guards the future. Test files in these folders are ignored for this import ban (D18), because they build their QueryClient with `@/core/api/queryClient`. The globals in §3 still apply to them, in a separate config block.
 
 Alternative: one combined `no-restricted-imports` block per folder that repeats the boundary patterns. That duplicates config and breaks silently when the boundary list changes.
 
