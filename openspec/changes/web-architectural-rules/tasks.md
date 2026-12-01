@@ -34,8 +34,8 @@ Prerequisite: the change `web-eslint-setup` is archived and `openspec/specs/web-
 
 ## 7. Test file location
 
-- [ ] 7.1 Implement `architecture/test-location` as in design.md §4. Add RuleTester cases for `src/a/__tests__/x.test.ts`, `tests/x.test.ts`, `foo.test.ts` at the root, `src/a/x.test.tsx`, `scripts/x.test.ts`, and a path with backslash separators. Verify the cases pass.
-- [ ] 7.2 Enable it as an error for `**/*.test.ts` and `**/*.test.tsx`. Add `FORBIDDEN`/`ALLOWED` fixtures for every scenario of the requirement. Verify `npm test` passes and `npm run lint` is clean.
+- [x] 7.1 Implement `architecture/test-location` as in design.md §4. Add RuleTester cases for `src/a/__tests__/x.test.ts`, `tests/x.test.ts`, `foo.test.ts` at the root, `src/a/x.test.tsx`, `scripts/x.test.ts`, and a path with backslash separators. Verify the cases pass.
+- [x] 7.2 Enable it as an error for `**/*.test.ts` and `**/*.test.tsx`. Add `FORBIDDEN`/`ALLOWED` fixtures for every scenario of the requirement. Verify `npm test` passes and `npm run lint` is clean.
 
 ## 8. Integration check
 

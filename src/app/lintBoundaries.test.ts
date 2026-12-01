@@ -14,6 +14,7 @@ const RULES = {
   restrictedProperties: 'no-restricted-properties',
   screenPropsOnly: 'architecture/screen-props-only',
   immutability: 'react-hooks/immutability',
+  testLocation: 'architecture/test-location',
 }
 
 const RULES_UNDER_TEST = Object.values(RULES)
@@ -213,6 +214,16 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
       "import { useState } from 'react'\nexport function Counter() {\n  const [s] = useState({ n: 1 })\n  s.n = 2\n  return <p>{s.n}</p>\n}",
     rule: RULES.immutability,
   },
+  {
+    file: 'src/features/labels/__tests__/labelName.test.ts',
+    source: "it('works', () => {})",
+    rule: RULES.testLocation,
+  },
+  {
+    file: 'tests/labels.test.ts',
+    source: "it('works', () => {})",
+    rule: RULES.testLocation,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
@@ -284,6 +295,14 @@ const ALLOWED: { file: string; source: string }[] = [
     file: 'src/features/labels/components/ReplacesState.tsx',
     source:
       "import { useState } from 'react'\nexport function Counter() {\n  const [s, setS] = useState({ n: 1 })\n  return <button onClick={() => setS({ n: s.n + 1 })}>{s.n}</button>\n}",
+  },
+  {
+    file: 'src/features/labels/utils/labelName.test.ts',
+    source: "it('works', () => {})",
+  },
+  {
+    file: 'scripts/coverageArgs.test.ts',
+    source: "it('works', () => {})",
   },
 ]
 

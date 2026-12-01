@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 function isPromiseType(typeAnnotation) {
   return (
     typeAnnotation?.type === 'TSTypeReference' &&
@@ -197,6 +199,41 @@ const screenPropsOnly = {
   },
 }
 
+const TEST_FOLDERS = new Set(['__tests__', 'tests'])
+const TEST_ROOTS = new Set(['src', 'scripts'])
+
+const testLocation = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Test files sit next to the code they test, under src/ or scripts/.',
+    },
+    schema: [],
+    messages: {
+      misplaced:
+        'Tests sit next to the code they test, under src/ or scripts/.',
+    },
+  },
+  create(context) {
+    return {
+      Program(node) {
+        const segments = path
+          .relative(context.cwd, context.filename)
+          .replaceAll('\\', '/')
+          .split('/')
+        const folders = segments.slice(0, -1)
+        if (
+          !TEST_ROOTS.has(folders[0]) ||
+          folders.some((folder) => TEST_FOLDERS.has(folder))
+        ) {
+          context.report({ node, messageId: 'misplaced' })
+        }
+      },
+    }
+  },
+}
+
 /**
  * Local ESLint rules for the architecture checks that built-in rules can't express.
  */
@@ -205,5 +242,6 @@ export const architecturePlugin = {
   rules: {
     'data-access-returns-promise': dataAccessReturnsPromise,
     'screen-props-only': screenPropsOnly,
+    'test-location': testLocation,
   },
 }

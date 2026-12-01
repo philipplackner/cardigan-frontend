@@ -172,3 +172,46 @@ ruleTester.run('screen-props-only', rules['screen-props-only'], {
     },
   ],
 })
+
+const TEST_SOURCE = "it('works', () => {})"
+
+ruleTester.run('test-location', rules['test-location'], {
+  valid: [
+    { code: TEST_SOURCE, filename: 'src/a/x.test.tsx' },
+    { code: TEST_SOURCE, filename: 'scripts/x.test.ts' },
+    { code: TEST_SOURCE, filename: 'src/features/tests-helpers/x.test.ts' },
+    { code: TEST_SOURCE, filename: 'src\\features\\labels\\x.test.ts' },
+  ],
+  invalid: [
+    {
+      code: TEST_SOURCE,
+      filename: 'src/a/__tests__/x.test.ts',
+      errors: [{ messageId: 'misplaced' }],
+    },
+    {
+      code: TEST_SOURCE,
+      filename: 'tests/x.test.ts',
+      errors: [{ messageId: 'misplaced' }],
+    },
+    {
+      code: TEST_SOURCE,
+      filename: 'src/a/tests/x.test.ts',
+      errors: [{ messageId: 'misplaced' }],
+    },
+    {
+      code: TEST_SOURCE,
+      filename: 'foo.test.ts',
+      errors: [{ messageId: 'misplaced' }],
+    },
+    {
+      code: TEST_SOURCE,
+      filename: 'e2e/x.test.ts',
+      errors: [{ messageId: 'misplaced' }],
+    },
+    {
+      code: TEST_SOURCE,
+      filename: 'src\\a\\__tests__\\x.test.ts',
+      errors: [{ messageId: 'misplaced' }],
+    },
+  ],
+})
