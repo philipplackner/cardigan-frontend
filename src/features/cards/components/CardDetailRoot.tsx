@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
+import { useIsPhoneLayout } from '@/core/ui'
 import { hasChanges } from '../hooks/cardDetailReducer'
 import { useCardDetailViewModel } from '../hooks/useCardDetailViewModel'
 import type { CardDetail, CardLabel } from '../types'
@@ -82,6 +83,7 @@ export function CardDetailRoot({
   )
   const rootRef = useRef<HTMLDivElement>(null)
   const isDirty = hasChanges(state)
+  const isPhone = useIsPhoneLayout()
 
   useImperativeHandle(leaveGuardRef, () => ({ requestLeave }))
 
@@ -91,6 +93,7 @@ export function CardDetailRoot({
   })
 
   useEffect(() => {
+    if (isPhone) return
     function onPointerDown(event: PointerEvent) {
       const target = event.target
       if (!(target instanceof Element)) return
@@ -100,7 +103,7 @@ export function CardDetailRoot({
     }
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [])
+  }, [isPhone])
 
   useEffect(() => {
     if (!isDirty) return

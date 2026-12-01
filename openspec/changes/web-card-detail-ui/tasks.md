@@ -70,7 +70,7 @@ Test IDs refer to tests.md. Paths are under `src/` unless stated. The area for `
 ## 13. No outside click on phone
 
 - [x] 13.1 [red] Write C49 from tests.md (outside-click listener inactive in the phone layout, design.md › 5) in `features/cards/components/CardDetailRoot.test.tsx`, stubbing `matchMedia` in `features/cards/testing/` so every card detail test answers "not phone" by default and C49 can switch to the phone breakpoint.
-- [ ] 13.2 [green] Register the outside-click listener only when `useIsPhoneLayout` returns `false`, as design.md › 5 describes. Verify with the tests of 13.1 passing and `npx vitest run src/features/cards` passing.
+- [x] 13.2 [green] Register the outside-click listener only when `useIsPhoneLayout` returns `false`, as design.md › 5 describes. Verify with the tests of 13.1 passing and `npx vitest run src/features/cards` passing.
 
 ## 14. Panel coverage
 

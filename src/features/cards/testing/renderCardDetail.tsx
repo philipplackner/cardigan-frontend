@@ -2,7 +2,7 @@ import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
-import { expect, vi } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
 import { createTestQueryClient } from '@/core/api/queryClient'
 import { AppLayout, ToastProvider } from '@/core/ui'
 import { CardsDataAccessProvider } from '../api/CardsDataAccessProvider'
@@ -18,6 +18,7 @@ import {
   type InMemoryCardsDataAccess,
 } from './createInMemoryCardsDataAccess'
 import { FakeLabelsField } from './FakeLabelsField'
+import { installMatchMediaStub, type MatchMediaStub } from './matchMediaStub'
 import { sampleBoardId, sampleCard, samplePlace } from './sampleCards'
 
 /** jsdom lacks `ResizeObserver`, which `TextArea` uses to fit its height. Observing does nothing here. */
@@ -28,6 +29,23 @@ function installResizeObserverStub() {
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver
+}
+
+let installedMedia: MatchMediaStub | null = null
+
+/**
+ * Installs the `matchMedia` stub once per test, so `useIsPhoneLayout` works in jsdom, and removes it
+ * when the test ends. A second render in the same test keeps the stub and its current answer.
+ */
+function matchMediaStubForTest(isPhone: boolean): MatchMediaStub {
+  if (installedMedia) return installedMedia
+  const media = installMatchMediaStub(isPhone)
+  installedMedia = media
+  onTestFinished(() => {
+    media.restore()
+    installedMedia = null
+  })
+  return media
 }
 
 export type CardDetailCallbackName =
@@ -45,6 +63,8 @@ type Options = {
   queryClient?: QueryClient
   /** Prepare the fake before the first render, for example to hold or fail the first load. */
   prepare?: (fake: InMemoryCardsDataAccess) => void
+  /** Whether `matchMedia` answers `PHONE_MEDIA_QUERY` with `true` at first. Defaults to `false`. */
+  isPhone?: boolean
 }
 
 /**
@@ -61,8 +81,10 @@ export function renderCardDetail({
   place = samplePlace,
   queryClient = createTestQueryClient(),
   prepare,
+  isPhone = false,
 }: Options = {}) {
   installResizeObserverStub()
+  const media = matchMediaStubForTest(isPhone)
   const fake = givenFake ?? createInMemoryCardsDataAccess({ cards })
   prepare?.(fake)
   const callbacks = {
@@ -117,6 +139,8 @@ export function renderCardDetail({
     ...callbacks,
     callbacks,
     unmount: result.unmount,
+    /** The `matchMedia` stub of this test. `setPhone` switches the layout like a resize does. */
+    media,
     /** Asks the leave guard, as a host does before navigating. Returns the guard's promise. */
     requestLeave(): Promise<boolean> {
       const guard = guardRef.current
