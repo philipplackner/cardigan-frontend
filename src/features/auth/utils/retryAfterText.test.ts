@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { retryAfterText } from './retryAfterText'
-import { createTestT } from './testT'
+import { createTestT } from '../testing/testT'
 
 const t = createTestT()
 

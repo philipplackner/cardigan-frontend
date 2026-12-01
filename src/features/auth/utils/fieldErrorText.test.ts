@@ -5,7 +5,7 @@ import {
   RULES_UNMET,
   serverFieldError,
 } from './fieldErrorText'
-import { createTestT } from './testT'
+import { createTestT } from '../testing/testT'
 
 const t = createTestT()
 
