@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "coverage": "node scripts/coverage.ts",
     "coverage:diff": "node scripts/coverage.ts --diff",
+    "duplication": "node scripts/duplication.ts",
     "mutation": "stryker run",
     "prepare": "husky || true",
     "lint:fix": "eslint . --fix"
