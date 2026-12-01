@@ -5,6 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
+import { architecturePlugin } from './scripts/eslint/architecturePlugin.mjs'
 
 export default defineConfig([
   globalIgnores([
@@ -25,6 +26,7 @@ export default defineConfig([
     ],
     plugins: {
       'import-x': importX,
+      architecture: architecturePlugin,
     },
     rules: {
       '@typescript-eslint/no-unused-vars': [

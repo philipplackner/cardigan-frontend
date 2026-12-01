@@ -4,8 +4,8 @@ Prerequisite: the change `web-eslint-setup` is archived and `openspec/specs/web-
 
 ## 1. Local plugin scaffold
 
-- [ ] 1.1 Create `scripts/eslint/architecturePlugin.mjs` (plugin with `meta.name`, empty `rules`) and `architecturePlugin.d.mts`. Register it as `architecture` in `eslint.config.mjs`. Verify `npm run lint` and `npm run typecheck` pass unchanged.
-- [ ] 1.2 Add `scripts/eslint/architecturePlugin.test.ts` with a `RuleTester` wired to Vitest's `describe`/`it`. Verify `npm test` runs it (one smoke case is enough until 2.1).
+- [x] 1.1 Create `scripts/eslint/architecturePlugin.mjs` (plugin with `meta.name`, empty `rules`) and `architecturePlugin.d.mts`. Register it as `architecture` in `eslint.config.mjs`. Verify `npm run lint` and `npm run typecheck` pass unchanged.
+- [x] 1.2 Add `scripts/eslint/architecturePlugin.test.ts` with a `RuleTester` wired to Vitest's `describe`/`it`. Verify `npm test` runs it (one smoke case is enough until 2.1).
 
 ## 2. DataAccess methods are asynchronous
 
