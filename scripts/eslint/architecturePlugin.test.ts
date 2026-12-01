@@ -57,3 +57,118 @@ ruleTester.run(
     ],
   },
 )
+
+const QUERY_IMPORT =
+  "import { useQuery, useQueryClient } from '@tanstack/react-query'\n"
+
+ruleTester.run('screen-props-only', rules['screen-props-only'], {
+  valid: [
+    `function LoginRoot() {
+      const vm = useLoginViewModel()
+      return <LoginScreen state={vm.state} onSubmit={vm.submit} />
+    }
+    function LoginScreen({ state, onSubmit }: { state: LoginState; onSubmit: () => void }) {
+      const { t } = useTranslation('auth')
+      return <form onSubmit={onSubmit}>{t(state.title)}</form>
+    }`,
+    `${QUERY_IMPORT}function BoardListRoot() {
+      const query = useQuery(options)
+      const client = useQueryClient()
+      return <BoardListScreen boards={query.data} client={client} />
+    }`,
+    `function LabelRow() {
+      const vm = useLabelRowViewModel()
+      return <li>{vm.name}</li>
+    }`,
+    `const ImportScreen = ({ state }: ImportScreenProps) => {
+      const [open, setOpen] = useState(false)
+      return <div onClick={() => setOpen(!open)}>{state.name}</div>
+    }
+    type ImportScreenProps = { state: ImportState }`,
+    `function LabelsPageScreen(props: { onBack: () => void }) {
+      const vm = { a: 1 }
+      return <div>{vm.a}</div>
+    }`,
+    `function CardDetailScreen() {
+      const id = useId()
+      return <div id={id} />
+    }`,
+  ],
+  invalid: [
+    {
+      code: `function LabelsPageScreen() {
+        const vm = useLabelsPageViewModel()
+        return <div>{vm.state.title}</div>
+      }`,
+      errors: [{ messageId: 'dataHook', line: 2 }],
+    },
+    {
+      code: `const ImportScreen = () => {
+        useImportViewModel()
+        return null
+      }`,
+      errors: [{ messageId: 'dataHook' }],
+    },
+    {
+      code: `const ImportScreen = function () {
+        useImportViewModel()
+        return null
+      }`,
+      errors: [{ messageId: 'dataHook' }],
+    },
+    {
+      code: `function CardDetailScreen() {
+        const dataAccess = useCardsDataAccess()
+        return <div>{String(dataAccess)}</div>
+      }`,
+      errors: [{ messageId: 'dataHook' }],
+    },
+    {
+      code: `${QUERY_IMPORT}function BoardListScreen() {
+        const query = useQuery(options)
+        const client = useQueryClient()
+        return <div>{String(query.data)}{String(client)}</div>
+      }`,
+      errors: [{ messageId: 'dataHook' }, { messageId: 'dataHook' }],
+    },
+    {
+      code: `import { useQuery as q } from '@tanstack/react-query'
+      function BoardListScreen() {
+        const query = q(options)
+        return <div>{String(query.data)}</div>
+      }`,
+      errors: [{ messageId: 'dataHook' }],
+    },
+    {
+      code: `function LoginRoot() {
+        const vm = useLoginViewModel()
+        return <LoginScreen state={vm.state} />
+      }
+      function LoginScreen() {
+        const vm = useLoginViewModel()
+        return <div>{vm.state.email}</div>
+      }`,
+      errors: [{ messageId: 'dataHook', line: 6 }],
+    },
+    {
+      code: `function LoginScreen({ viewModel }: { viewModel: LoginViewModel }) {
+        return <div>{viewModel.state.email}</div>
+      }`,
+      errors: [{ messageId: 'viewModelProp' }],
+    },
+    {
+      code: `function LoginScreen({ viewModel }: LoginScreenProps) {
+        return <div>{viewModel.state.email}</div>
+      }
+      type LoginScreenProps = Base & { viewModel: Inner }
+      type Inner = { nested: ReturnType<typeof f> | LoginViewModel }`,
+      errors: [{ messageId: 'viewModelProp' }],
+    },
+    {
+      code: `type A = { b: B }
+      type B = { a: A; vm: Auth.LoginViewModel }
+      const LoginScreen = (props: A) => <div>{String(props)}</div>`,
+      errors: [{ messageId: 'viewModelProp' }],
+    },
+  ],
+})

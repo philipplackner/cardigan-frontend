@@ -56,6 +56,147 @@ const dataAccessReturnsPromise = {
   },
 }
 
+const SCREEN_NAME = /Screen$/
+const DATA_HOOK_NAME = /^use\w*(ViewModel|DataAccess)$/
+const FUNCTION_TYPES = new Set([
+  'FunctionDeclaration',
+  'FunctionExpression',
+  'ArrowFunctionExpression',
+])
+
+function screenName(fn) {
+  if (fn.type === 'FunctionDeclaration') return fn.id?.name
+  const { parent } = fn
+  if (parent.type === 'VariableDeclarator' && parent.id.type === 'Identifier') {
+    return parent.id.name
+  }
+  return fn.id?.name
+}
+
+function isScreen(fn) {
+  return SCREEN_NAME.test(screenName(fn) ?? '')
+}
+
+function closestFunction(node) {
+  let current = node.parent
+  while (current && !FUNCTION_TYPES.has(current.type)) current = current.parent
+  return current
+}
+
+function typeAliasesOf(program) {
+  const aliases = new Map()
+  for (const statement of program.body) {
+    const declaration =
+      statement.type === 'ExportNamedDeclaration'
+        ? statement.declaration
+        : statement
+    if (declaration?.type === 'TSTypeAliasDeclaration') {
+      aliases.set(declaration.id.name, declaration.typeAnnotation)
+    }
+  }
+  return aliases
+}
+
+function queryHooksOf(program) {
+  const hooks = new Set()
+  for (const statement of program.body) {
+    if (
+      statement.type !== 'ImportDeclaration' ||
+      statement.source.value !== '@tanstack/react-query'
+    ) {
+      continue
+    }
+    for (const specifier of statement.specifiers) {
+      if (
+        specifier.type === 'ImportSpecifier' &&
+        specifier.imported.type === 'Identifier' &&
+        specifier.imported.name.startsWith('use')
+      ) {
+        hooks.add(specifier.local.name)
+      }
+    }
+  }
+  return hooks
+}
+
+function referencedTypeName(typeName) {
+  if (typeName.type === 'Identifier') return typeName.name
+  if (typeName.type === 'TSQualifiedName') return typeName.right.name
+  return undefined
+}
+
+const screenPropsOnly = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Screens get their data through props, not from view-model, query or DataAccess hooks.',
+    },
+    schema: [],
+    messages: {
+      dataHook:
+        'Screens get their data through props; call view-model, query and DataAccess hooks in the Root.',
+      viewModelProp:
+        'Screens get their data through props; pass state and callbacks instead of a view-model.',
+    },
+  },
+  create(context) {
+    const { visitorKeys } = context.sourceCode
+    let queryHooks = new Set()
+    let aliases = new Map()
+
+    function findViewModelReference(typeNode, visited) {
+      if (typeNode.type === 'TSTypeReference') {
+        const name = referencedTypeName(typeNode.typeName)
+        if (name?.endsWith('ViewModel')) return typeNode
+        if (name && aliases.has(name) && !visited.has(name)) {
+          visited.add(name)
+          if (findViewModelReference(aliases.get(name), visited)) {
+            return typeNode
+          }
+        }
+      }
+      for (const key of visitorKeys[typeNode.type] ?? []) {
+        const children = [typeNode[key]].flat()
+        for (const child of children) {
+          if (child && typeof child.type === 'string') {
+            const found = findViewModelReference(child, visited)
+            if (found) return found
+          }
+        }
+      }
+      return undefined
+    }
+
+    function checkProps(fn) {
+      if (!isScreen(fn)) return
+      const annotation = fn.params[0]?.typeAnnotation?.typeAnnotation
+      if (!annotation) return
+      const found = findViewModelReference(annotation, new Set())
+      if (found) context.report({ node: found, messageId: 'viewModelProp' })
+    }
+
+    return {
+      Program(node) {
+        aliases = typeAliasesOf(node)
+        queryHooks = queryHooksOf(node)
+      },
+      FunctionDeclaration: checkProps,
+      FunctionExpression: checkProps,
+      ArrowFunctionExpression: checkProps,
+      CallExpression(node) {
+        if (node.callee.type !== 'Identifier') return
+        const { name } = node.callee
+        if (!DATA_HOOK_NAME.test(name) && !queryHooks.has(name)) return
+        const fn = closestFunction(node)
+        if (fn && isScreen(fn)) {
+          context.report({ node: node.callee, messageId: 'dataHook' })
+        }
+      },
+    }
+  },
+}
+
 /**
  * Local ESLint rules for the architecture checks that built-in rules can't express.
  */
@@ -63,5 +204,6 @@ export const architecturePlugin = {
   meta: { name: 'architecture' },
   rules: {
     'data-access-returns-promise': dataAccessReturnsPromise,
+    'screen-props-only': screenPropsOnly,
   },
 }

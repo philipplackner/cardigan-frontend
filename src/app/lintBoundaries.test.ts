@@ -12,6 +12,7 @@ const RULES = {
   presentationImports: '@typescript-eslint/no-restricted-imports',
   restrictedGlobals: 'no-restricted-globals',
   restrictedProperties: 'no-restricted-properties',
+  screenPropsOnly: 'architecture/screen-props-only',
 }
 
 const RULES_UNDER_TEST = Object.values(RULES)
@@ -163,6 +164,36 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
     source: "export const read = () => localStorage.getItem('x')",
     rule: RULES.restrictedGlobals,
   },
+  {
+    file: 'src/features/labels/components/ScreenCallsViewModel.tsx',
+    source:
+      'export function LabelsPageScreen() {\n  const vm = useLabelsPageViewModel()\n  return <div>{vm.title}</div>\n}',
+    rule: RULES.screenPropsOnly,
+  },
+  {
+    file: 'src/features/boards/components/ScreenCallsQuery.tsx',
+    source:
+      "import { useQuery, useQueryClient } from '@tanstack/react-query'\nexport function BoardListScreen() {\n  const query = useQuery({ queryKey: ['a'] })\n  const client = useQueryClient()\n  return <div>{String(query.data)}{String(client)}</div>\n}",
+    rule: RULES.screenPropsOnly,
+  },
+  {
+    file: 'src/features/cards/components/ScreenCallsDataAccess.tsx',
+    source:
+      'export function CardDetailScreen() {\n  const dataAccess = useCardsDataAccess()\n  return <div>{String(dataAccess)}</div>\n}',
+    rule: RULES.screenPropsOnly,
+  },
+  {
+    file: 'src/features/auth/components/ScreenTakesViewModel.tsx',
+    source:
+      "import type { LoginViewModel } from '../hooks/useLoginViewModel'\nexport function LoginScreen({ viewModel }: { viewModel: LoginViewModel }) {\n  return <div>{String(viewModel)}</div>\n}",
+    rule: RULES.screenPropsOnly,
+  },
+  {
+    file: 'src/features/transfer/components/ArrowScreen.tsx',
+    source:
+      'export const ImportScreen = () => {\n  useImportViewModel()\n  return null\n}',
+    rule: RULES.screenPropsOnly,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
@@ -224,6 +255,11 @@ const ALLOWED: { file: string; source: string }[] = [
   {
     file: 'src/features/boards/components/QueryClientInTest.test.tsx',
     source: "export { createTestQueryClient } from '@/core/api/queryClient'",
+  },
+  {
+    file: 'src/features/auth/components/RootAndScreen.tsx',
+    source:
+      "import { useTranslation } from 'react-i18next'\nexport function LoginRoot() {\n  const vm = useLoginViewModel()\n  return <LoginScreen state={vm.state} onSubmit={vm.submit} />\n}\nexport function LoginScreen({ state, onSubmit }: { state: { email: string }; onSubmit: () => void }) {\n  const { t } = useTranslation('auth')\n  return <form onSubmit={onSubmit}>{t('title')}{state.email}</form>\n}",
   },
 ]
 

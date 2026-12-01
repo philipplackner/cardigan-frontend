@@ -25,8 +25,8 @@ Prerequisite: the change `web-eslint-setup` is archived and `openspec/specs/web-
 
 ## 5. Screens receive data only through props
 
-- [ ] 5.1 Implement `architecture/screen-props-only` as in design.md §4. Add RuleTester cases for: function and arrow Screens, `use*ViewModel`, `use*DataAccess`, `useQuery`, `useQueryClient`, an aliased TanStack import, a Root and a Screen in one file, `useTranslation` allowed, an inline props type and a same-file props alias containing a `*ViewModel` type, and a non-Screen component calling a view-model. Verify the cases pass.
-- [ ] 5.2 Enable it as an error for `src/**/*.tsx`. Add `FORBIDDEN`/`ALLOWED` fixtures for every scenario of the requirement. Verify `npm test` passes and `npm run lint` is clean on the 7 existing Screens.
+- [x] 5.1 Implement `architecture/screen-props-only` as in design.md §4. Add RuleTester cases for: function and arrow Screens, `use*ViewModel`, `use*DataAccess`, `useQuery`, `useQueryClient`, an aliased TanStack import, a Root and a Screen in one file, `useTranslation` allowed, an inline props type and a same-file props alias containing a `*ViewModel` type, and a non-Screen component calling a view-model. Verify the cases pass.
+- [x] 5.2 Enable it as an error for `src/**/*.tsx`. Add `FORBIDDEN`/`ALLOWED` fixtures for every scenario of the requirement. Verify `npm test` passes and `npm run lint` is clean on the 7 existing Screens.
 
 ## 6. Presentation state is not mutated
 

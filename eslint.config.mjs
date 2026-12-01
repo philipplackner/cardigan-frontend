@@ -93,6 +93,12 @@ export default defineConfig([
     },
   },
   {
+    files: ['src/**/*.tsx'],
+    rules: {
+      'architecture/screen-props-only': 'error',
+    },
+  },
+  {
     files: ['src/core/**'],
     rules: {
       'no-restricted-imports': [
