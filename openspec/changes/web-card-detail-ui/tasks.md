@@ -79,7 +79,7 @@ Test IDs refer to tests.md. Paths are under `src/` unless stated. The area for `
 
 ## 15. Integration after the follow-ups
 
-- [ ] 15.1 [plain] Run `openspec validate web-card-detail-ui --strict` and the full check `npm run typecheck && npm run lint && npm run format:check && npm test && npm run build`. Verify both pass.
+- [x] 15.1 [plain] Run `openspec validate web-card-detail-ui --strict` and the full check `npm run typecheck && npm run lint && npm run format:check && npm test && npm run build`. Verify both pass.
 
 ## Workflow follow-up
 
