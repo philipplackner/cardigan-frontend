@@ -33,7 +33,6 @@ const config = {
     '!src/core/ui/icons/**',
     '!src/core/ui/DropIndicator.tsx',
     '!src/core/ui/FilterButton.tsx',
-    '!src/core/ui/Panel.tsx',
     '!src/app/App.tsx',
     '!src/app/BlankPage.tsx',
     '!src/core/ui/Logo.tsx',

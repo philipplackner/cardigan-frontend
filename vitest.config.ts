@@ -22,7 +22,6 @@ export default defineConfig({
         'src/core/ui/icons/**',
         'src/core/ui/DropIndicator.tsx',
         'src/core/ui/FilterButton.tsx',
-        'src/core/ui/Panel.tsx',
       ],
       reporter: ['text-summary', 'html', 'cobertura'],
       reportsDirectory: 'coverage',

@@ -75,7 +75,7 @@ Test IDs refer to tests.md. Paths are under `src/` unless stated. The area for `
 ## 14. Panel coverage
 
 - [x] 14.1 [red] Write C50 and C51 from tests.md for `Panel` (both layouts, `phoneContext`, `isCloseDisabled`, design.md › 7) in `core/ui/Panel.test.tsx`.
-- [ ] 14.2 [green] Remove `src/core/ui/Panel.tsx` from `coverage.exclude` in `vitest.config.ts` and from the `mutate` excludes in `stryker.config.mjs`, and make the tests of 14.1 pass. Verify with `npx vitest run src/core/ui` passing and `npm run coverage -- src/core/ui` listing `Panel.tsx`.
+- [x] 14.2 [green] Remove `src/core/ui/Panel.tsx` from `coverage.exclude` in `vitest.config.ts` and from the `mutate` excludes in `stryker.config.mjs`, and make the tests of 14.1 pass. Verify with `npx vitest run src/core/ui` passing and `npm run coverage -- src/core/ui` listing `Panel.tsx`.
 
 ## 15. Integration after the follow-ups
 
