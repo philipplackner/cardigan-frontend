@@ -30,7 +30,7 @@ Prerequisite: the change `web-eslint-setup` is archived and `openspec/specs/web-
 
 ## 6. Presentation state is not mutated
 
-- [ ] 6.1 Add `react-hooks/immutability` to `RULES` in `src/app/lintBoundaries.test.ts`. Add `.tsx` fixtures for a component mutating a prop (whole props object and destructured), a component mutating `useState` state, and an allowed component that calls its setter with a new object. Verify `npm test` passes, and that it fails when the rule is temporarily set to `warn`.
+- [x] 6.1 Add `react-hooks/immutability` to `RULES` in `src/app/lintBoundaries.test.ts`. Add `.tsx` fixtures for a component mutating a prop (whole props object and destructured), a component mutating `useState` state, and an allowed component that calls its setter with a new object. Verify `npm test` passes, and that it fails when the rule is temporarily set to `warn`.
 
 ## 7. Test file location
 

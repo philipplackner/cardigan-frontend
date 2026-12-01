@@ -13,6 +13,7 @@ const RULES = {
   restrictedGlobals: 'no-restricted-globals',
   restrictedProperties: 'no-restricted-properties',
   screenPropsOnly: 'architecture/screen-props-only',
+  immutability: 'react-hooks/immutability',
 }
 
 const RULES_UNDER_TEST = Object.values(RULES)
@@ -194,6 +195,24 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
       'export const ImportScreen = () => {\n  useImportViewModel()\n  return null\n}',
     rule: RULES.screenPropsOnly,
   },
+  {
+    file: 'src/features/labels/components/MutatesProps.tsx',
+    source:
+      'export function LabelList(props: { state: { labels: string[] } }) {\n  props.state.labels = []\n  return <ul>{props.state.labels.length}</ul>\n}',
+    rule: RULES.immutability,
+  },
+  {
+    file: 'src/features/labels/components/MutatesDestructuredProps.tsx',
+    source:
+      'export function LabelList({ state }: { state: { labels: string[] } }) {\n  state.labels = []\n  return <ul>{state.labels.length}</ul>\n}',
+    rule: RULES.immutability,
+  },
+  {
+    file: 'src/features/labels/components/MutatesState.tsx',
+    source:
+      "import { useState } from 'react'\nexport function Counter() {\n  const [s] = useState({ n: 1 })\n  s.n = 2\n  return <p>{s.n}</p>\n}",
+    rule: RULES.immutability,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
@@ -260,6 +279,11 @@ const ALLOWED: { file: string; source: string }[] = [
     file: 'src/features/auth/components/RootAndScreen.tsx',
     source:
       "import { useTranslation } from 'react-i18next'\nexport function LoginRoot() {\n  const vm = useLoginViewModel()\n  return <LoginScreen state={vm.state} onSubmit={vm.submit} />\n}\nexport function LoginScreen({ state, onSubmit }: { state: { email: string }; onSubmit: () => void }) {\n  const { t } = useTranslation('auth')\n  return <form onSubmit={onSubmit}>{t('title')}{state.email}</form>\n}",
+  },
+  {
+    file: 'src/features/labels/components/ReplacesState.tsx',
+    source:
+      "import { useState } from 'react'\nexport function Counter() {\n  const [s, setS] = useState({ n: 1 })\n  return <button onClick={() => setS({ n: s.n + 1 })}>{s.n}</button>\n}",
   },
 ]
 
