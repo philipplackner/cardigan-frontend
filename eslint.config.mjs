@@ -4,6 +4,7 @@ import { importX } from 'eslint-plugin-import-x'
 import jsdoc from 'eslint-plugin-jsdoc'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
+import sonarjs from 'eslint-plugin-sonarjs'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import { architecturePlugin } from './scripts/eslint/architecturePlugin.mjs'
@@ -215,6 +216,7 @@ export default defineConfig([
       architecture: architecturePlugin,
       comments: commentsPlugin,
       jsdoc,
+      sonarjs,
     },
     rules: {
       '@typescript-eslint/no-unused-vars': [
@@ -233,6 +235,19 @@ export default defineConfig([
       'comments/no-private-doc': 'error',
       'comments/long-comment': 'warn',
       'jsdoc/check-param-names': 'error',
+      // Prettier wraps code at 80, so this only catches long comments.
+      'max-len': [
+        'error',
+        {
+          code: 120,
+          ignoreStrings: true,
+          ignoreTemplateLiterals: true,
+          ignoreUrls: true,
+          ignoreRegExpLiterals: true,
+        },
+      ],
+      'max-depth': ['error', 3],
+      'sonarjs/cognitive-complexity': ['error', 12],
     },
   },
   {

@@ -27,11 +27,45 @@ const RULES = {
   floatingPromises: '@typescript-eslint/no-floating-promises',
   misusedPromises: '@typescript-eslint/no-misused-promises',
   paramNames: 'jsdoc/check-param-names',
+  lineLength: 'max-len',
+  nestingDepth: 'max-depth',
+  cognitiveComplexity: 'sonarjs/cognitive-complexity',
 }
+
+const commentOfLength = (length: number) => `// ${'x'.repeat(length - 3)}`
+
+const nestedIfs = (depth: number) =>
+  `${'if (a) {\n'.repeat(depth)}return 1\n${'}\n'.repeat(depth)}`
+
+const sequentialIfs = (count: number) =>
+  Array.from(
+    { length: count },
+    (_, index) => `  if (a === ${index}) return ${index}`,
+  ).join('\n')
 
 const RULES_UNDER_TEST = Object.values(RULES)
 
 const FORBIDDEN: { file: string; source: string; rule: string }[] = [
+  {
+    file: 'src/core/utils/longComment.ts',
+    source: `${commentOfLength(121)}\nexport const a = 1`,
+    rule: RULES.lineLength,
+  },
+  {
+    file: 'src/core/utils/deepBlocks.ts',
+    source: `export function deep(a: boolean) {\n${nestedIfs(4)}\n}`,
+    rule: RULES.nestingDepth,
+  },
+  {
+    file: 'scripts/deepBlocks.mjs',
+    source: `export function deep(a) {\n${nestedIfs(4)}\n}`,
+    rule: RULES.nestingDepth,
+  },
+  {
+    file: 'src/core/utils/complex.ts',
+    source: `export function complex(a: number) {\n${sequentialIfs(13)}\n  return -1\n}`,
+    rule: RULES.cognitiveComplexity,
+  },
   {
     file: 'src/core/utils/outdatedParam.ts',
     source:
@@ -522,6 +556,22 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
+  {
+    file: 'src/core/utils/commentAtLimit.ts',
+    source: `${commentOfLength(120)}\nexport const a = 1`,
+  },
+  {
+    file: 'src/core/utils/longString.ts',
+    source: `export const a = '${'x'.repeat(130)}'\nexport const b = \`${'x'.repeat(130)}\``,
+  },
+  {
+    file: 'src/core/utils/blocksAtLimit.ts',
+    source: `export function deep(a: boolean) {\n${nestedIfs(3)}return 0\n}`,
+  },
+  {
+    file: 'src/core/utils/complexityAtLimit.ts',
+    source: `export function complex(a: number) {\n${sequentialIfs(12)}\n  return -1\n}`,
+  },
   {
     file: 'src/core/utils/matchingParam.ts',
     source:

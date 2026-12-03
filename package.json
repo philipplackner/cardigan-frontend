@@ -61,6 +61,7 @@
     "eslint-plugin-jsdoc": "^65.6.3",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
+    "eslint-plugin-sonarjs": "4.2.3",
     "globals": "^17.14.0",
     "husky": "9.1.7",
     "jsdom": "^31.0.1",
