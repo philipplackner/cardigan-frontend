@@ -425,9 +425,50 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
     source: "vi.mock('./http')",
     rule: RULES.restrictedSyntax,
   },
+  {
+    file: 'src/features/boards/components/UsesFireEvent.test.tsx',
+    source:
+      "import { fireEvent, render } from '@testing-library/react'\nexport { fireEvent, render }",
+    rule: RULES.restrictedImports,
+  },
+  {
+    file: 'src/core/ui/UsesFireEvent.test.tsx',
+    source:
+      "import { fireEvent, render } from '@testing-library/react'\nexport { fireEvent, render }",
+    rule: RULES.restrictedImports,
+  },
+  {
+    file: 'src/app/UsesFireEvent.test.tsx',
+    source:
+      "import { fireEvent, render } from '@testing-library/react'\nexport { fireEvent, render }",
+    rule: RULES.restrictedImports,
+  },
+  {
+    file: 'src/core/ui/cn.ts',
+    source:
+      "import { fireEvent, render } from '@testing-library/react'\nexport { fireEvent, render }",
+    rule: RULES.restrictedImports,
+  },
+  {
+    file: 'src/features/boards/components/ProductionFireEvent.tsx',
+    source:
+      "import { fireEvent, render } from '@testing-library/react'\nexport { fireEvent, render }",
+    rule: RULES.restrictedImports,
+  },
+  {
+    file: 'src/testSetup.ts',
+    source:
+      "import { fireEvent, render } from '@testing-library/react'\nexport { fireEvent, render }",
+    rule: RULES.restrictedImports,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
+  {
+    file: 'src/features/boards/components/RendersScreen.test.tsx',
+    source:
+      "import { render, screen } from '@testing-library/react'\nexport { render, screen }",
+  },
   {
     file: 'src/features/boards/components/MocksLibrary.test.tsx',
     source:

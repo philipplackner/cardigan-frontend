@@ -1,5 +1,8 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
+// eslint-disable-next-line no-restricted-imports -- user-event can't start an IME composition
+import { fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { recordKeyDowns } from '../testing/recordKeyDowns'
 import { renderBoardView } from '../testing/renderBoardView'
 import { CARDIGAN_BOARD_ID } from '../testing/sampleBoardContent'
 import type { BoardColumn } from '../types'
@@ -313,10 +316,11 @@ describe('column menu', () => {
         key: 'a',
         isComposing: true,
       })
-      const plainEnter = fireEvent.keyDown(nameField(), { key: 'Enter' })
+      const keyDowns = recordKeyDowns()
+      await user.type(nameField(), '{Enter}')
 
       expect(composingKey).toBe(true)
-      expect(plainEnter).toBe(true)
+      expect(keyDowns).toEqual([{ key: 'Enter', defaultPrevented: false }])
     })
 
     it('closes on Cancel without a request', async () => {

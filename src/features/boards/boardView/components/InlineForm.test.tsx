@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { InlineForm } from './InlineForm'
 
 function renderForm() {
@@ -50,12 +50,16 @@ describe('InlineForm', () => {
     expect(field()).not.toHaveFocus()
   })
 
-  it('cancels the browser submit and reports it', () => {
-    const { onSubmit, field } = renderForm()
+  it('cancels the browser submit and reports it', async () => {
+    const { user, onSubmit, field } = renderForm()
+    const submits: boolean[] = []
+    const record = (event: Event) => submits.push(event.defaultPrevented)
+    document.addEventListener('submit', record)
+    onTestFinished(() => document.removeEventListener('submit', record))
 
-    const notCancelled = fireEvent.submit(field().closest('form')!)
+    await user.type(field(), '{Enter}')
 
-    expect(notCancelled).toBe(false)
+    expect(submits).toEqual([true])
     expect(onSubmit).toHaveBeenCalledOnce()
   })
 
@@ -70,14 +74,16 @@ describe('InlineForm', () => {
     expect(onOutside).toHaveBeenCalledOnce()
   })
 
-  it('reports pointer presses outside the form until it unmounts', () => {
-    const { onOutside, field, outside, unmount } = renderForm()
+  it('reports pointer presses outside the form until it unmounts', async () => {
+    const { user, onOutside, field, unmount } = renderForm()
 
-    fireEvent.pointerDown(field())
-    fireEvent.pointerDown(outside())
+    await user.pointer({ keys: '[MouseLeft]', target: field() })
+    expect(onOutside).not.toHaveBeenCalled()
+    // The body takes no focus, so only the pointer press can report here, not a blur.
+    await user.pointer({ keys: '[MouseLeft]', target: document.body })
     expect(onOutside).toHaveBeenCalledOnce()
     unmount()
-    fireEvent.pointerDown(document.body)
+    await user.pointer({ keys: '[MouseLeft]', target: document.body })
 
     expect(onOutside).toHaveBeenCalledOnce()
   })

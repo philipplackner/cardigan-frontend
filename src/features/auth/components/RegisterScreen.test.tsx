@@ -1,4 +1,6 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
+// eslint-disable-next-line no-restricted-imports -- user-event can't submit a form whose controls are disabled
+import { fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { AuthResult, FieldFailure, Register } from '../types'
@@ -246,8 +248,10 @@ describe('RegisterRoot', () => {
   it('sends nothing for an unpaired surrogate', async () => {
     const { user, register } = renderRegister()
 
-    fireEvent.change(password(), { target: { value: 'Correct horse 7\uD83D' } })
-    fireEvent.change(repeat(), { target: { value: 'Correct horse 7\uD83D' } })
+    await user.click(password())
+    await user.paste('Correct horse 7\uD83D')
+    await user.click(repeat())
+    await user.paste('Correct horse 7\uD83D')
     await typeInto(user, email(), 'ann@example.com')
     await user.click(submitButton())
 

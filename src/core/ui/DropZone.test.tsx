@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+// eslint-disable-next-line no-restricted-imports -- user-event has no drag and drop and can't fire change with an empty file list
+import { fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { DropZone } from './DropZone'

@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+// eslint-disable-next-line no-restricted-imports -- user-event can't fire window resize events
+import { fireEvent } from '@testing-library/react'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AppLayout } from './AppLayout'

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ImportReducerState } from '../hooks/importReducer'
@@ -108,12 +108,12 @@ describe('ClashDialog', () => {
     const user = userEvent.setup()
     const onAction = renderClash(clash({ keyValue: 'CRDB' }))
 
-    fireEvent.change(keyField(), { target: { value: 'crdbx' } })
+    await user.type(keyField(), 'x')
     await user.click(importButton())
     await user.click(screen.getByRole('button', { name: 'Cancel import' }))
 
     expect(onAction.mock.calls).toEqual([
-      [{ type: 'keyChange', value: 'crdbx' }],
+      [{ type: 'keyChange', value: 'CRDBx' }],
       [{ type: 'clashSubmit' }],
       [{ type: 'cancel' }],
     ])

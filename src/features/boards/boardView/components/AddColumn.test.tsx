@@ -1,5 +1,8 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
+// eslint-disable-next-line no-restricted-imports -- user-event can't start an IME composition or submit a form whose field is disabled
+import { fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { recordKeyDowns } from '../testing/recordKeyDowns'
 import { renderBoardView } from '../testing/renderBoardView'
 import { CARDIGAN_BOARD_ID } from '../testing/sampleBoardContent'
 
@@ -234,7 +237,9 @@ describe('add column', () => {
     const { user, openAddColumn, nameField, form } = await setup()
     await openAddColumn()
     await user.type(nameField(), 'Blocked')
-    expect(fireEvent.keyDown(nameField(), { key: 'Escape' })).toBe(false)
+    const keyDowns = recordKeyDowns()
+    await user.keyboard('{Escape}')
+    expect(keyDowns).toEqual([{ key: 'Escape', defaultPrevented: true }])
     expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull()
 
     await openAddColumn()

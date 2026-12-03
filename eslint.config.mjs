@@ -176,6 +176,17 @@ function restrictedImports({ paths = [], patterns = [] }) {
   return ['error', { paths, patterns }]
 }
 
+const FIRE_EVENT_PATH = {
+  name: '@testing-library/react',
+  importNames: ['fireEvent'],
+  message: 'Use user-event (@testing-library/user-event) instead of fireEvent.',
+}
+
+/** Options for `no-restricted-imports` on files under src/, which all get the fireEvent restriction. */
+function srcImports({ paths = [], patterns = [] } = {}) {
+  return restrictedImports({ paths: [FIRE_EVENT_PATH, ...paths], patterns })
+}
+
 export default defineConfig([
   globalIgnores([
     'src/core/api/generated/**',
@@ -220,6 +231,7 @@ export default defineConfig([
     rules: {
       'no-console': 'error',
       'no-alert': 'error',
+      'no-restricted-imports': srcImports(),
     },
   },
   {
@@ -292,13 +304,13 @@ export default defineConfig([
     files: ['src/**'],
     ignores: PRODUCTION_IGNORES,
     rules: {
-      'no-restricted-imports': restrictedImports({ paths: CLASS_NAME_PATHS }),
+      'no-restricted-imports': srcImports({ paths: CLASS_NAME_PATHS }),
     },
   },
   {
     files: ['src/core/**'],
     rules: {
-      'no-restricted-imports': restrictedImports({
+      'no-restricted-imports': srcImports({
         patterns: CORE_BOUNDARY_PATTERNS,
       }),
     },
@@ -307,7 +319,7 @@ export default defineConfig([
     files: ['src/core/**'],
     ignores: PRODUCTION_IGNORES,
     rules: {
-      'no-restricted-imports': restrictedImports({
+      'no-restricted-imports': srcImports({
         paths: CLASS_NAME_PATHS,
         patterns: CORE_BOUNDARY_PATTERNS,
       }),
@@ -316,7 +328,7 @@ export default defineConfig([
   {
     files: ['src/core/ui/cn.ts'],
     rules: {
-      'no-restricted-imports': restrictedImports({
+      'no-restricted-imports': srcImports({
         patterns: CORE_BOUNDARY_PATTERNS,
       }),
     },
@@ -324,7 +336,7 @@ export default defineConfig([
   {
     files: ['src/features/**'],
     rules: {
-      'no-restricted-imports': restrictedImports({
+      'no-restricted-imports': srcImports({
         patterns: [...FEATURE_BOUNDARY_PATTERNS, RADIX_PATTERN],
       }),
     },
@@ -333,7 +345,7 @@ export default defineConfig([
     files: ['src/features/**'],
     ignores: PRODUCTION_IGNORES,
     rules: {
-      'no-restricted-imports': restrictedImports({
+      'no-restricted-imports': srcImports({
         paths: CLASS_NAME_PATHS,
         patterns: [...FEATURE_BOUNDARY_PATTERNS, RADIX_PATTERN],
       }),
