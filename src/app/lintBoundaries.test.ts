@@ -366,9 +366,42 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
     source: "export const ask = () => prompt('Name?')",
     rule: RULES.noAlert,
   },
+  {
+    file: 'src/features/cards/components/ReadsTime.tsx',
+    source:
+      'export const ReadsTime = () => {\n  const now = new Date()\n  return now.getTime()\n}',
+    rule: RULES.restrictedSyntax,
+  },
+  {
+    file: 'src/features/boards/hooks/useBoardViewModel.ts',
+    source: 'export const useBoardViewModel = () => Date.now()',
+    rule: RULES.restrictedSyntax,
+  },
+  {
+    file: 'src/app/shell/startedAt.ts',
+    source: 'export const startedAt = () => new Date()',
+    rule: RULES.restrictedSyntax,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
+  {
+    file: 'src/features/boards/api/boardMapper.ts',
+    source:
+      'export const toBoard = (dto: { createdAt: string }) => [new Date(dto.createdAt), new Date(0)]',
+  },
+  {
+    file: 'src/features/boards/testing/createInMemoryBoardsDataAccess.ts',
+    source: 'export const createdAt = () => new Date()',
+  },
+  {
+    file: 'src/features/boards/components/Times.test.tsx',
+    source: 'export const times = [new Date(), Date.now()]',
+  },
+  {
+    file: 'src/core/utils/ClockContext.ts',
+    source: 'export const clock = () => new Date()',
+  },
   {
     file: 'src/app/rootErrorHandlers.ts',
     source: 'export const report = (error: unknown) => console.error(error)',

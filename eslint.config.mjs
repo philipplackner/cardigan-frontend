@@ -133,6 +133,21 @@ const INLINE_SVG_SYNTAX = {
   message: 'Use Icon or IconButton with an icon from @/core/ui.',
 }
 
+const CLOCK_MESSAGE =
+  'Read the current time through the clock from @/core/utils (useNow or ClockContext).'
+
+const CURRENT_TIME_SYNTAX = [
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message: CLOCK_MESSAGE,
+  },
+  {
+    selector:
+      "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+    message: CLOCK_MESSAGE,
+  },
+]
+
 function restrictedImports({ paths = [], patterns = [] }) {
   return ['error', { paths, patterns }]
 }
@@ -302,7 +317,11 @@ export default defineConfig([
         'error',
         ...MATCH_MEDIA_RESTRICTED_PROPERTIES,
       ],
-      'no-restricted-syntax': ['error', INLINE_SVG_SYNTAX],
+      'no-restricted-syntax': [
+        'error',
+        INLINE_SVG_SYNTAX,
+        ...CURRENT_TIME_SYNTAX,
+      ],
     },
   },
   {
