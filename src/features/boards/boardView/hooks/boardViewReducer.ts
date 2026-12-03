@@ -95,47 +95,98 @@ const isSameForm = (state: BoardViewUiState, target: InlineTarget) =>
     ? state.quickAdd?.columnId === target.columnId
     : state.addColumn !== null
 
+type QuickAddForm = NonNullable<BoardViewUiState['quickAdd']>
+type AddColumnForm = NonNullable<BoardViewUiState['addColumn']>
+
+function openInline(
+  state: BoardViewUiState,
+  target: InlineTarget,
+): BoardViewUiState {
+  if (isSameForm(state, target)) {
+    return withFocus(state, { kind: target.kind })
+  }
+  if (isBlank(openText(state))) return open(state, target)
+  return { ...state, dialog: { kind: 'discardInline', target } }
+}
+
+function updateQuickAdd(
+  state: BoardViewUiState,
+  change: Partial<QuickAddForm>,
+): BoardViewUiState {
+  return state.quickAdd
+    ? { ...state, quickAdd: { ...state.quickAdd, ...change } }
+    : state
+}
+
+function updateAddColumn(
+  state: BoardViewUiState,
+  change: Partial<AddColumnForm>,
+): BoardViewUiState {
+  return state.addColumn
+    ? { ...state, addColumn: { ...state.addColumn, ...change } }
+    : state
+}
+
+function keepInline(state: BoardViewUiState): BoardViewUiState {
+  if (state.dialog?.kind !== 'discardInline') return state
+  const kept = state.quickAdd ? 'quickAdd' : 'addColumn'
+  return withFocus({ ...state, dialog: null }, { kind: kept })
+}
+
+function isDialogGone(
+  dialog: BoardViewDialog | null,
+  exists: (columnId: string) => boolean,
+  isQuickAddGone: boolean,
+): boolean {
+  switch (dialog?.kind) {
+    case 'renameColumn':
+    case 'deleteColumn':
+      return !exists(dialog.columnId)
+    case 'discardInline':
+      return (
+        (dialog.target.kind === 'quickAdd' &&
+          !exists(dialog.target.columnId)) ||
+        isQuickAddGone
+      )
+    default:
+      return false
+  }
+}
+
+function reconcileColumns(
+  state: BoardViewUiState,
+  columnIds: readonly string[],
+): BoardViewUiState {
+  const exists = (columnId: string) => columnIds.includes(columnId)
+  const quickAdd =
+    state.quickAdd && exists(state.quickAdd.columnId) ? state.quickAdd : null
+  const isQuickAddGone = state.quickAdd !== null && quickAdd === null
+  const dialogGone = isDialogGone(state.dialog, exists, isQuickAddGone)
+  if (!isQuickAddGone && !dialogGone) return state
+  return { ...state, quickAdd, dialog: dialogGone ? null : state.dialog }
+}
+
 export function boardViewReducer(
   state: BoardViewUiState,
   action: BoardViewUiAction,
 ): BoardViewUiState {
   switch (action.type) {
-    case 'inlineOpen': {
-      if (isSameForm(state, action.target)) {
-        return withFocus(state, { kind: action.target.kind })
-      }
-      if (isBlank(openText(state))) return open(state, action.target)
-      return {
-        ...state,
-        dialog: { kind: 'discardInline', target: action.target },
-      }
-    }
+    case 'inlineOpen':
+      return openInline(state, action.target)
     case 'quickAddChange':
-      return state.quickAdd
-        ? { ...state, quickAdd: { ...state.quickAdd, text: action.text } }
-        : state
+      return updateQuickAdd(state, { text: action.text })
     case 'quickAddSubmit':
-      return state.quickAdd
-        ? { ...state, quickAdd: { ...state.quickAdd, submitted: true } }
-        : state
+      return updateQuickAdd(state, { submitted: true })
     case 'quickAddAdded':
       return state.quickAdd
-        ? withFocus(
-            {
-              ...state,
-              quickAdd: { ...state.quickAdd, text: '', submitted: false },
-            },
-            { kind: 'quickAdd' },
-          )
+        ? withFocus(updateQuickAdd(state, { text: '', submitted: false }), {
+            kind: 'quickAdd',
+          })
         : state
     case 'addColumnChange':
-      return state.addColumn
-        ? { ...state, addColumn: { ...state.addColumn, text: action.text } }
-        : state
+      return updateAddColumn(state, { text: action.text })
     case 'addColumnSubmit':
-      return state.addColumn
-        ? { ...state, addColumn: { ...state.addColumn, submitted: true } }
-        : state
+      return updateAddColumn(state, { submitted: true })
     case 'addColumnAdded':
       return withFocus(
         { ...state, addColumn: null },
@@ -147,11 +198,8 @@ export function boardViewReducer(
       return state.dialog?.kind === 'discardInline'
         ? open({ ...state, dialog: null }, state.dialog.target)
         : state
-    case 'discardKeep': {
-      if (state.dialog?.kind !== 'discardInline') return state
-      const kept = state.quickAdd ? 'quickAdd' : 'addColumn'
-      return withFocus({ ...state, dialog: null }, { kind: kept })
-    }
+    case 'discardKeep':
+      return keepInline(state)
     case 'dialogOpen':
       return { ...state, dialog: action.dialog }
     case 'dialogClose': {
@@ -162,23 +210,7 @@ export function boardViewReducer(
       return { ...state, movingColumnId: action.columnId }
     case 'moveEnd':
       return { ...state, movingColumnId: null }
-    case 'columnsChanged': {
-      const exists = (columnId: string) => action.columnIds.includes(columnId)
-      const quickAdd =
-        state.quickAdd && exists(state.quickAdd.columnId)
-          ? state.quickAdd
-          : null
-      const dialog = state.dialog
-      const isDialogGone =
-        dialog !== null &&
-        ((dialog.kind === 'renameColumn' && !exists(dialog.columnId)) ||
-          (dialog.kind === 'deleteColumn' && !exists(dialog.columnId)) ||
-          (dialog.kind === 'discardInline' &&
-            ((dialog.target.kind === 'quickAdd' &&
-              !exists(dialog.target.columnId)) ||
-              (state.quickAdd !== null && quickAdd === null))))
-      if (quickAdd === state.quickAdd && !isDialogGone) return state
-      return { ...state, quickAdd, dialog: isDialogGone ? null : dialog }
-    }
+    case 'columnsChanged':
+      return reconcileColumns(state, action.columnIds)
   }
 }
