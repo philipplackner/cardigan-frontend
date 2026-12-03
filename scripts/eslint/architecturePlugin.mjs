@@ -147,25 +147,26 @@ const screenPropsOnly = {
     let queryHooks = new Set()
     let aliases = new Map()
 
+    function childNodesOf(node) {
+      return (visitorKeys[node.type] ?? [])
+        .flatMap((key) => [node[key]].flat())
+        .filter((child) => child && typeof child.type === 'string')
+    }
+
+    function isViewModelReference(typeNode, visited) {
+      if (typeNode.type !== 'TSTypeReference') return false
+      const name = referencedTypeName(typeNode.typeName)
+      if (name?.endsWith('ViewModel')) return true
+      if (!name || !aliases.has(name) || visited.has(name)) return false
+      visited.add(name)
+      return findViewModelReference(aliases.get(name), visited) !== undefined
+    }
+
     function findViewModelReference(typeNode, visited) {
-      if (typeNode.type === 'TSTypeReference') {
-        const name = referencedTypeName(typeNode.typeName)
-        if (name?.endsWith('ViewModel')) return typeNode
-        if (name && aliases.has(name) && !visited.has(name)) {
-          visited.add(name)
-          if (findViewModelReference(aliases.get(name), visited)) {
-            return typeNode
-          }
-        }
-      }
-      for (const key of visitorKeys[typeNode.type] ?? []) {
-        const children = [typeNode[key]].flat()
-        for (const child of children) {
-          if (child && typeof child.type === 'string') {
-            const found = findViewModelReference(child, visited)
-            if (found) return found
-          }
-        }
+      if (isViewModelReference(typeNode, visited)) return typeNode
+      for (const child of childNodesOf(typeNode)) {
+        const found = findViewModelReference(child, visited)
+        if (found) return found
       }
       return undefined
     }

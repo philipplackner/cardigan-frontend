@@ -63,27 +63,26 @@ function declaredNames(statement) {
 }
 
 function exportedNamesOf(program) {
-  const names = new Set()
-  for (const statement of program.body) {
-    if (
-      statement.type === 'ExportNamedDeclaration' &&
-      !statement.declaration &&
-      !statement.source
-    ) {
-      for (const specifier of statement.specifiers) {
-        if (specifier.local.type === 'Identifier') {
-          names.add(specifier.local.name)
-        }
-      }
-    }
-    if (
-      statement.type === 'ExportDefaultDeclaration' &&
-      statement.declaration.type === 'Identifier'
-    ) {
-      names.add(statement.declaration.name)
-    }
+  return new Set(program.body.flatMap(localExportNames))
+}
+
+function localExportNames(statement) {
+  if (
+    statement.type === 'ExportNamedDeclaration' &&
+    !statement.declaration &&
+    !statement.source
+  ) {
+    return statement.specifiers
+      .filter((specifier) => specifier.local.type === 'Identifier')
+      .map((specifier) => specifier.local.name)
   }
-  return names
+  if (
+    statement.type === 'ExportDefaultDeclaration' &&
+    statement.declaration.type === 'Identifier'
+  ) {
+    return [statement.declaration.name]
+  }
+  return []
 }
 
 function isWithin(inner, outer) {
