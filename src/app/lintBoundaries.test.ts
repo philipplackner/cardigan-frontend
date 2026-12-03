@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { ESLint, type Linter } from 'eslint'
 import { describe, expect, it } from 'vitest'
+import { unsuppress } from '../../scripts/eslint/unsuppress.ts'
 
 const RULES = {
   restrictedImports: 'no-restricted-imports',
@@ -20,6 +21,7 @@ const RULES = {
   hardcodedText: 'architecture/no-hardcoded-text',
   noConsole: 'no-console',
   noAlert: 'no-alert',
+  disableNeedsReason: 'architecture/disable-needs-reason',
 }
 
 const RULES_UNDER_TEST = Object.values(RULES)
@@ -461,9 +463,41 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
       "import { fireEvent, render } from '@testing-library/react'\nexport { fireEvent, render }",
     rule: RULES.restrictedImports,
   },
+  {
+    file: 'src/features/cards/hooks/useNoReason.ts',
+    source:
+      '// eslint-disable-next-line react-hooks/exhaustive-deps\nexport const a = 1',
+    rule: RULES.disableNeedsReason,
+  },
+  {
+    file: 'src/features/cards/hooks/useBlankReason.ts',
+    source: "// eslint-disable-next-line no-console --  \nconsole.log('x')",
+    rule: RULES.disableNeedsReason,
+  },
+  {
+    file: 'src/core/utils/disablesReasonRule.ts',
+    source:
+      'export const a = 1 // eslint-disable-line architecture/disable-needs-reason',
+    rule: RULES.disableNeedsReason,
+  },
+  {
+    file: 'src/core/utils/disablesEverything.ts',
+    source: '/* eslint-disable */\nexport const a = 1',
+    rule: RULES.disableNeedsReason,
+  },
+  {
+    file: 'scripts/noReason.ts',
+    source: "// eslint-disable-next-line no-console\nconsole.log('x')",
+    rule: RULES.disableNeedsReason,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
+  {
+    file: 'src/core/utils/controlCharacters.ts',
+    source:
+      '// eslint-disable-next-line no-control-regex -- matching control characters is the rule\nexport const CONTROL = /\\x00/',
+  },
   {
     file: 'src/features/boards/components/RendersScreen.test.tsx',
     source:
@@ -663,7 +697,7 @@ async function messagesFor(
   source: string,
 ): Promise<Linter.LintMessage[]> {
   const results = await eslint.lintText(`${source}\n`, { filePath: file })
-  return results.flatMap((result) => result.messages)
+  return unsuppress(results).flatMap((result) => result.messages)
 }
 
 describe('lint boundaries', () => {
@@ -671,6 +705,17 @@ describe('lint boundaries', () => {
     expect(await messagesFor(file, source)).toContainEqual(
       expect.objectContaining({ ruleId: rule, severity: 2 }),
     )
+  })
+
+  it('suppresses a rule only on the line after a disable comment with a reason', async () => {
+    const messages = await messagesFor(
+      'src/features/boards/utils/suppressed.ts',
+      "// eslint-disable-next-line no-console -- dev-only output\nconsole.log('a')\nconsole.log('b')",
+    )
+
+    expect(messages.map((message) => [message.ruleId, message.line])).toEqual([
+      [RULES.noConsole, 3],
+    ])
   })
 
   it.each(ALLOWED)(

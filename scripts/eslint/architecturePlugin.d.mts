@@ -6,5 +6,6 @@ export declare const architecturePlugin: ESLint.Plugin & {
     'screen-props-only': Rule.RuleModule
     'test-location': Rule.RuleModule
     'no-hardcoded-text': Rule.RuleModule
+    'disable-needs-reason': Rule.RuleModule
   }
 }

@@ -221,6 +221,7 @@ export default defineConfig([
       '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
       '@typescript-eslint/no-explicit-any': 'error',
       'import-x/no-default-export': 'error',
+      'architecture/disable-needs-reason': 'error',
     },
   },
   {

@@ -1,4 +1,4 @@
-import { RuleTester } from 'eslint'
+import { ESLint, RuleTester } from 'eslint'
 import tseslint from 'typescript-eslint'
 import { describe, expect, it } from 'vitest'
 import { architecturePlugin } from './architecturePlugin.mjs'
@@ -269,4 +269,67 @@ ruleTester.run('no-hardcoded-text', rules['no-hardcoded-text'], {
       errors: [{ messageId: 'hardcodedText' }],
     },
   ],
+})
+
+const CODE_LINE = '\nconst a = 1'
+
+ruleTester.run('disable-needs-reason', rules['disable-needs-reason'], {
+  valid: [
+    `// eslint-disable-next-line no-control-regex -- matching control characters is the rule${CODE_LINE}`,
+    `const a = 1 // eslint-disable-line no-console -- dev-only output`,
+    `/* eslint-disable no-console, no-alert -- a dev-only file */${CODE_LINE}`,
+    `/* eslint-disable-next-line no-console ---- many dashes still separate */${CODE_LINE}`,
+    `/* eslint-enable no-console */${CODE_LINE}`,
+    `// eslint-disabled-later is not a directive${CODE_LINE}`,
+    `// see eslint-disable-next-line in the docs${CODE_LINE}`,
+  ],
+  invalid: [
+    {
+      code: `// eslint-disable-next-line no-console${CODE_LINE}`,
+      errors: [{ messageId: 'missingReason', line: 1, column: 1 }],
+    },
+    {
+      code: `// eslint-disable-next-line no-console --  ${CODE_LINE}`,
+      errors: [{ messageId: 'missingReason' }],
+    },
+    {
+      code: `const a = 1 /* eslint-disable-line no-console -- */`,
+      errors: [{ messageId: 'missingReason' }],
+    },
+  ],
+})
+
+// A comment that turns off every rule, or this rule, hides the report about itself, so RuleTester
+// sees nothing. ESLint keeps the report among the suppressed messages, where scripts/lint.ts finds it.
+describe('disable-needs-reason on comments that turn it off', () => {
+  const eslint = new ESLint({
+    overrideConfigFile: true,
+    overrideConfig: {
+      files: ['**/*.ts'],
+      languageOptions: { parser: tseslint.parser },
+      plugins: { architecture: architecturePlugin },
+      rules: { 'architecture/disable-needs-reason': 'error' },
+    },
+  })
+
+  async function reportedMessageIds(code: string) {
+    const [result] = await eslint.lintText(code, { filePath: 'a.ts' })
+    return [...(result?.messages ?? []), ...(result?.suppressedMessages ?? [])]
+      .filter((each) => each.ruleId === 'architecture/disable-needs-reason')
+      .map((each) => each.messageId)
+  }
+
+  it.each([
+    ['/* eslint-disable */', ['missingRule', 'missingReason']],
+    ['// eslint-disable-next-line', ['missingRule', 'missingReason']],
+    ['/* eslint-disable -- a reason */', ['missingRule']],
+    [
+      'const b = 2 // eslint-disable-line architecture/disable-needs-reason',
+      ['missingReason'],
+    ],
+  ])('reports %s', async (comment, messageIds) => {
+    expect(await reportedMessageIds(`${comment}${CODE_LINE}`)).toEqual(
+      messageIds,
+    )
+  })
 })

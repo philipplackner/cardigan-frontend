@@ -287,6 +287,43 @@ const noHardcodedText = {
   },
 }
 
+const DISABLE_DIRECTIVE = /^\s*eslint-disable(?:-line|-next-line)?(?=\s|$)/u
+const REASON_SEPARATOR = /\s-{2,}(?:\s|$)/u
+
+const disableNeedsReason = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Every eslint-disable comment names the rules it turns off and gives a reason after --.',
+    },
+    schema: [],
+    messages: {
+      missingRule: 'Name the rule this comment turns off.',
+      missingReason: 'Add `-- <reason>` saying why the rule is turned off.',
+    },
+  },
+  create(context) {
+    return {
+      Program() {
+        for (const comment of context.sourceCode.getAllComments()) {
+          const match = DISABLE_DIRECTIVE.exec(comment.value)
+          if (!match) continue
+          const [rules, ...reasons] = comment.value
+            .slice(match[0].length)
+            .split(REASON_SEPARATOR)
+          if (rules.trim() === '') {
+            context.report({ loc: comment.loc, messageId: 'missingRule' })
+          }
+          if (reasons.join('').trim() === '') {
+            context.report({ loc: comment.loc, messageId: 'missingReason' })
+          }
+        }
+      },
+    }
+  },
+}
+
 /**
  * Local ESLint rules for the architecture checks that built-in rules can't express.
  */
@@ -297,5 +334,6 @@ export const architecturePlugin = {
     'screen-props-only': screenPropsOnly,
     'test-location': testLocation,
     'no-hardcoded-text': noHardcodedText,
+    'disable-needs-reason': disableNeedsReason,
   },
 }

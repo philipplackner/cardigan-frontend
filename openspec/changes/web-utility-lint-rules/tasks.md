@@ -22,8 +22,8 @@
 
 ## 4. Disable comment reasons
 
-- [ ] 4.1 First check through the real config that `/* eslint-disable */` and `// eslint-disable-line architecture/disable-needs-reason` are reported; if either is suppressed, stop and ask. Then add `architecture/disable-needs-reason` with `RuleTester` cases for each scenario, enable it for all linted files, add config fixtures; verify `npm test` passes
-- [ ] 4.2 Add a `-- reason` to the two disables in `src/features/cards/hooks/useCardDetailViewModel.ts`; verify `npm run lint` reports nothing
+- [x] 4.1 First check through the real config that `/* eslint-disable */` and `// eslint-disable-line architecture/disable-needs-reason` are reported; if either is suppressed, stop and ask. Then add `architecture/disable-needs-reason` with `RuleTester` cases for each scenario, enable it for all linted files, add config fixtures; verify `npm test` passes
+- [x] 4.2 Add a `-- reason` to the two disables in `src/features/cards/hooks/useCardDetailViewModel.ts`; verify `npm run lint` reports nothing
 
 ## 5. Floating promises
 
