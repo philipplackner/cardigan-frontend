@@ -255,7 +255,7 @@ const longComment = {
     schema: [],
     messages: {
       longComment:
-        'Long comment. If it explains what the code does, delete or shorten it. If it explains why, start it with `why:`.',
+        'Long comment. If it describes what the code does, remove it. If it is a real why-comment, keep it and start it with `why:`.',
     },
   },
   create(context) {
