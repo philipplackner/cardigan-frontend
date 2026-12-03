@@ -15,6 +15,8 @@ const RULES = {
   screenPropsOnly: 'architecture/screen-props-only',
   immutability: 'react-hooks/immutability',
   testLocation: 'architecture/test-location',
+  restrictedSyntax: 'no-restricted-syntax',
+  runtimeI18next: '@typescript-eslint/no-restricted-imports',
 }
 
 const RULES_UNDER_TEST = Object.values(RULES)
@@ -224,6 +226,87 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
     source: "it('works', () => {})",
     rule: RULES.testLocation,
   },
+  {
+    file: 'src/features/boards/components/UsesClsx.tsx',
+    source: "import { clsx } from 'clsx'\nexport const a = clsx('a')",
+    rule: RULES.restrictedImports,
+  },
+  {
+    file: 'src/core/ui/Button.tsx',
+    source:
+      "import { twMerge } from 'tailwind-merge'\nexport const a = twMerge('a')",
+    rule: RULES.restrictedImports,
+  },
+  {
+    file: 'src/app/shell/UsesClsx.tsx',
+    source: "export { clsx } from 'clsx'",
+    rule: RULES.restrictedImports,
+  },
+  {
+    file: 'src/core/ui/cn.ts',
+    source: "export { a } from '@/features/a'",
+    rule: RULES.restrictedImports,
+  },
+  {
+    file: 'src/features/labels/components/InlineIcon.tsx',
+    source:
+      'export const InlineIcon = () => <svg viewBox="0 0 16 16"><path d="M0 0" /></svg>',
+    rule: RULES.restrictedSyntax,
+  },
+  {
+    file: 'src/app/shell/InlineIcon.tsx',
+    source: 'export const InlineIcon = () => <svg viewBox="0 0 16 16" />',
+    rule: RULES.restrictedSyntax,
+  },
+  {
+    file: 'src/features/boards/hooks/useMatchMedia.ts',
+    source:
+      "export const isPhone = () => window.matchMedia('(width < 640px)').matches",
+    rule: RULES.restrictedProperties,
+  },
+  {
+    file: 'src/app/shell/isPhone.ts',
+    source:
+      "export const isPhone = () => matchMedia('(width < 640px)').matches",
+    rule: RULES.restrictedGlobals,
+  },
+  {
+    file: 'src/features/boards/api/globalThisMatchMedia.ts',
+    source:
+      "export const isPhone = () => globalThis.matchMedia('(width < 640px)').matches",
+    rule: RULES.restrictedProperties,
+  },
+  {
+    file: 'src/features/boards/components/BareMatchMedia.tsx',
+    source:
+      "export const isPhone = () => matchMedia('(width < 640px)').matches",
+    rule: RULES.restrictedGlobals,
+  },
+  {
+    file: 'src/features/boards/components/StillReachesStorage.tsx',
+    source: "export const read = () => window.localStorage.getItem('x')",
+    rule: RULES.restrictedProperties,
+  },
+  {
+    file: 'src/features/labels/hooks/useImportsI18next.ts',
+    source: "import i18next from 'i18next'\nexport const t = i18next.t",
+    rule: RULES.runtimeI18next,
+  },
+  {
+    file: 'src/features/labels/api/importsI18next.ts',
+    source: "import i18next from 'i18next'\nexport const t = i18next.t",
+    rule: RULES.runtimeI18next,
+  },
+  {
+    file: 'src/features/labels/components/ImportsI18nextSubpath.tsx',
+    source: "export { a } from 'i18next/a'",
+    rule: RULES.runtimeI18next,
+  },
+  {
+    file: 'src/features/cards/components/StillImportsCoreApi.tsx',
+    source: "export { a } from '@/core/api'",
+    rule: RULES.presentationImports,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
@@ -303,6 +386,48 @@ const ALLOWED: { file: string; source: string }[] = [
   {
     file: 'scripts/coverageArgs.test.ts',
     source: "it('works', () => {})",
+  },
+  {
+    file: 'src/core/ui/cn.ts',
+    source:
+      "import { clsx } from 'clsx'\nimport { twMerge } from 'tailwind-merge'\nexport const cn = (a: string) => twMerge(clsx(a))",
+  },
+  {
+    file: 'src/core/ui/icons/AIcon.tsx',
+    source: 'export const AIcon = () => <svg viewBox="0 0 16 16" />',
+  },
+  {
+    file: 'src/core/ui/useIsPhoneLayout.ts',
+    source:
+      "export const isPhone = () => window.matchMedia('(width < 640px)').matches",
+  },
+  {
+    file: 'src/features/cards/testing/matchMediaStub.ts',
+    source: 'window.matchMedia = () => ({}) as MediaQueryList',
+  },
+  {
+    file: 'src/features/boards/components/UsesMatchMedia.test.tsx',
+    source:
+      "import { clsx } from 'clsx'\nimport i18next from 'i18next'\nexport const a = [clsx('a'), i18next.t, matchMedia('(width < 640px)'), <svg />]",
+  },
+  {
+    file: 'src/preview/sections/Icons.tsx',
+    source:
+      "import { clsx } from 'clsx'\nexport const Icons = () => <svg className={clsx('a')} />",
+  },
+  {
+    file: 'src/features/auth/utils/a.ts',
+    source:
+      "import type { TFunction } from 'i18next'\nexport const title = (t: TFunction) => t('title')",
+  },
+  {
+    file: 'src/features/auth/components/TypeImportsI18next.tsx',
+    source:
+      "import type { TFunction } from 'i18next'\nexport const title = (t: TFunction) => t('title')",
+  },
+  {
+    file: 'src/features/auth/testing/testT.ts',
+    source: "import i18next from 'i18next'\nexport const t = i18next.t",
   },
 ]
 

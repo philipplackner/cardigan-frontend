@@ -95,6 +95,44 @@ const NETWORK_AND_STORAGE_RESTRICTED_PROPERTIES = [
   })),
 )
 
+const PRODUCTION_IGNORES = [
+  '**/*.test.ts',
+  '**/*.test.tsx',
+  '**/testing/**',
+  'src/preview/**',
+]
+
+const CLASS_NAME_PATHS = ['clsx', 'tailwind-merge'].map((name) => ({
+  name,
+  message: 'Build class names with cn from @/core/ui.',
+}))
+
+const RUNTIME_I18NEXT_PATTERN = {
+  group: ['i18next', 'i18next/**'],
+  allowTypeImports: true,
+  message:
+    'Use useTranslation or a passed TFunction instead of the i18next instance. `import type` is allowed.',
+}
+
+const MATCH_MEDIA_MESSAGE = 'Use useIsPhoneLayout from @/core/ui.'
+
+const MATCH_MEDIA_RESTRICTED_GLOBALS = [
+  { name: 'matchMedia', message: MATCH_MEDIA_MESSAGE },
+]
+
+const MATCH_MEDIA_RESTRICTED_PROPERTIES = ['window', 'globalThis'].map(
+  (object) => ({
+    object,
+    property: 'matchMedia',
+    message: MATCH_MEDIA_MESSAGE,
+  }),
+)
+
+const INLINE_SVG_SYNTAX = {
+  selector: "JSXOpeningElement[name.name='svg']",
+  message: 'Use Icon or IconButton with an icon from @/core/ui.',
+}
+
 function restrictedImports({ paths = [], patterns = [] }) {
   return ['error', { paths, patterns }]
 }
@@ -185,7 +223,32 @@ export default defineConfig([
     },
   },
   {
+    files: ['src/**'],
+    ignores: PRODUCTION_IGNORES,
+    rules: {
+      'no-restricted-imports': restrictedImports({ paths: CLASS_NAME_PATHS }),
+    },
+  },
+  {
     files: ['src/core/**'],
+    rules: {
+      'no-restricted-imports': restrictedImports({
+        patterns: CORE_BOUNDARY_PATTERNS,
+      }),
+    },
+  },
+  {
+    files: ['src/core/**'],
+    ignores: PRODUCTION_IGNORES,
+    rules: {
+      'no-restricted-imports': restrictedImports({
+        paths: CLASS_NAME_PATHS,
+        patterns: CORE_BOUNDARY_PATTERNS,
+      }),
+    },
+  },
+  {
+    files: ['src/core/ui/cn.ts'],
     rules: {
       'no-restricted-imports': restrictedImports({
         patterns: CORE_BOUNDARY_PATTERNS,
@@ -198,6 +261,31 @@ export default defineConfig([
       'no-restricted-imports': restrictedImports({
         patterns: [...FEATURE_BOUNDARY_PATTERNS, RADIX_PATTERN],
       }),
+    },
+  },
+  {
+    files: ['src/features/**'],
+    ignores: PRODUCTION_IGNORES,
+    rules: {
+      'no-restricted-imports': restrictedImports({
+        paths: CLASS_NAME_PATHS,
+        patterns: [...FEATURE_BOUNDARY_PATTERNS, RADIX_PATTERN],
+      }),
+      '@typescript-eslint/no-restricted-imports': restrictedImports({
+        patterns: [RUNTIME_I18NEXT_PATTERN],
+      }),
+    },
+  },
+  {
+    files: ['src/features/**', 'src/app/**'],
+    ignores: PRODUCTION_IGNORES,
+    rules: {
+      'no-restricted-globals': ['error', ...MATCH_MEDIA_RESTRICTED_GLOBALS],
+      'no-restricted-properties': [
+        'error',
+        ...MATCH_MEDIA_RESTRICTED_PROPERTIES,
+      ],
+      'no-restricted-syntax': ['error', INLINE_SVG_SYNTAX],
     },
   },
   {
@@ -220,6 +308,15 @@ export default defineConfig([
   },
   {
     files: ['src/features/**/components/**', 'src/features/**/hooks/**'],
+    ignores: PRODUCTION_IGNORES,
+    rules: {
+      '@typescript-eslint/no-restricted-imports': restrictedImports({
+        patterns: [PRESENTATION_API_PATTERN, RUNTIME_I18NEXT_PATTERN],
+      }),
+    },
+  },
+  {
+    files: ['src/features/**/components/**', 'src/features/**/hooks/**'],
     rules: {
       'no-restricted-globals': [
         'error',
@@ -228,6 +325,22 @@ export default defineConfig([
       'no-restricted-properties': [
         'error',
         ...NETWORK_AND_STORAGE_RESTRICTED_PROPERTIES,
+      ],
+    },
+  },
+  {
+    files: ['src/features/**/components/**', 'src/features/**/hooks/**'],
+    ignores: PRODUCTION_IGNORES,
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...NETWORK_AND_STORAGE_RESTRICTED_GLOBALS,
+        ...MATCH_MEDIA_RESTRICTED_GLOBALS,
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...NETWORK_AND_STORAGE_RESTRICTED_PROPERTIES,
+        ...MATCH_MEDIA_RESTRICTED_PROPERTIES,
       ],
     },
   },
