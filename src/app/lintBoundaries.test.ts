@@ -18,6 +18,8 @@ const RULES = {
   restrictedSyntax: 'no-restricted-syntax',
   runtimeI18next: '@typescript-eslint/no-restricted-imports',
   hardcodedText: 'architecture/no-hardcoded-text',
+  noConsole: 'no-console',
+  noAlert: 'no-alert',
 }
 
 const RULES_UNDER_TEST = Object.values(RULES)
@@ -339,9 +341,43 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
     source: 'export const Title = () => <h1>Cardigan</h1>',
     rule: RULES.hardcodedText,
   },
+  {
+    file: 'src/features/boards/utils/logs.ts',
+    source: "console.log('x')",
+    rule: RULES.noConsole,
+  },
+  {
+    file: 'src/features/boards/utils/logs.test.ts',
+    source: 'export const debug = (value: unknown) => console.debug(value)',
+    rule: RULES.noConsole,
+  },
+  {
+    file: 'src/features/boards/hooks/useConfirmDelete.ts',
+    source: "export const ask = () => window.confirm('Delete?')",
+    rule: RULES.noAlert,
+  },
+  {
+    file: 'src/features/boards/hooks/useAlert.ts',
+    source: "export const tell = () => alert('Done')",
+    rule: RULES.noAlert,
+  },
+  {
+    file: 'src/features/boards/components/Prompt.test.tsx',
+    source: "export const ask = () => prompt('Name?')",
+    rule: RULES.noAlert,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
+  {
+    file: 'src/app/rootErrorHandlers.ts',
+    source: 'export const report = (error: unknown) => console.error(error)',
+  },
+  {
+    file: 'src/features/boards/hooks/useLocalConfirm.ts',
+    source:
+      'export function useLocalConfirm() {\n  const confirm = () => true\n  return confirm()\n}',
+  },
   {
     file: 'src/preview/sections/Buttons.tsx',
     source: 'export const Buttons = () => <h2>Buttons</h2>',

@@ -178,6 +178,16 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      'no-console': 'error',
+      'no-alert': 'error',
+    },
+  },
+  {
+    files: ['src/app/rootErrorHandlers.ts'],
+    rules: {
+      'no-console': 'off',
+    },
   },
   {
     files: ['*.{ts,mjs,js}', 'scripts/**'],

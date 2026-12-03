@@ -5,7 +5,7 @@
 - [x] 1.1 Refactor `eslint.config.mjs` so `no-restricted-imports`, `@typescript-eslint/no-restricted-imports`, `no-restricted-globals`, `no-restricted-properties` and `no-restricted-syntax` options are built from named constants and combined per glob; verify `npm test -- src/app/lintBoundaries.test.ts` still passes unchanged
 - [x] 1.2 Add the `clsx` / `tailwind-merge` restriction (for `src/core/ui/cn.ts` keep the core boundary patterns without the `clsx` / `tailwind-merge` paths, with a fixture that `cn.ts` importing `@/features/a` is still reported), the inline `<svg>` restriction, the `matchMedia` restriction and the runtime `i18next` restriction with the production-only ignores; add forbidden and allowed fixtures for every scenario of the matching requirements in `lintBoundaries.test.ts` and verify they pass
 - [x] 1.3 Add `architecture/no-hardcoded-text` to `scripts/eslint/architecturePlugin.mjs` with `RuleTester` cases for each scenario of "No hardcoded UI text", enable it with the production-only ignores, add config fixtures, and verify `npm test` passes
-- [ ] 1.4 Add `no-console` (off for `src/app/rootErrorHandlers.ts`) and `no-alert` on `src/**` with fixtures for their scenarios; verify `npm run lint` and `npm test` pass
+- [x] 1.4 Add `no-console` (off for `src/app/rootErrorHandlers.ts`) and `no-alert` on `src/**` with fixtures for their scenarios; verify `npm run lint` and `npm test` pass
 
 ## 2. Clock in core
 
