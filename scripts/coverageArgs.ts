@@ -62,6 +62,15 @@ function parsePercent(
   return { value: number }
 }
 
+type ParseState = {
+  dirs: string[]
+  thresholds: Partial<Record<ThresholdOption, number>>
+  diff: boolean
+  compareBranch?: { arg: string; ref: string }
+}
+
+type ArgIterator = ArrayIterator<string>
+
 /**
  * Parses the arguments of `npm run coverage` and `npm run coverage:diff`. Doesn't touch the file system:
  * the caller checks that the directories exist.
@@ -70,61 +79,15 @@ export function parseCoverageArgs(
   argv: readonly string[],
   repoRoot: string,
 ): ParseResult {
-  const dirs: string[] = []
-  const thresholds: Partial<Record<ThresholdOption, number>> = {}
-  let diff = false
-  let compareBranch: { arg: string; ref: string } | undefined
+  const state: ParseState = { dirs: [], thresholds: {}, diff: false }
 
   const args = argv[Symbol.iterator]()
   for (const arg of args) {
-    if (arg === '--diff') {
-      if (diff) return { ok: false, error: '--diff is given more than once.' }
-      diff = true
-      continue
-    }
-
-    if (arg.startsWith('-')) {
-      const [name, inlineValue] = splitOption(arg)
-      if (name === '--compare-branch') {
-        if (compareBranch !== undefined) {
-          return { ok: false, error: `${name} is given more than once.` }
-        }
-        const ref = inlineValue ?? args.next().value
-        if (ref === undefined || ref === '') {
-          return { ok: false, error: `${name} needs a git ref.` }
-        }
-        if (ref.startsWith('-')) {
-          return {
-            ok: false,
-            error: `${name} must be a git ref, got "${ref}".`,
-          }
-        }
-        compareBranch = { arg, ref }
-        continue
-      }
-      if (!isThresholdOption(name)) {
-        return { ok: false, error: `Unknown option "${arg}".` }
-      }
-      if (thresholds[name] !== undefined) {
-        return { ok: false, error: `${name} is given more than once.` }
-      }
-      const value = inlineValue ?? args.next().value
-      const parsed = parsePercent(name, value)
-      if ('error' in parsed) return { ok: false, error: parsed.error }
-      thresholds[name] = parsed.value
-      continue
-    }
-
-    const dir = normalizeDir(arg, repoRoot)
-    if (dir === undefined) {
-      return {
-        ok: false,
-        error: `"${arg}" is not a directory inside the repository.`,
-      }
-    }
-    if (!dirs.includes(dir)) dirs.push(dir)
+    const error = parseArg(arg, args, state, repoRoot)
+    if (error !== undefined) return { ok: false, error }
   }
 
+  const { dirs, thresholds, diff, compareBranch } = state
   if (!diff && compareBranch !== undefined) {
     return { ok: false, error: `Unknown option "${compareBranch.arg}".` }
   }
@@ -136,6 +99,53 @@ export function parseCoverageArgs(
   }
   if (diff) options.compareBranch = compareBranch?.ref ?? DEFAULT_COMPARE_BRANCH
   return { ok: true, options }
+}
+
+function parseArg(
+  arg: string,
+  args: ArgIterator,
+  state: ParseState,
+  repoRoot: string,
+): string | undefined {
+  if (arg === '--diff') {
+    if (state.diff) return '--diff is given more than once.'
+    state.diff = true
+    return undefined
+  }
+  if (arg.startsWith('-')) return parseOption(arg, args, state)
+
+  const dir = normalizeDir(arg, repoRoot)
+  if (dir === undefined) {
+    return `"${arg}" is not a directory inside the repository.`
+  }
+  if (!state.dirs.includes(dir)) state.dirs.push(dir)
+  return undefined
+}
+
+function parseOption(
+  arg: string,
+  args: ArgIterator,
+  state: ParseState,
+): string | undefined {
+  const [name, inlineValue] = splitOption(arg)
+  if (name === '--compare-branch') {
+    if (state.compareBranch !== undefined) {
+      return `${name} is given more than once.`
+    }
+    const ref = inlineValue ?? args.next().value
+    if (ref === undefined || ref === '') return `${name} needs a git ref.`
+    if (ref.startsWith('-')) return `${name} must be a git ref, got "${ref}".`
+    state.compareBranch = { arg, ref }
+    return undefined
+  }
+  if (!isThresholdOption(name)) return `Unknown option "${arg}".`
+  if (state.thresholds[name] !== undefined) {
+    return `${name} is given more than once.`
+  }
+  const parsed = parsePercent(name, inlineValue ?? args.next().value)
+  if ('error' in parsed) return parsed.error
+  state.thresholds[name] = parsed.value
+  return undefined
 }
 
 function splitOption(arg: string): [string, string | undefined] {
