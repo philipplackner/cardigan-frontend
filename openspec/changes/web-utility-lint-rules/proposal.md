@@ -35,6 +35,7 @@ Shared specs: this change implements and depends on no shared-spec requirement. 
 ## Impact
 
 - `eslint.config.mjs` (new rule blocks, type-aware parser options), `scripts/eslint/architecturePlugin.mjs` and its test (two new custom rules), `src/app/lintBoundaries.test.ts` (new fixtures).
+- `npm run lint` and `lint:fix` run `scripts/lint.ts`, which reports disable comments that hide the report about themselves.
 - Clock files move from `src/features/boards/hooks/` to `src/core/utils/`; imports in boards, its tests, `src/preview` and the boards public index change.
 - `src/features/cards` (card detail time), 9 test files that use `fireEvent`, `CardDetailRoot.test.tsx`, `useCardDetailViewModel.ts`.
 - `npm run lint` becomes slower because of type-aware linting. No new dependencies.

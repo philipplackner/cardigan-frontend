@@ -61,6 +61,8 @@ Reads `sourceCode.getAllComments()` in `Program`. For comments whose text starts
 
 ESLint may apply a disable directive to a problem reported at the directive's own position, so `/* eslint-disable */` or `// eslint-disable-line architecture/disable-needs-reason` could hide the report about itself. The first implementation step is a fixture for each of these two comments, linted through the real config. If either is not reported, stop and ask the user: the remaining options are a linter patch like eslint-comments uses (D14 rejected the dependency, not the technique) or a separate check outside ESLint.
 
+Outcome: the check confirmed it. Through the real config, both comments end up only in the results' `suppressedMessages`. The user chose an own lint runner: `npm run lint` and `npm run lint:fix` run `scripts/lint.ts` instead of `eslint .`. It lints with ESLint's public API, moves suppressed `architecture/disable-needs-reason` messages back into the messages (`scripts/eslint/unsuppress.ts`), prints them with the stylish formatter and exits with 1 on any error. `lintBoundaries.test.ts` applies the same `unsuppress` to its fixtures. Editors that run ESLint directly don't show these two cases; `npm run lint` does. RuleTester can't assert reports that the tested comment suppresses, so those cases are unit-tested through the `ESLint` class and its `suppressedMessages`.
+
 Alternative considered: `@eslint-community/eslint-plugin-eslint-comments` `require-description`. Rejected in D14 (no new dependency).
 
 ### Type-aware linting
