@@ -174,9 +174,10 @@ No error reporting service and no analytics yet. The reporting points from `reac
 
 ### Comments
 
-Local ESLint rules in `scripts/eslint/commentsPlugin.mjs` check comments:
+ESLint rules check comments. The `comments/` rules live in `scripts/eslint/commentsPlugin.mjs`:
 
 - `comments/no-private-doc` (error): doc comments (`/** */`) only go on exported API. A non-exported type that an export uses, and the members of an object an exported function returns, count as exported. Local functions, non-exported helpers and `private` or `#` class members get no doc comment. Delete it, or turn a real reason into a short `//` comment.
+- `jsdoc/check-param-names` (error, from eslint-plugin-jsdoc): every `@param` names a real parameter. Rename the tag when you rename a parameter.
 - `comments/long-comment` (warning): a comment of 3 or more lines or 150 or more characters. Consecutive `//` lines count as one comment. It usually describes what the code does, so delete or shorten it. If it explains why and can't be shorter, start it with `why:`. Comments starting with `Break vectors:` are exempt. An `eslint-disable` comment doesn't hide this warning.
 
 ### Browser support

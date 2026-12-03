@@ -1,6 +1,7 @@
 import js from '@eslint/js'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import { importX } from 'eslint-plugin-import-x'
+import jsdoc from 'eslint-plugin-jsdoc'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import globals from 'globals'
@@ -213,6 +214,7 @@ export default defineConfig([
       'import-x': importX,
       architecture: architecturePlugin,
       comments: commentsPlugin,
+      jsdoc,
     },
     rules: {
       '@typescript-eslint/no-unused-vars': [
@@ -230,6 +232,7 @@ export default defineConfig([
       'architecture/disable-needs-reason': 'error',
       'comments/no-private-doc': 'error',
       'comments/long-comment': 'warn',
+      'jsdoc/check-param-names': 'error',
     },
   },
   {

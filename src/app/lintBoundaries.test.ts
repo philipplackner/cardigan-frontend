@@ -26,11 +26,18 @@ const RULES = {
   disableNeedsReason: 'architecture/disable-needs-reason',
   floatingPromises: '@typescript-eslint/no-floating-promises',
   misusedPromises: '@typescript-eslint/no-misused-promises',
+  paramNames: 'jsdoc/check-param-names',
 }
 
 const RULES_UNDER_TEST = Object.values(RULES)
 
 const FORBIDDEN: { file: string; source: string; rule: string }[] = [
+  {
+    file: 'src/core/utils/outdatedParam.ts',
+    source:
+      '/**\n * Formats a count.\n * @param amount The count.\n */\nexport const format = (count: number) => String(count)',
+    rule: RULES.paramNames,
+  },
   {
     file: 'src/core/coreImportsFeature.ts',
     source: "export { a } from '@/features/boards/api/a'",
@@ -515,6 +522,11 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
+  {
+    file: 'src/core/utils/matchingParam.ts',
+    source:
+      '/**\n * Formats a count.\n * @param count The count.\n */\nexport const format = (count: number) => String(count)',
+  },
   {
     file: 'src/features/boards/hooks/useDiscardedPromises.tsx',
     source:
