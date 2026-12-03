@@ -8,13 +8,13 @@ import {
   AppLayout,
   Sidebar,
 } from '@/core/ui'
+import { ClockProvider } from '@/core/utils/ClockProvider'
 import {
   BoardListRoot,
   BoardsDataAccessProvider,
   BoardsError,
   BoardsNavItem,
   BoardsNavList,
-  ClockProvider,
   createInMemoryBoardsDataAccess,
   NewBoardDialogProvider,
   NewBoardNavItem,

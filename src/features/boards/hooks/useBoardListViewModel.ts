@@ -10,7 +10,7 @@ import {
   type BoardListAction,
   type BoardListReducerState,
 } from './boardListReducer'
-import { useNow } from './useNow'
+import { useNow } from '@/core/utils/useNow'
 
 export type BoardListStatus =
   | { type: 'loading' }

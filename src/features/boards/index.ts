@@ -6,7 +6,6 @@ export {
   type BoardsErrorKind,
   type BoardSummary,
 } from './types'
-export { ClockProvider } from './hooks/ClockProvider'
 export {
   createInMemoryBoardsDataAccess,
   type BoardsMethod,
