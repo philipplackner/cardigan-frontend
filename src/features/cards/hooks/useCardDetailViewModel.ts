@@ -186,17 +186,29 @@ export function useCardDetailViewModel(
     })
   }
 
+  function close(current: CardDetailState) {
+    if (isBusy(current) || current.dialog) return
+    if (current.load.status !== 'loaded' || !hasChanges(current)) {
+      finish((each) => each.onClose())
+      return
+    }
+    apply({ type: 'close' })
+  }
+
+  function confirmDiscard(current: CardDetailState) {
+    if (current.dialog?.kind !== 'discard') return
+    const isLeave = current.dialog.reason === 'leave'
+    apply({ type: 'discardConfirm' })
+    if (isLeave) answerLeaves(true)
+    else finish((each) => each.onClose())
+  }
+
   function onAction(action: CardDetailAction) {
     if (isClosedRef.current) return
     const current = stateRef.current
     switch (action.type) {
       case 'close':
-        if (isBusy(current) || current.dialog) return
-        if (current.load.status !== 'loaded' || !hasChanges(current)) {
-          finish((each) => each.onClose())
-          return
-        }
-        apply(action)
+        close(current)
         return
       case 'save':
         save()
@@ -204,14 +216,9 @@ export function useCardDetailViewModel(
       case 'deleteConfirm':
         confirmDelete()
         return
-      case 'discardConfirm': {
-        if (current.dialog?.kind !== 'discard') return
-        const isLeave = current.dialog.reason === 'leave'
-        apply(action)
-        if (isLeave) answerLeaves(true)
-        else finish((each) => each.onClose())
+      case 'discardConfirm':
+        confirmDiscard(current)
         return
-      }
       case 'discardCancel':
         apply(action)
         answerLeaves(false)

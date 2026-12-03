@@ -98,37 +98,12 @@ export function CardDetailScreen({
   )
 
   if (!loadedCard || !state.draft) {
-    body =
-      state.load.status === 'error' ? (
-        <div className="flex flex-1 flex-col justify-center">
-          <EmptyState
-            icon={CloudOffIcon}
-            type="error"
-            title={t('loadError.title')}
-            description={t('loadError.description')}
-            actions={
-              <Button
-                variant="secondary"
-                icon={RefreshIcon}
-                onClick={() => onAction({ type: 'retryLoad' })}
-              >
-                {t('loadError.tryAgain')}
-              </Button>
-            }
-          />
-        </div>
-      ) : (
-        <div
-          role="status"
-          aria-label={t('loading')}
-          aria-busy="true"
-          className="flex flex-col gap-20"
-        >
-          <Skeleton className="h-[40px]" />
-          <Skeleton className="h-[28px] w-1/2" />
-          <Skeleton className="h-[120px]" />
-        </div>
-      )
+    body = (
+      <CardDetailPlaceholder
+        isError={state.load.status === 'error'}
+        onRetry={() => onAction({ type: 'retryLoad' })}
+      />
+    )
   } else {
     const card = loadedCard
     const draft = state.draft
@@ -300,5 +275,46 @@ export function CardDetailScreen({
         </>
       )}
     </>
+  )
+}
+
+type CardDetailPlaceholderProps = {
+  isError: boolean
+  onRetry: () => void
+}
+
+function CardDetailPlaceholder({
+  isError,
+  onRetry,
+}: CardDetailPlaceholderProps) {
+  const { t } = useTranslation('cards')
+  if (isError) {
+    return (
+      <div className="flex flex-1 flex-col justify-center">
+        <EmptyState
+          icon={CloudOffIcon}
+          type="error"
+          title={t('loadError.title')}
+          description={t('loadError.description')}
+          actions={
+            <Button variant="secondary" icon={RefreshIcon} onClick={onRetry}>
+              {t('loadError.tryAgain')}
+            </Button>
+          }
+        />
+      </div>
+    )
+  }
+  return (
+    <div
+      role="status"
+      aria-label={t('loading')}
+      aria-busy="true"
+      className="flex flex-col gap-20"
+    >
+      <Skeleton className="h-[40px]" />
+      <Skeleton className="h-[28px] w-1/2" />
+      <Skeleton className="h-[120px]" />
+    </div>
   )
 }
