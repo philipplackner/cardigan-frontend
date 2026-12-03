@@ -7,6 +7,70 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import { architecturePlugin } from './scripts/eslint/architecturePlugin.mjs'
 
+const PRESENTATION_IO_MESSAGE =
+  'Presentation code (components/, hooks/) must not reach the network or storage. Go through the feature api/ folder.'
+
+const CORE_BOUNDARY_PATTERNS = [
+  {
+    group: ['@/app', '@/app/**', '@/features', '@/features/**'],
+    message: 'core must not import from app or features.',
+  },
+  {
+    regex: '^(\\.\\./)+(app|features)(/|$)',
+    message: 'core must not import from app or features.',
+  },
+]
+
+const FEATURE_BOUNDARY_PATTERNS = [
+  {
+    group: ['@/app', '@/app/**', '@/features', '@/features/**'],
+    message:
+      'Features must not import from app or other features. Use relative imports inside a feature.',
+  },
+  {
+    regex: '^(\\.\\./)+app(/|$)',
+    message: 'Features must not import from app.',
+  },
+]
+
+const RADIX_PATTERN = {
+  group: ['@radix-ui/*', 'radix-ui', 'radix-ui/*'],
+  message: 'Use the components from @/core/ui instead.',
+}
+
+const FRAMEWORK_FREE_DOMAIN_PATTERN = {
+  group: [
+    'react',
+    'react/**',
+    'react-dom',
+    'react-dom/**',
+    '@tanstack/*',
+    'i18next',
+    'i18next/**',
+    'react-i18next',
+    'react-i18next/**',
+    'radix-ui',
+    'radix-ui/*',
+    '@radix-ui/*',
+    'react-hook-form',
+    'react-hook-form/**',
+    '@/core/ui',
+    '@/core/ui/**',
+    '@/core/auth',
+    '@/core/auth/**',
+    '@/core/api',
+    '@/core/api/**',
+  ],
+  allowTypeImports: true,
+  message:
+    'The feature domain (types.ts, utils/) must not depend on frameworks. Use `import type` for types.',
+}
+
+const PRESENTATION_API_PATTERN = {
+  group: ['@/core/api', '@/core/api/**'],
+  message: PRESENTATION_IO_MESSAGE,
+}
+
 const NETWORK_AND_STORAGE_GLOBALS = [
   'fetch',
   'XMLHttpRequest',
@@ -16,8 +80,24 @@ const NETWORK_AND_STORAGE_GLOBALS = [
   'indexedDB',
 ]
 
-const PRESENTATION_IO_MESSAGE =
-  'Presentation code (components/, hooks/) must not reach the network or storage. Go through the feature api/ folder.'
+const NETWORK_AND_STORAGE_RESTRICTED_GLOBALS = NETWORK_AND_STORAGE_GLOBALS.map(
+  (name) => ({ name, message: PRESENTATION_IO_MESSAGE }),
+)
+
+const NETWORK_AND_STORAGE_RESTRICTED_PROPERTIES = [
+  'window',
+  'globalThis',
+].flatMap((object) =>
+  NETWORK_AND_STORAGE_GLOBALS.map((property) => ({
+    object,
+    property,
+    message: PRESENTATION_IO_MESSAGE,
+  })),
+)
+
+function restrictedImports({ paths = [], patterns = [] }) {
+  return ['error', { paths, patterns }]
+}
 
 export default defineConfig([
   globalIgnores([
@@ -107,103 +187,35 @@ export default defineConfig([
   {
     files: ['src/core/**'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@/app', '@/app/**', '@/features', '@/features/**'],
-              message: 'core must not import from app or features.',
-            },
-            {
-              regex: '^(\\.\\./)+(app|features)(/|$)',
-              message: 'core must not import from app or features.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': restrictedImports({
+        patterns: CORE_BOUNDARY_PATTERNS,
+      }),
     },
   },
   {
     files: ['src/features/**'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@/app', '@/app/**', '@/features', '@/features/**'],
-              message:
-                'Features must not import from app or other features. Use relative imports inside a feature.',
-            },
-            {
-              regex: '^(\\.\\./)+app(/|$)',
-              message: 'Features must not import from app.',
-            },
-            {
-              group: ['@radix-ui/*', 'radix-ui', 'radix-ui/*'],
-              message: 'Use the components from @/core/ui instead.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': restrictedImports({
+        patterns: [...FEATURE_BOUNDARY_PATTERNS, RADIX_PATTERN],
+      }),
     },
   },
   {
     files: ['src/features/**/types.ts', 'src/features/**/utils/**'],
     ignores: ['**/*.test.ts', '**/*.test.tsx'],
     rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: [
-                'react',
-                'react/**',
-                'react-dom',
-                'react-dom/**',
-                '@tanstack/*',
-                'i18next',
-                'i18next/**',
-                'react-i18next',
-                'react-i18next/**',
-                'radix-ui',
-                'radix-ui/*',
-                '@radix-ui/*',
-                'react-hook-form',
-                'react-hook-form/**',
-                '@/core/ui',
-                '@/core/ui/**',
-                '@/core/auth',
-                '@/core/auth/**',
-                '@/core/api',
-                '@/core/api/**',
-              ],
-              allowTypeImports: true,
-              message:
-                'The feature domain (types.ts, utils/) must not depend on frameworks. Use `import type` for types.',
-            },
-          ],
-        },
-      ],
+      '@typescript-eslint/no-restricted-imports': restrictedImports({
+        patterns: [FRAMEWORK_FREE_DOMAIN_PATTERN],
+      }),
     },
   },
   {
     files: ['src/features/**/components/**', 'src/features/**/hooks/**'],
     ignores: ['**/*.test.ts', '**/*.test.tsx'],
     rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@/core/api', '@/core/api/**'],
-              message: PRESENTATION_IO_MESSAGE,
-            },
-          ],
-        },
-      ],
+      '@typescript-eslint/no-restricted-imports': restrictedImports({
+        patterns: [PRESENTATION_API_PATTERN],
+      }),
     },
   },
   {
@@ -211,20 +223,11 @@ export default defineConfig([
     rules: {
       'no-restricted-globals': [
         'error',
-        ...NETWORK_AND_STORAGE_GLOBALS.map((name) => ({
-          name,
-          message: PRESENTATION_IO_MESSAGE,
-        })),
+        ...NETWORK_AND_STORAGE_RESTRICTED_GLOBALS,
       ],
       'no-restricted-properties': [
         'error',
-        ...['window', 'globalThis'].flatMap((object) =>
-          NETWORK_AND_STORAGE_GLOBALS.map((property) => ({
-            object,
-            property,
-            message: PRESENTATION_IO_MESSAGE,
-          })),
-        ),
+        ...NETWORK_AND_STORAGE_RESTRICTED_PROPERTIES,
       ],
     },
   },
