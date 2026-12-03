@@ -102,7 +102,6 @@ export function BoardListScreen({
   onOpenLabels,
 }: BoardListScreenProps) {
   const { t } = useTranslation('boards')
-  const { t: tCommon } = useTranslation()
   const largeTitleRef = useRef<HTMLDivElement>(null)
   const isTitleCollapsed = useLargeTitleCollapsed(largeTitleRef)
   const relativeTimeText = useRelativeTimeText()
@@ -112,7 +111,6 @@ export function BoardListScreen({
   const boards = status.type === 'ready' ? status.boards : []
   const countText =
     boards.length > 0 ? t('boardCount', { count: boards.length }) : undefined
-  const isEmpty = status.type === 'ready' && boards.length === 0
 
   const cardsText = (board: BoardSummary) =>
     t('cardCount', { count: board.cardCount })
@@ -125,43 +123,15 @@ export function BoardListScreen({
     />
   )
 
-  const emptyOrError = isEmpty ? (
-    <EmptyState
-      icon={BoardIcon}
-      title={t('empty.title')}
-      description={t('empty.description')}
-      actions={
-        <>
-          <Button icon={PlusIcon} onClick={onNewBoard}>
-            {t('newBoard')}
-          </Button>
-          <Button
-            variant="secondary"
-            icon={UploadIcon}
-            onClick={importAction.open}
-          >
-            {t('importButton')}
-          </Button>
-        </>
-      }
+  const message = messageOf(status)
+  const emptyOrError = message && (
+    <BoardListMessage
+      kind={message}
+      onNewBoard={onNewBoard}
+      onImport={importAction.open}
+      onTryAgain={() => onAction({ type: 'tryAgainClick' })}
     />
-  ) : status.type === 'error' ? (
-    <EmptyState
-      type="error"
-      icon={CloudOffIcon}
-      title={t('loadError.title')}
-      description={t('loadError.description')}
-      actions={
-        <Button
-          variant="secondary"
-          icon={RefreshIcon}
-          onClick={() => onAction({ type: 'tryAgainClick' })}
-        >
-          {t('loadError.tryAgain')}
-        </Button>
-      }
-    />
-  ) : null
+  )
 
   const phoneActions = (
     <>
@@ -184,20 +154,10 @@ export function BoardListScreen({
   return (
     <>
       <AppBarSlot>
-        {isTitleCollapsed ? (
-          <AppBar
-            type="title"
-            title={t('title')}
-            isRaised
-            actions={phoneActions}
-          />
-        ) : (
-          <AppBar
-            type="brand"
-            brandName={tCommon('appName')}
-            actions={phoneActions}
-          />
-        )}
+        <PhoneAppBar
+          isTitleCollapsed={isTitleCollapsed}
+          actions={phoneActions}
+        />
       </AppBarSlot>
 
       <div
@@ -326,5 +286,75 @@ export function BoardListScreen({
       />
       {importAction.dialogs}
     </>
+  )
+}
+
+function messageOf(status: BoardListState['status']): MessageKind | null {
+  if (status.type === 'error') return 'error'
+  return status.type === 'ready' && status.boards.length === 0 ? 'empty' : null
+}
+
+type MessageKind = 'empty' | 'error'
+
+type BoardListMessageProps = {
+  kind: MessageKind
+  onNewBoard: () => void
+  onImport: () => void
+  onTryAgain: () => void
+}
+
+function BoardListMessage({
+  kind,
+  onNewBoard,
+  onImport,
+  onTryAgain,
+}: BoardListMessageProps) {
+  const { t } = useTranslation('boards')
+  if (kind === 'error') {
+    return (
+      <EmptyState
+        type="error"
+        icon={CloudOffIcon}
+        title={t('loadError.title')}
+        description={t('loadError.description')}
+        actions={
+          <Button variant="secondary" icon={RefreshIcon} onClick={onTryAgain}>
+            {t('loadError.tryAgain')}
+          </Button>
+        }
+      />
+    )
+  }
+  return (
+    <EmptyState
+      icon={BoardIcon}
+      title={t('empty.title')}
+      description={t('empty.description')}
+      actions={
+        <>
+          <Button icon={PlusIcon} onClick={onNewBoard}>
+            {t('newBoard')}
+          </Button>
+          <Button variant="secondary" icon={UploadIcon} onClick={onImport}>
+            {t('importButton')}
+          </Button>
+        </>
+      }
+    />
+  )
+}
+
+type PhoneAppBarProps = {
+  isTitleCollapsed: boolean
+  actions: ReactNode
+}
+
+function PhoneAppBar({ isTitleCollapsed, actions }: PhoneAppBarProps) {
+  const { t } = useTranslation('boards')
+  const { t: tCommon } = useTranslation()
+  return isTitleCollapsed ? (
+    <AppBar type="title" title={t('title')} isRaised actions={actions} />
+  ) : (
+    <AppBar type="brand" brandName={tCommon('appName')} actions={actions} />
   )
 }

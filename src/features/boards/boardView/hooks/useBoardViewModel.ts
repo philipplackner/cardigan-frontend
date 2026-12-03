@@ -83,6 +83,31 @@ export type BoardViewAction =
   | { type: 'export' }
   | { type: 'boardDialogClose'; result: BoardDialogResult }
 
+type InlineForm = 'quickAdd' | 'addColumn'
+type InlineServerError = { form: InlineForm; message: string }
+
+function headerOf(source: { name: string; key: string } | undefined) {
+  return source ? { name: source.name, key: source.key } : null
+}
+
+function statusOf(
+  board: BoardDetail | undefined,
+  hasLoadError: boolean,
+): BoardViewStatus {
+  if (board) return { type: 'ready', board }
+  return hasLoadError ? { type: 'error' } : { type: 'loading' }
+}
+
+function inlineErrorOf(
+  serverError: InlineServerError | null,
+  form: InlineForm,
+  input: { text: string; submitted: boolean } | null,
+  validate: (text: string) => string | undefined,
+) {
+  if (serverError?.form === form) return serverError.message
+  return input?.submitted ? validate(input.text) : undefined
+}
+
 export function useBoardViewModel(
   boardId: string,
   { onOpenCard, onExport, onBack, onBoardGone, onNotFound }: BoardViewCallbacks,
@@ -173,10 +198,7 @@ export function useBoardViewModel(
   const isInlineSaving = createCard.isPending || createColumn.isPending
   // A ref as well, so a second Enter before the next render doesn't send another request.
   const isInlineSavingNow = useRef(false)
-  const [serverError, setServerError] = useState<{
-    form: 'quickAdd' | 'addColumn'
-    message: string
-  } | null>(null)
+  const [serverError, setServerError] = useState<InlineServerError | null>(null)
 
   const nameErrorText = (code: string, max: number) =>
     tCommon(nameErrorMessageKey(code), { n: max })
@@ -442,33 +464,23 @@ export function useBoardViewModel(
   }
 
   const summary = boards?.find((candidate) => candidate.id === boardId)
-  const header = board
-    ? { name: board.name, key: board.key }
-    : summary
-      ? { name: summary.name, key: summary.key }
-      : null
-  const status: BoardViewStatus = board
-    ? { type: 'ready', board }
-    : error && !isFetching
-      ? { type: 'error' }
-      : { type: 'loading' }
   const state: BoardViewState = {
-    header,
-    status,
+    header: headerOf(board ?? summary),
+    status: statusOf(board, error !== null && !isFetching),
     isRefreshing: isFetching && !isPending,
     ui,
-    quickAddError:
-      serverError?.form === 'quickAdd'
-        ? serverError.message
-        : ui.quickAdd?.submitted
-          ? titleError(ui.quickAdd.text)
-          : undefined,
-    addColumnError:
-      serverError?.form === 'addColumn'
-        ? serverError.message
-        : ui.addColumn?.submitted
-          ? nameError(ui.addColumn.text)
-          : undefined,
+    quickAddError: inlineErrorOf(
+      serverError,
+      'quickAdd',
+      ui.quickAdd,
+      titleError,
+    ),
+    addColumnError: inlineErrorOf(
+      serverError,
+      'addColumn',
+      ui.addColumn,
+      nameError,
+    ),
     isInlineSaving,
     isRenamingColumn: renameColumn.isPending,
     isDeletingColumn: deleteColumn.isPending,
