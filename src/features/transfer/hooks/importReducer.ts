@@ -87,6 +87,27 @@ function failUpload(
   }
 }
 
+type ImportStep = ImportReducerState['step']
+type StepState<S extends ImportStep> = Extract<ImportReducerState, { step: S }>
+
+function inStep<S extends ImportStep>(
+  state: ImportReducerState,
+  step: S,
+  update: (state: StepState<S>) => ImportReducerState,
+): ImportReducerState {
+  return state.step === step ? update(state as StepState<S>) : state
+}
+
+function afterCheck(
+  state: ImportReducerState,
+  checkId: number,
+  update: (state: StepState<'checking'>) => ImportReducerState,
+): ImportReducerState {
+  return state.step === 'checking' && state.checkId === checkId
+    ? update(state)
+    : state
+}
+
 export function importReducer(
   state: ImportReducerState,
   action: ImportAction,
@@ -103,39 +124,44 @@ export function importReducer(
         ? { step: 'checking', file: action.file, checkId: action.checkId }
         : state
     case 'checkPass':
-      return state.step === 'checking' && state.checkId === action.checkId
-        ? { step: 'uploading', file: state.file, boardKey: action.boardKey }
-        : state
+      return afterCheck(state, action.checkId, ({ file }) => ({
+        step: 'uploading',
+        file,
+        boardKey: action.boardKey,
+      }))
     case 'checkFail':
-      return state.step === 'checking' && state.checkId === action.checkId
-        ? { step: 'choosing', file: state.file, error: action.reason }
-        : state
+      return afterCheck(state, action.checkId, ({ file }) => ({
+        step: 'choosing',
+        file,
+        error: action.reason,
+      }))
     case 'uploadSucceed':
-      return state.step === 'uploading'
-        ? { step: 'done', board: action.board }
-        : state
+      return inStep(state, 'uploading', () => ({
+        step: 'done',
+        board: action.board,
+      }))
     case 'uploadFail':
-      return state.step === 'uploading' ? failUpload(state, action) : state
+      return inStep(state, 'uploading', (uploading) =>
+        failUpload(uploading, action),
+      )
     case 'keyChange':
-      return state.step === 'clash'
-        ? { ...state, keyValue: action.value, fieldError: undefined }
-        : state
+      return inStep(state, 'clash', (clash) => ({
+        ...clash,
+        keyValue: action.value,
+        fieldError: undefined,
+      }))
     case 'clashSubmit':
-      return state.step === 'clash'
-        ? {
-            step: 'uploading',
-            file: state.file,
-            boardKey: state.boardKey,
-            key: action.key,
-            clash: {
-              usedKeys: state.usedKeys,
-              existingName: state.existingName,
-            },
-          }
-        : state
+      return inStep(state, 'clash', (clash) => ({
+        step: 'uploading',
+        file: clash.file,
+        boardKey: clash.boardKey,
+        key: action.key,
+        clash: { usedKeys: clash.usedKeys, existingName: clash.existingName },
+      }))
     case 'clashKeyReject':
-      return state.step === 'clash'
-        ? { ...state, fieldError: action.error }
-        : state
+      return inStep(state, 'clash', (clash) => ({
+        ...clash,
+        fieldError: action.error,
+      }))
   }
 }
