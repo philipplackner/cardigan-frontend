@@ -74,37 +74,19 @@ export function cardDetailReducer(
 ): CardDetailState {
   switch (action.type) {
     case 'loaded':
-      if (state.load.status !== 'loading') return state
-      return {
-        ...state,
-        load: { status: 'loaded', card: action.card },
-        draft: draftFromCard({
-          ...action.card,
-          labels: sortCardLabels(action.card.labels),
-        }),
-      }
+      return loadCard(state, action.card)
     case 'loadFailed':
-      if (state.load.status !== 'loading') return state
-      return { ...state, load: { status: 'error' } }
+      return moveLoad(state, 'loading', { status: 'error' })
     case 'retryLoad':
-      if (state.load.status !== 'error') return state
-      return { ...state, load: { status: 'loading' } }
+      return moveLoad(state, 'error', { status: 'loading' })
     case 'titleChange':
       return editDraft(state, { title: action.value }, 'title')
     case 'descriptionChange':
       return editDraft(state, { description: action.value }, 'description')
     case 'labelsChange':
       return editDraft(state, { labels: sortCardLabels(action.labels) })
-    case 'save': {
-      if (!state.draft || isBusy(state) || state.dialog) return state
-      const errors = fieldErrors(state.draft)
-      const blocked =
-        errors.title !== null ||
-        errors.description !== null ||
-        state.serverErrors.title !== null ||
-        state.serverErrors.description !== null
-      return { ...state, showErrors: true, saving: !blocked }
-    }
+    case 'save':
+      return startSave(state)
     case 'saveSucceeded':
       if (!state.saving) return state
       return {
@@ -113,23 +95,12 @@ export function cardDetailReducer(
         load: { status: 'loaded', card: action.card },
       }
     case 'saveFailed':
-      if (!state.saving) return state
-      if (action.error.kind !== 'invalid') return { ...state, saving: false }
-      return {
-        ...state,
-        saving: false,
-        showErrors: true,
-        serverErrors: {
-          title: knownFieldError(action.error.fields, 'title'),
-          description: knownFieldError(action.error.fields, 'description'),
-        },
-      }
+      return failSave(state, action.error)
     case 'close':
-      if (isBusy(state) || state.dialog || !hasChanges(state)) return state
-      return { ...state, dialog: { kind: 'discard', reason: 'close' } }
+      if (state.dialog) return state
+      return requestDiscard(state, 'close')
     case 'leaveRequest':
-      if (isBusy(state) || !hasChanges(state)) return state
-      return { ...state, dialog: { kind: 'discard', reason: 'leave' } }
+      return requestDiscard(state, 'leave')
     case 'discardConfirm':
     case 'discardCancel':
       if (state.dialog?.kind !== 'discard') return state
@@ -138,18 +109,78 @@ export function cardDetailReducer(
       if (!state.draft || isBusy(state) || state.dialog) return state
       return { ...state, dialog: { kind: 'delete', deleting: false } }
     case 'deleteConfirm':
-      if (state.dialog?.kind !== 'delete' || state.dialog.deleting) return state
-      return { ...state, dialog: { kind: 'delete', deleting: true } }
+      return moveDeleteDialog(state, false, { kind: 'delete', deleting: true })
     case 'deleteCancel':
-      if (state.dialog?.kind !== 'delete' || state.dialog.deleting) return state
-      return { ...state, dialog: null }
+      return moveDeleteDialog(state, false, null)
     case 'deleteFailed':
-      if (state.dialog?.kind !== 'delete' || !state.dialog.deleting)
-        return state
-      return { ...state, dialog: { kind: 'delete', deleting: false } }
+      return moveDeleteDialog(state, true, { kind: 'delete', deleting: false })
     case 'leaveWithoutSaving':
       return state
   }
+}
+
+function loadCard(state: CardDetailState, card: CardDetail): CardDetailState {
+  if (state.load.status !== 'loading') return state
+  return {
+    ...state,
+    load: { status: 'loaded', card },
+    draft: draftFromCard({ ...card, labels: sortCardLabels(card.labels) }),
+  }
+}
+
+function moveLoad(
+  state: CardDetailState,
+  from: CardDetailLoad['status'],
+  to: CardDetailLoad,
+): CardDetailState {
+  if (state.load.status !== from) return state
+  return { ...state, load: to }
+}
+
+function startSave(state: CardDetailState): CardDetailState {
+  if (!state.draft || isBusy(state) || state.dialog) return state
+  const errors = fieldErrors(state.draft)
+  const blocked =
+    errors.title !== null ||
+    errors.description !== null ||
+    state.serverErrors.title !== null ||
+    state.serverErrors.description !== null
+  return { ...state, showErrors: true, saving: !blocked }
+}
+
+function failSave(
+  state: CardDetailState,
+  error: CardsErrorKind,
+): CardDetailState {
+  if (!state.saving) return state
+  if (error.kind !== 'invalid') return { ...state, saving: false }
+  return {
+    ...state,
+    saving: false,
+    showErrors: true,
+    serverErrors: {
+      title: knownFieldError(error.fields, 'title'),
+      description: knownFieldError(error.fields, 'description'),
+    },
+  }
+}
+
+function requestDiscard(
+  state: CardDetailState,
+  reason: 'close' | 'leave',
+): CardDetailState {
+  if (isBusy(state) || !hasChanges(state)) return state
+  return { ...state, dialog: { kind: 'discard', reason } }
+}
+
+function moveDeleteDialog(
+  state: CardDetailState,
+  fromDeleting: boolean,
+  to: CardDetailDialog,
+): CardDetailState {
+  if (state.dialog?.kind !== 'delete') return state
+  if (state.dialog.deleting !== fromDeleting) return state
+  return { ...state, dialog: to }
 }
 
 /** True while a save or a delete runs. */
