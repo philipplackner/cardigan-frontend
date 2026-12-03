@@ -115,8 +115,7 @@ export function useCardDetailViewModel(
     return () => {
       isActive = false
     }
-    // Loads once per entry into the loading state: on mount and after retryLoad.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loads once per entry into the loading state: on mount and after retryLoad
   }, [isLoading])
 
   useEffect(
@@ -124,7 +123,7 @@ export function useCardDetailViewModel(
       queryClient.removeQueries({ queryKey: cardKeys.detail(boardId, cardId) })
       answerLeaves(false)
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on unmount only; hosts key the Root by board and card ID
     [],
   )
 
