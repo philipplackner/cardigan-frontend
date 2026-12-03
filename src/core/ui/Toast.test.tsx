@@ -67,11 +67,15 @@ describe('ToastProvider', () => {
     renderToasts({ type: 'success', message: 'Board saved' })
 
     await user.click(screen.getByRole('button', { name: 'Show Board saved' }))
-    act(() => vi.advanceTimersByTime(3900))
+    act(() => {
+      vi.advanceTimersByTime(3900)
+    })
 
     expect(screen.getByText('Board saved')).toBeInTheDocument()
 
-    act(() => vi.advanceTimersByTime(200))
+    act(() => {
+      vi.advanceTimersByTime(200)
+    })
 
     expect(screen.queryByText('Board saved')).not.toBeInTheDocument()
   })
@@ -82,7 +86,9 @@ describe('ToastProvider', () => {
     renderToasts({ type: 'error', message: 'Saving failed' })
 
     await user.click(screen.getByRole('button', { name: 'Show Saving failed' }))
-    act(() => vi.advanceTimersByTime(60_000))
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
 
     expect(screen.getByText('Saving failed')).toBeInTheDocument()
   })
@@ -96,9 +102,13 @@ describe('ToastProvider', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Show Board saved' }))
-    act(() => vi.advanceTimersByTime(3000))
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
     await user.click(screen.getByRole('button', { name: 'Show Card moved' }))
-    act(() => vi.advanceTimersByTime(3000))
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
 
     expect(screen.getByText('Card moved')).toBeInTheDocument()
   })

@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ESLint, type Linter } from 'eslint'
 import { describe, expect, it } from 'vitest'
@@ -22,6 +24,8 @@ const RULES = {
   noConsole: 'no-console',
   noAlert: 'no-alert',
   disableNeedsReason: 'architecture/disable-needs-reason',
+  floatingPromises: '@typescript-eslint/no-floating-promises',
+  misusedPromises: '@typescript-eslint/no-misused-promises',
 }
 
 const RULES_UNDER_TEST = Object.values(RULES)
@@ -466,7 +470,7 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
   {
     file: 'src/features/cards/hooks/useNoReason.ts',
     source:
-      '// eslint-disable-next-line react-hooks/exhaustive-deps\nexport const a = 1',
+      "import { useEffect } from 'react'\nexport function useNoReason(id: string) {\n  // eslint-disable-next-line react-hooks/exhaustive-deps\n  useEffect(() => console.info(id), [])\n}",
     rule: RULES.disableNeedsReason,
   },
   {
@@ -487,12 +491,40 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
   },
   {
     file: 'scripts/noReason.ts',
-    source: "// eslint-disable-next-line no-console\nconsole.log('x')",
+    source: '// eslint-disable-next-line no-debugger\ndebugger',
     rule: RULES.disableNeedsReason,
+  },
+  {
+    file: 'src/features/boards/components/MissingAwait.test.tsx',
+    source:
+      "import userEvent from '@testing-library/user-event'\nexport async function clickIt(button: HTMLElement) {\n  const user = userEvent.setup()\n  user.click(button)\n}",
+    rule: RULES.floatingPromises,
+  },
+  {
+    file: 'src/features/boards/hooks/useRefreshBoards.ts',
+    source:
+      "import type { QueryClient } from '@tanstack/react-query'\nexport function useRefreshBoards(queryClient: QueryClient) {\n  return () => {\n    queryClient.invalidateQueries({ queryKey: ['boards'] })\n  }\n}",
+    rule: RULES.floatingPromises,
+  },
+  {
+    file: 'src/features/boards/components/SaveButton.tsx',
+    source:
+      'export const SaveButton = ({ save }: { save: () => Promise<void> }) => <button type="button" onClick={save} />',
+    rule: RULES.misusedPromises,
   },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
+  {
+    file: 'src/features/boards/hooks/useDiscardedPromises.tsx',
+    source:
+      "import type { QueryClient } from '@tanstack/react-query'\nimport type { FormEvent } from 'react'\nexport function useDiscardedPromises(queryClient: QueryClient, submit: (event: FormEvent) => Promise<void>) {\n  void queryClient.invalidateQueries({ queryKey: ['boards'] })\n  return <form onSubmit={(event) => void submit(event)} />\n}",
+  },
+  {
+    file: 'src/features/boards/components/AwaitsUser.test.tsx',
+    source:
+      "import userEvent from '@testing-library/user-event'\nexport async function clickIt(button: HTMLElement) {\n  const user = userEvent.setup()\n  await user.click(button)\n}",
+  },
   {
     file: 'src/core/utils/controlCharacters.ts',
     source:
@@ -687,17 +719,44 @@ const ALLOWED: { file: string; source: string }[] = [
   },
 ]
 
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
+
 const eslint = new ESLint({
-  cwd: fileURLToPath(new URL('../..', import.meta.url)),
+  cwd: repoRoot,
   overrideConfigFile: 'eslint.config.mjs',
 })
+
+/**
+ * Type-aware linting only parses files a tsconfig includes, so a fixture under src/ that doesn't
+ * exist moves into a `__lintFixtures__` folder, which the config lets the default project parse.
+ */
+function lintedPath(file: string) {
+  const isTypeChecked = /^src\/.*\.tsx?$/.test(file)
+  if (!isTypeChecked || existsSync(path.join(repoRoot, file))) return file
+  return path.posix.join(
+    path.posix.dirname(file),
+    '__lintFixtures__',
+    path.posix.basename(file),
+  )
+}
 
 async function messagesFor(
   file: string,
   source: string,
 ): Promise<Linter.LintMessage[]> {
-  const results = await eslint.lintText(`${source}\n`, { filePath: file })
-  return unsuppress(results).flatMap((result) => result.messages)
+  const results = await eslint.lintText(`${source}\n`, {
+    filePath: lintedPath(file),
+  })
+  const messages = unsuppress(results).flatMap((result) => result.messages)
+  const withoutRule = messages.filter(
+    (message) => message.fatal === true || message.ruleId === null,
+  )
+  if (withoutRule.length > 0) {
+    throw new Error(
+      `${file} produced messages without a rule: ${withoutRule.map((message) => message.message).join('; ')}`,
+    )
+  }
+  return messages
 }
 
 describe('lint boundaries', () => {

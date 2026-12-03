@@ -187,6 +187,12 @@ function srcImports({ paths = [], patterns = [] } = {}) {
   return restrictedImports({ paths: [FIRE_EVENT_PATH, ...paths], patterns })
 }
 
+// src/app/lintBoundaries.test.ts lints fixture text at paths that don't exist. The project service
+// only accepts single-level globs for them, so there is one per folder depth.
+const LINT_FIXTURE_GLOBS = [1, 2, 3, 4, 5].map(
+  (depth) => `src/${'*/'.repeat(depth - 1)}__lintFixtures__/*.{ts,tsx}`,
+)
+
 export default defineConfig([
   globalIgnores([
     'src/core/api/generated/**',
@@ -222,6 +228,24 @@ export default defineConfig([
       '@typescript-eslint/no-explicit-any': 'error',
       'import-x/no-default-export': 'error',
       'architecture/disable-needs-reason': 'error',
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    languageOptions: {
+      parserOptions: {
+        projectService: {
+          allowDefaultProject: LINT_FIXTURE_GLOBS,
+          defaultProject: 'tsconfig.test.json',
+          // Only the boundary test's virtual fixtures use the default project; real files never do.
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 1000,
+        },
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
     },
   },
   {

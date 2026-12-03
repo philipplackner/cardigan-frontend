@@ -75,6 +75,13 @@ export function CardDetailPlayground() {
     setOpenCount((count) => count + 1)
     setIsOpen(true)
   }
+  const reopen = async () => {
+    if (isOpen && !(await guardRef.current?.requestLeave())) {
+      addLog('leave refused')
+      return
+    }
+    open()
+  }
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -104,13 +111,7 @@ export function CardDetailPlayground() {
               type="button"
               data-card-detail-ignore-outside
               className="text-accent"
-              onClick={async () => {
-                if (isOpen && !(await guardRef.current?.requestLeave())) {
-                  addLog('leave refused')
-                  return
-                }
-                open()
-              }}
+              onClick={() => void reopen()}
             >
               Open CRD-109
             </button>

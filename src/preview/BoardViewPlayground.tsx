@@ -156,6 +156,16 @@ export function BoardViewPlayground() {
     email: 'philipp@example.com',
     onLogOut: () => addLog('log out'),
   }
+  const openNewBoard = async () => {
+    const board = await boards.createBoard({
+      name: 'Garden irrigation',
+      key: `G${String(Date.now())
+        .slice(-4)
+        .replace(/\d/g, (d) => 'ABCDEFGHIJ'[Number(d)]!)}`,
+    })
+    setBoardId(board.id)
+    addLog('created an empty board with the default columns')
+  }
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -228,16 +238,7 @@ export function BoardViewPlayground() {
           <button
             type="button"
             className="text-accent"
-            onClick={async () => {
-              const board = await boards.createBoard({
-                name: 'Garden irrigation',
-                key: `G${String(Date.now())
-                  .slice(-4)
-                  .replace(/\d/g, (d) => 'ABCDEFGHIJ'[Number(d)]!)}`,
-              })
-              setBoardId(board.id)
-              addLog('created an empty board with the default columns')
-            }}
+            onClick={() => void openNewBoard()}
           >
             Open a new board (default columns)
           </button>

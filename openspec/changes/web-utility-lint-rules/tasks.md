@@ -27,10 +27,10 @@
 
 ## 5. Floating promises
 
-- [ ] 5.1 Measure `npm run lint` time, check that a virtual `lintText` path under `src/` lints without a parsing error once `projectService` is on (otherwise use `allowDefaultProject` for a fixture glob or temporary files, as in design.md), then enable `projectService` and `@typescript-eslint/no-floating-promises` and `no-misused-promises` for `src/**/*.{ts,tsx}`; record the new lint time
-- [ ] 5.2 Fix every reported floating or misused promise in production code and tests (`await`, `void` or a wrapper); verify `npm run lint` reports nothing and `npm test` passes
-- [ ] 5.3 Add fixtures for each scenario of "No floating promises" (linted at paths inside `src/` the tsconfigs include) to `lintBoundaries.test.ts`; make `lintBoundaries.test.ts` fail on any fatal or `ruleId: null` message; verify they pass and fail when either rule is turned off
+- [x] 5.1 Measure `npm run lint` time, check that a virtual `lintText` path under `src/` lints without a parsing error once `projectService` is on (otherwise use `allowDefaultProject` for a fixture glob or temporary files, as in design.md), then enable `projectService` and `@typescript-eslint/no-floating-promises` and `no-misused-promises` for `src/**/*.{ts,tsx}`; record the new lint time
+- [x] 5.2 Fix every reported floating or misused promise in production code and tests (`await`, `void` or a wrapper); verify `npm run lint` reports nothing and `npm test` passes
+- [x] 5.3 Add fixtures for each scenario of "No floating promises" (linted at paths inside `src/` the tsconfigs include) to `lintBoundaries.test.ts`; make `lintBoundaries.test.ts` fail on any fatal or `ruleId: null` message; verify they pass and fail when either rule is turned off
 
 ## 6. Integration
 
-- [ ] 6.1 Run all five gates (`typecheck`, `lint`, `format:check`, `test`, `build`) and verify they pass
+- [x] 6.1 Run all five gates (`typecheck`, `lint`, `format:check`, `test`, `build`) and verify they pass
