@@ -27,7 +27,6 @@ const created = (name: string, key: string): ImportResult => ({
 
 const LOADED_BOARDS: Record<string, string> = { CRD: 'Cardigan v1' }
 
-/** Answers each upload with the next result. */
 function importAnswering(...results: ImportResult[]) {
   return vi.fn<ImportBoard>(
     async () => results.shift() ?? { ok: false, error: { kind: 'other' } },

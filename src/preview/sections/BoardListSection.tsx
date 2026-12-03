@@ -88,7 +88,6 @@ const isKeyClash = (error: unknown) =>
   error.error.kind === 'invalid' &&
   error.error.fields.some((field) => field.code === 'ALREADY_USED')
 
-/** A fake import endpoint on top of the in-memory boards, as `TransferPlayground` has. */
 function fakeImportBoard(dataAccess: InMemoryBoardsDataAccess): ImportBoard {
   return async (file, key) => {
     let content: { board?: { name?: string; key?: string } }

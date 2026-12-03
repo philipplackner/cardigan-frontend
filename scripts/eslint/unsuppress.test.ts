@@ -47,8 +47,8 @@ function result(
 }
 
 describe('unsuppress', () => {
-  it('covers the disable comment reason rule by default', () => {
-    expect(UNSUPPRESSIBLE_RULES).toEqual([REASON_RULE])
+  it('covers the disable comment reason and long comment rules by default', () => {
+    expect(UNSUPPRESSIBLE_RULES).toEqual([REASON_RULE, 'comments/long-comment'])
   })
 
   it('returns a result without suppressed messages of the rules unchanged', () => {

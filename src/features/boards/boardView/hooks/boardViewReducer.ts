@@ -73,7 +73,7 @@ function withFocus(
   }
 }
 
-/** Opens the target form empty, closing the other one. Both forms share one slot (WBV-24). */
+// Both forms share one slot (WBV-24).
 function open(state: BoardViewUiState, target: InlineTarget): BoardViewUiState {
   const opened: BoardViewUiState =
     target.kind === 'quickAdd'

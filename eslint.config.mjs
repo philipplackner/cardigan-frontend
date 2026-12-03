@@ -6,6 +6,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import { architecturePlugin } from './scripts/eslint/architecturePlugin.mjs'
+import { commentsPlugin } from './scripts/eslint/commentsPlugin.mjs'
 
 const PRESENTATION_IO_MESSAGE =
   'Presentation code (components/, hooks/) must not reach the network or storage. Go through the feature api/ folder.'
@@ -182,13 +183,11 @@ const FIRE_EVENT_PATH = {
   message: 'Use user-event (@testing-library/user-event) instead of fireEvent.',
 }
 
-/** Options for `no-restricted-imports` on files under src/, which all get the fireEvent restriction. */
 function srcImports({ paths = [], patterns = [] } = {}) {
   return restrictedImports({ paths: [FIRE_EVENT_PATH, ...paths], patterns })
 }
 
-// src/app/lintBoundaries.test.ts lints fixture text at paths that don't exist. The project service
-// only accepts single-level globs for them, so there is one per folder depth.
+// The project service only accepts single-level globs for missing fixture paths, so one per depth.
 const LINT_FIXTURE_GLOBS = [1, 2, 3, 4, 5].map(
   (depth) => `src/${'*/'.repeat(depth - 1)}__lintFixtures__/*.{ts,tsx}`,
 )
@@ -213,6 +212,7 @@ export default defineConfig([
     plugins: {
       'import-x': importX,
       architecture: architecturePlugin,
+      comments: commentsPlugin,
     },
     rules: {
       '@typescript-eslint/no-unused-vars': [
@@ -228,6 +228,8 @@ export default defineConfig([
       '@typescript-eslint/no-explicit-any': 'error',
       'import-x/no-default-export': 'error',
       'architecture/disable-needs-reason': 'error',
+      'comments/no-private-doc': 'error',
+      'comments/long-comment': 'warn',
     },
   },
   {

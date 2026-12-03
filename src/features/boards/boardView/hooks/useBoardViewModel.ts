@@ -116,7 +116,7 @@ export function useBoardViewModel(
     onNotFound()
   }
 
-  /** Leaves the board. Only a board that disappeared on its own gets the toast. */
+  // Only a board that disappeared on its own gets the toast.
   const boardGone = ({ withToast = true } = {}) => {
     if (!isMounted.current) return
     setIsGone(true)
@@ -181,7 +181,6 @@ export function useBoardViewModel(
   const nameErrorText = (code: string, max: number) =>
     tCommon(nameErrorMessageKey(code), { n: max })
 
-  /** Loads the board again. Shows `message` afterwards, unless the board itself is gone. */
   const reloadBoard = async (message?: string) => {
     const result = await query.refetch()
     if (!isMounted.current) return
@@ -191,7 +190,6 @@ export function useBoardViewModel(
     if (message) toast.show({ type: 'error', message })
   }
 
-  /** Shows the toasts and reloads that follow a failed change. Returns the outcome for the caller. */
   const handleFailure = (
     change: BoardViewChange,
     error: unknown,
@@ -321,7 +319,6 @@ export function useBoardViewModel(
     }
   }
 
-  /** Saves a column's new name. Resolves with the error to show under the field, if any. */
   const submitRename = async (name: string): Promise<string | undefined> => {
     const dialog = ui.dialog
     const column =
@@ -349,7 +346,6 @@ export function useBoardViewModel(
     }
   }
 
-  /** After a delete, focus moves to the next column's menu, or to Add column when none follows. */
   const focusAfterDelete = (next: BoardColumn | undefined): FocusTarget =>
     next
       ? { kind: 'columnMenu', columnId: next.id }

@@ -41,7 +41,6 @@ function beforeUnloadPrevented() {
 
 const extraElements: HTMLElement[] = []
 
-/** Adds an element with a button to the document outside the card detail, like a portal would. */
 function addOutsideElement(build: (host: HTMLElement) => void) {
   const host = document.createElement('div')
   build(host)

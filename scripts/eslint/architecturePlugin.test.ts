@@ -299,8 +299,8 @@ ruleTester.run('disable-needs-reason', rules['disable-needs-reason'], {
   ],
 })
 
-// A comment that turns off every rule, or this rule, hides the report about itself, so RuleTester
-// sees nothing. ESLint keeps the report among the suppressed messages, where scripts/lint.ts finds it.
+// RuleTester can't see a report the comment itself suppresses. scripts/lint.ts finds it among the
+// suppressed messages.
 describe('disable-needs-reason on comments that turn it off', () => {
   const eslint = new ESLint({
     overrideConfigFile: true,

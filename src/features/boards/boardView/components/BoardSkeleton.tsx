@@ -1,6 +1,6 @@
 import { Skeleton } from '@/core/ui'
 
-/** Card placeholders per column, as in the Figma loading frames. */
+// As in the Figma loading frames.
 const CARDS_PER_COLUMN = [4, 3, 2, 3]
 
 export function BoardSkeleton() {

@@ -134,6 +134,6 @@ export function CardDetailRoot({
   )
 }
 
-/** Pointer downs here are not outside clicks: dialogs, popovers, toasts and elements a host marks, such as card tiles. */
+// Pointer downs here are not outside clicks: dialogs, popovers, toasts and elements a host marks.
 const IGNORED_OUTSIDE =
   '[role="dialog"], [data-radix-popper-content-wrapper], [data-toast-viewport], [data-card-detail-ignore-outside]'

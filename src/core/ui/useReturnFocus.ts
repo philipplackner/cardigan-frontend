@@ -1,9 +1,6 @@
 import { useRef } from 'react'
 
-/**
- * Return targets of dialogs that haven't finished closing, oldest first. When one dialog replaces another
- * in the same step, the new one opens before the old one restores focus, so it inherits the old target.
- */
+// A dialog that replaces another opens before the old one restores focus, so it inherits the old target.
 const pendingTargets = new Map<EventTarget, HTMLElement | null>()
 
 function inheritedTarget(dialog: EventTarget | null) {

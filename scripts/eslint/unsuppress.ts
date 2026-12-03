@@ -1,7 +1,10 @@
 import type { ESLint, Linter } from 'eslint'
 
 /** Rules whose reports a disable comment must not hide. */
-export const UNSUPPRESSIBLE_RULES = ['architecture/disable-needs-reason']
+export const UNSUPPRESSIBLE_RULES = [
+  'architecture/disable-needs-reason',
+  'comments/long-comment',
+]
 
 function byPosition(a: Linter.LintMessage, b: Linter.LintMessage) {
   return a.line - b.line || a.column - b.column

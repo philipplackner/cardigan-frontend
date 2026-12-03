@@ -23,7 +23,7 @@ function errors(overrides: Partial<Values>) {
   return byField
 }
 
-/** A domain whose labels stay within 63 characters, so `ann@` plus it has [length] code points. */
+// Labels stay within 63 characters, so `ann@` plus the domain has `length` code points.
 function domainOfLength(length: number) {
   const labels: string[] = []
   let remaining = length - 'ann@.com'.length

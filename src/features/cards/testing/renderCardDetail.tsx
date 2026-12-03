@@ -22,7 +22,7 @@ import { FakeLabelsField } from './FakeLabelsField'
 import { installMatchMediaStub, type MatchMediaStub } from './matchMediaStub'
 import { sampleBoardId, sampleCard, samplePlace } from './sampleCards'
 
-/** jsdom lacks `ResizeObserver`, which `TextArea` uses to fit its height. Observing does nothing here. */
+// jsdom lacks `ResizeObserver`, which `TextArea` uses to fit its height.
 function installResizeObserverStub() {
   if (typeof globalThis.ResizeObserver === 'function') return
   globalThis.ResizeObserver = class {
@@ -34,10 +34,7 @@ function installResizeObserverStub() {
 
 let installedMedia: MatchMediaStub | null = null
 
-/**
- * Installs the `matchMedia` stub once per test, so `useIsPhoneLayout` works in jsdom, and removes it
- * when the test ends. A second render in the same test keeps the stub and its current answer.
- */
+// A second render in the same test keeps the stub and its current answer.
 function matchMediaStubForTest(isPhone: boolean): MatchMediaStub {
   if (installedMedia) return installedMedia
   const media = installMatchMediaStub(isPhone)

@@ -19,7 +19,7 @@ function deepFreeze<T>(value: T): T {
   return value
 }
 
-/** A frozen copy, so a reducer that mutates its input throws. */
+// A reducer that mutates its input throws on the frozen copy.
 const frozen = (state: CardDetailState): CardDetailState =>
   deepFreeze(structuredClone(state))
 

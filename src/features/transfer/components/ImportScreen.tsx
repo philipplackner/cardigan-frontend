@@ -21,7 +21,7 @@ function carriesFiles(event: DragEvent) {
   return Array.from(event.dataTransfer?.types ?? []).includes('Files')
 }
 
-/** Stops the browser from opening a file dropped next to the drop zone. */
+// Stops the browser from opening a file dropped next to the drop zone.
 function useBlockStrayFileDrops(isActive: boolean) {
   useEffect(() => {
     if (!isActive) return

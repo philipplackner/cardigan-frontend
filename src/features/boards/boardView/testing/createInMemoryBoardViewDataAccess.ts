@@ -60,7 +60,7 @@ const copyColumns = (columns: readonly BoardColumn[]): BoardColumn[] =>
     })),
   }))
 
-/** Positions follow the array order, as dense positions require (`domain-ordering`). */
+// Dense positions follow the array order (`domain-ordering`).
 const renumber = (columns: readonly BoardColumn[]): BoardColumn[] =>
   columns.map((column, position) => ({
     ...column,
@@ -104,7 +104,7 @@ export function createInMemoryBoardViewDataAccess(
   const newId = (prefix: string) =>
     `${prefix}-0000-4000-8000-${String(nextId++).padStart(12, '0')}`
 
-  /** Builds content for a board the first time it is used, matching the board list's card count. */
+  // Matches the card count the board list shows.
   function seedFor(boardId: string, cardCount: number): StoredContent {
     if (boardId === CARDIGAN_BOARD_ID) {
       const columns = copyColumns(cardiganColumns)

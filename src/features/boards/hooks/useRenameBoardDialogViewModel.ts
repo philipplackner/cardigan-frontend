@@ -15,7 +15,6 @@ export function useRenameBoardDialogViewModel({ board, onClose }: Params) {
   const toast = useToast()
   const renameBoard = useRenameBoard()
 
-  /** Saves the name. Resolves with the field errors to show, empty when there are none. */
   const save = async (name: string): Promise<BoardFieldError[]> => {
     if (!board) return []
     if (normalizeText(name, 'singleLine') === board.name) {

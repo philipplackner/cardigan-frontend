@@ -726,10 +726,7 @@ const eslint = new ESLint({
   overrideConfigFile: 'eslint.config.mjs',
 })
 
-/**
- * Type-aware linting only parses files a tsconfig includes, so a fixture under src/ that doesn't
- * exist moves into a `__lintFixtures__` folder, which the config lets the default project parse.
- */
+// Type-aware linting only parses files a tsconfig includes, so missing fixtures move to `__lintFixtures__`.
 function lintedPath(file: string) {
   const isTypeChecked = /^src\/.*\.tsx?$/.test(file)
   if (!isTypeChecked || existsSync(path.join(repoRoot, file))) return file

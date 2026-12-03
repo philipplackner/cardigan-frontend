@@ -68,7 +68,7 @@ export function useCardDetailViewModel(
     return next
   }
 
-  /** Calls one of the four callbacks, at most once over the Root's lifetime. */
+  // At most one callback runs over the Root's lifetime.
   function finish(call: (callbacks: CardDetailCallbacks) => void) {
     if (isClosedRef.current) return
     isClosedRef.current = true

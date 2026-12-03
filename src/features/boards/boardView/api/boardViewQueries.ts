@@ -65,10 +65,8 @@ export function updateCachedBoard(
   )
 }
 
-/**
- * After a change: the board list shows the board's card count and updated time, so it reloads. A
- * board load that started before the change could overwrite it, so it is started again.
- */
+// The board list shows card count and updated time, so it reloads. An older board load could
+// overwrite the change, so it restarts.
 function afterChange(queryClient: QueryClient, boardId: string) {
   void queryClient.invalidateQueries({ queryKey: boardsKeys.all })
   const key = boardViewKeys.detail(boardId)

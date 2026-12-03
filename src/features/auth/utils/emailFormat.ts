@@ -1,4 +1,4 @@
-/** The reference pattern from shared `domain-user` › Email format has one reference pattern. */
+// The reference pattern from the shared `domain-user` spec, Email format.
 const EMAIL_FORMAT =
   /^(?=[^@]{1,64}@)[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$/
 

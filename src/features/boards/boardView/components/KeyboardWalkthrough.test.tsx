@@ -14,7 +14,6 @@ async function setup() {
     screen
       .getAllByRole('button', { name: 'Board actions' })
       .find((button) => !screen.getByTestId('app-bar').contains(button))!
-  /** Opens a menu from the keyboard and moves down to the item before choosing it. */
   const pick = async (trigger: HTMLElement, item: string) => {
     focusOn(trigger)
     await view.user.keyboard('{Enter}')

@@ -1,6 +1,6 @@
 import type { BoardCard, BoardColumnInfo, BoardDetail } from '../types'
 
-/** Pure updaters that write a change's response into the cached board. None of them mutates its input. */
+// None of these updaters mutates its input.
 
 const byPosition = (a: { position: number }, b: { position: number }) =>
   a.position - b.position

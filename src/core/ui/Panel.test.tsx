@@ -43,7 +43,6 @@ function renderPanel(
   return { section, onClose }
 }
 
-/** The text of the panel outside its header, that is the body and footer. */
 function textBelowHeader(section: HTMLElement) {
   const copy = section.cloneNode(true) as HTMLElement
   copy.querySelector('header')?.remove()

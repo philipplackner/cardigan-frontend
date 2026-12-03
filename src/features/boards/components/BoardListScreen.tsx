@@ -76,7 +76,7 @@ const GRID =
 
 const isRendered = (element: HTMLElement) => element.getClientRects().length > 0
 
-/** Both layouts are mounted, so focus the copy the phone condition shows. */
+// Both layouts are mounted, so focus the copy the phone condition shows.
 function useFocusRequest(request: BoardListState['focusRequest']) {
   useEffect(() => {
     if (!request) return

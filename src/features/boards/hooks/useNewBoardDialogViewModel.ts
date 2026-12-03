@@ -33,7 +33,6 @@ export function useNewBoardDialogViewModel({ onCreated }: Params) {
       : null,
   }
 
-  /** Sends the create once. Resolves with the field errors to show, empty when there are none. */
   const create = async (values: NewBoardValues): Promise<BoardFieldError[]> => {
     setHasFailed(false)
     try {

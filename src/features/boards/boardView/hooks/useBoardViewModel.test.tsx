@@ -30,7 +30,7 @@ const REFRESH_FAILED =
 const BOARD_GONE = 'This board no longer exists.'
 const TO_DO_GONE = '“To do” no longer exists. The board was reloaded.'
 
-/** Lets a test unmount the hook while the providers, and so the toasts, stay. */
+// Lets a test unmount the hook while the providers, and so the toasts, stay.
 function createGate() {
   let isOpen = true
   const listeners = new Set<() => void>()
@@ -51,7 +51,7 @@ function createGate() {
 
 type Gate = ReturnType<typeof createGate>
 
-/** Collects the text of every node added to the page, so a toast that a later one replaced still counts. */
+// Collects added nodes, so a toast that a later one replaced still counts.
 function recordAddedText() {
   const texts: string[] = []
   const observer = new MutationObserver((records) =>

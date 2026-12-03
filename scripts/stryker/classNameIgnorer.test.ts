@@ -4,7 +4,7 @@ import { classNameIgnorer, strykerPlugins } from './classNameIgnorer.mjs'
 
 type Visit = { text: string; ignored: boolean }
 
-/** Walks [code] the way Stryker's ignorer bookkeeping does: a match ignores the node and all its descendants. */
+// Mirrors Stryker's ignorer bookkeeping: a match ignores the node and all its descendants.
 function visit(code: string): Visit[] {
   const ast = parseSync(code, {
     configFile: false,

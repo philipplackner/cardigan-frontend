@@ -88,7 +88,6 @@ export function useLabelDialogViewModel({
           n: field.max ?? LABEL_NAME_MAX,
         })
 
-  /** Shows a name field error and returns true, or returns false when the failure has none. */
   const showNameError = (error: unknown, sentName: string) => {
     const failure = labelsErrorOf(error)
     const nameField =
