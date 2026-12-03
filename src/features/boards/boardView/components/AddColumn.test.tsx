@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
-// eslint-disable-next-line no-restricted-imports -- user-event can't start an IME composition or submit a form whose field is disabled
+// eslint-disable-next-line no-restricted-imports -- user-event can't start IME composition or submit a disabled form
 import { fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { recordKeyDowns } from '../testing/recordKeyDowns'

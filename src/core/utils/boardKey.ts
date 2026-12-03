@@ -26,8 +26,8 @@ export function checkBoardKey(key: string): BoardKeyError | null {
 
 /**
  * The `common` translation key for a key format error from the local check or the server. A used key
- * has its own message, `keyErrors.alreadyUsed`. Unknown codes get the format message, as shared `api-errors` › Clients handle unknown error codes
- * by status requires.
+ * has its own message, `keyErrors.alreadyUsed`. Unknown codes get the format message, as shared
+ * `api-errors` › Clients handle unknown error codes by status requires.
  */
 export function boardKeyErrorMessageKey(code: string) {
   switch (code) {

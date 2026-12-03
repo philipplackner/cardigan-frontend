@@ -10,7 +10,10 @@ export type BoardSummary = {
 /** A field error from the server, as in shared `api-errors` › Field error codes. */
 export type BoardFieldError = {
   field: 'name' | 'key'
-  /** REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTER, INVALID_FORMAT, ALREADY_USED, or a code this client doesn't know. */
+  /**
+   * REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTER, INVALID_FORMAT, ALREADY_USED,
+   * or a code this client doesn't know.
+   */
   code: string
   min?: number
   max?: number

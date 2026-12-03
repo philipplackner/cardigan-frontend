@@ -23,7 +23,10 @@ export function findNameClash(
   )
 }
 
-/** Labels whose folded name contains the folded query; both go through `normalizeText(…, 'singleLine')` first (trims, NFC). A blank query returns all, in order. */
+/**
+ * Labels whose folded name contains the folded query; both go through `normalizeText(…, 'singleLine')` first
+ * (trims, NFC). A blank query returns all, in order.
+ */
 export function filterLabels(labels: readonly Label[], query: string): Label[] {
   const needle = folded(query)
   if (needle === '') return [...labels]

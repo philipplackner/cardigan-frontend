@@ -33,7 +33,10 @@ export type LabelsFieldSlotProps = {
 }
 
 export type CardDetailCallbacks = {
-  /** The card detail wants to close: after Cancel/close/Escape/outside click (with Discard if needed), after Save without changes, or via `onLeaveWithoutSaving`. */
+  /**
+   * The card detail wants to close: after Cancel/close/Escape/outside click (with Discard if needed),
+   * after Save without changes, or via `onLeaveWithoutSaving`.
+   */
   onClose: () => void
   /** A save succeeded. The Root has closed itself logically; the host removes it. */
   onSaved: (card: CardDetail) => void
@@ -44,7 +47,10 @@ export type CardDetailCallbacks = {
 }
 
 export type CardDetailLeaveGuard = {
-  /** Resolves true when the card detail may be left: no unsaved changes, or the user chose "Discard". False on "Keep editing". */
+  /**
+   * Resolves true when the card detail may be left: no unsaved changes, or the user chose "Discard".
+   * False on "Keep editing".
+   */
   requestLeave: () => Promise<boolean>
 }
 

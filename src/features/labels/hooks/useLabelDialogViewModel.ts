@@ -49,7 +49,8 @@ export function useLabelDialogViewModel({
   const { t } = useTranslation('labels')
   const { t: tCommon } = useTranslation()
   const toast = useToast()
-  // Reads the page's cached list only. Opening the dialog must not load it, so the server decides clashes until the page has the list.
+  // Reads the page's cached list only. Opening the dialog must not load it,
+  // so the server decides clashes until the page has the list.
   const labels = useQuery({
     ...labelsQueryOptions(useLabelsDataAccess()),
     enabled: false,

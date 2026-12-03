@@ -12,7 +12,10 @@ type BottomSheetProps = {
   className?: string
 }
 
-/** Phone only. Closes on scrim tap, Escape or a close action in its content. The handle is decorative; there is no drag. */
+/**
+ * Phone only. Closes on scrim tap, Escape or a close action in its content.
+ * The handle is decorative; there is no drag.
+ */
 export function BottomSheet({
   open,
   onOpenChange,

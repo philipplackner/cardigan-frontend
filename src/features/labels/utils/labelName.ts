@@ -11,7 +11,10 @@ export function checkLabelName(value: string): TextCheck {
   return checkText(value, { kind: 'singleLine', max: LABEL_NAME_MAX })
 }
 
-/** i18n key for a name error, shared by local checks and server codes; unknown codes map to the control-character message. */
+/**
+ * i18n key for a name error, shared by local checks and server codes; unknown codes map to the
+ * control-character message.
+ */
 export function labelNameErrorKey(
   error: TextError | string,
 ): LabelNameErrorKey {

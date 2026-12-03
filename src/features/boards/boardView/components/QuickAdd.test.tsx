@@ -1,5 +1,5 @@
 import { act, screen, waitFor } from '@testing-library/react'
-// eslint-disable-next-line no-restricted-imports -- user-event can't start an IME composition or press keys in a disabled field
+// eslint-disable-next-line no-restricted-imports -- user-event can't start IME composition or type in a disabled field
 import { fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { boardViewKeys } from '../api/boardViewQueries'

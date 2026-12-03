@@ -8,7 +8,10 @@ export type FieldControlProps = {
 
 export const FieldContext = createContext<FieldControlProps | null>(null)
 
-/** Props a control inside a `Field` needs: the label's target id, the linked help or error text, and the error state. */
+/**
+ * Props a control inside a `Field` needs: the label's target id, the linked help or error text,
+ * and the error state.
+ */
 export function useFieldControl() {
   return useContext(FieldContext)
 }
