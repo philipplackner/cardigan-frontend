@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/core/ui'
+import { useNow } from '@/core/utils/useNow'
 import { useCardsDataAccess } from '../api/CardsDataAccessContext'
 import {
   cardKeys,
@@ -25,6 +26,8 @@ import {
 
 export type CardDetailViewModel = {
   state: CardDetailState
+  /** The time the card's timestamps are measured against. Taken on mount and on every load. */
+  now: Date
   onAction: (action: CardDetailAction) => void
   /** See `CardDetailLeaveGuard.requestLeave`. */
   requestLeave: () => Promise<boolean>
@@ -47,6 +50,8 @@ export function useCardDetailViewModel(
   const updateCard = useUpdateCard(boardId, cardId)
   const deleteCard = useDeleteCard(boardId, cardId)
   const [state, setState] = useState(initialCardDetailState)
+  const [loadedAt, setLoadedAt] = useState(0)
+  const now = useNow(loadedAt)
   // The latest state for handlers that run between renders, such as a leave request right after an edit.
   const stateRef = useRef(state)
   const isClosedRef = useRef(false)
@@ -94,7 +99,12 @@ export function useCardDetailViewModel(
       .fetchQuery(cardQueryOptions(dataAccess, boardId, cardId, retry))
       .then(
         (card) => {
-          if (isActive) apply({ type: 'loaded', card })
+          if (!isActive) return
+          setLoadedAt(
+            queryClient.getQueryState(cardKeys.detail(boardId, cardId))
+              ?.dataUpdatedAt ?? 0,
+          )
+          apply({ type: 'loaded', card })
         },
         (error: unknown) => {
           if (!isActive) return
@@ -225,5 +235,5 @@ export function useCardDetailViewModel(
     return new Promise((resolve) => pendingLeavesRef.current.push(resolve))
   }
 
-  return { state, onAction, requestLeave }
+  return { state, now, onAction, requestLeave }
 }

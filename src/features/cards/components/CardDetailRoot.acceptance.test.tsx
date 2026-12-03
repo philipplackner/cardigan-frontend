@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
   expectClosedWith,
   expectStillOpen,
@@ -42,16 +42,9 @@ function applyLayout(layout: 'wide' | 'phone') {
   document.head.append(layoutStyle)
 }
 
-/** Pins "now" to a Berlin wall-clock time. Only `Date` is faked, so timers keep running. */
-function setNow(isoUtc: string) {
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(isoUtc))
-}
-
 afterEach(() => {
   layoutStyle?.remove()
   layoutStyle = null
-  vi.useRealTimers()
 })
 
 const discardDialog = () =>
@@ -300,8 +293,8 @@ describe('card detail (acceptance)', () => {
   describe('timestamps', () => {
     // tests.md: web-card-detail-ui A07
     it('shows an older date in full, in local time', async () => {
-      setNow('2026-11-30T11:00:00Z')
       await loadedCard({
+        clock: () => new Date('2026-11-30T11:00:00Z'),
         cards: [{ ...sampleCard, createdAt: new Date('2026-10-12T12:03:00Z') }],
       })
 
@@ -312,8 +305,8 @@ describe('card detail (acceptance)', () => {
 
     // tests.md: web-card-detail-ui A08
     it('uses yesterday and today on both lines', async () => {
-      setNow('2026-11-30T11:00:00Z')
       await loadedCard({
+        clock: () => new Date('2026-11-30T11:00:00Z'),
         cards: [
           {
             ...sampleCard,
@@ -329,8 +322,8 @@ describe('card detail (acceptance)', () => {
 
     // tests.md: web-card-detail-ui A49
     it('uses the full date for a future day', async () => {
-      setNow('2026-11-30T11:00:00Z')
       await loadedCard({
+        clock: () => new Date('2026-11-30T11:00:00Z'),
         cards: [{ ...sampleCard, updatedAt: new Date('2026-12-02T07:00:00Z') }],
       })
 

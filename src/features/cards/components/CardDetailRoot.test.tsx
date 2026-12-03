@@ -104,6 +104,29 @@ describe('CardDetailRoot', () => {
     expectStillOpen(view)
   })
 
+  it('measures the timestamps against the time of the load that showed the card', async () => {
+    let now = new Date('2026-12-02T11:00:00Z')
+    const view = renderCardDetail({
+      cards: [
+        {
+          ...sampleCard,
+          createdAt: new Date('2026-11-29T08:15:00Z'),
+          updatedAt: new Date('2026-11-30T10:20:00Z'),
+        },
+      ],
+      clock: () => now,
+      prepare: (fake) => fake.failNext('loadCard', { kind: 'other' }),
+    })
+    await screen.findByRole('heading', { name: 'Couldn’t load this card' })
+
+    now = new Date('2026-11-30T11:00:00Z')
+    await view.user.click(screen.getByRole('button', { name: 'Try again' }))
+    await view.loaded()
+
+    expect(screen.getByText('Created yesterday, 09:15')).toBeInTheDocument()
+    expect(screen.getByText('Updated today, 11:20')).toBeInTheDocument()
+  })
+
   describe('leave guard', () => {
     // tests.md: web-card-detail-ui C34
     it('allows leaving without changes and without asking', async () => {

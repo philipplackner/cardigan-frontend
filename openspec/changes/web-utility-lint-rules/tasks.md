@@ -10,7 +10,7 @@
 ## 2. Clock in core
 
 - [x] 2.1 Move `ClockContext.ts`, `ClockProvider.tsx`, `useNow.ts` and `useNow.test.tsx` to `src/core/utils/`, update every import, drop `ClockProvider` from `src/features/boards/index.ts`, and verify `npm run typecheck` and `npm test` pass
-- [ ] 2.2 Make the card detail view-model put `now` from `useNow(cardQuery.dataUpdatedAt)` into the Screen state and remove `new Date()` from `CardDetailScreen.tsx`; add a test that switches the provided clock, triggers a refetch and asserts the created/updated text uses the new time; verify the card detail tests pass with a fixed clock
+- [x] 2.2 Make the card detail view-model pass the cached `dataUpdatedAt` of each load to `useNow`, hand `now` to `CardDetailScreen` as a prop and remove `new Date()` from `CardDetailScreen.tsx`; add a test that switches the provided clock, retries a failed load and asserts the created/updated text uses the new time; verify the card detail tests pass with a fixed clock
 - [ ] 2.3 Add the argument-less `new Date()` / `Date.now()` restriction with the production-only ignores and fixtures for each scenario of "Current time through the clock"; verify `npm run lint` reports nothing and `npm test` passes
 
 ## 3. Test rules

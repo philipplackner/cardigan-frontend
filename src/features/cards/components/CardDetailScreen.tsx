@@ -28,6 +28,8 @@ import type { CardDetailPlace, LabelsFieldSlotProps } from './CardDetailRoot'
 
 export type CardDetailScreenProps = {
   state: CardDetailState
+  /** The time the created and updated times are measured against. */
+  now: Date
   place: CardDetailPlace
   onAction: (action: CardDetailAction) => void
   /** Renders the Labels field. Not called while loading or after a load failure. */
@@ -44,6 +46,7 @@ const LIMITS: Record<FieldName, number> = {
 /** The card detail panel and its dialogs, rendered from `CardDetailState` only. */
 export function CardDetailScreen({
   state,
+  now,
   place,
   onAction,
   renderLabelsField,
@@ -136,7 +139,6 @@ export function CardDetailScreen({
         : undefined
     const titleError = shownError('title')
     const descriptionError = shownError('description')
-    const now = new Date()
 
     body = (
       <>

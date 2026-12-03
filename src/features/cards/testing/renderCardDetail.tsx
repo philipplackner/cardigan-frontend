@@ -5,6 +5,7 @@ import { createRef } from 'react'
 import { expect, onTestFinished, vi } from 'vitest'
 import { createTestQueryClient } from '@/core/api/queryClient'
 import { AppLayout, ToastProvider } from '@/core/ui'
+import { ClockProvider } from '@/core/utils/ClockProvider'
 import { CardsDataAccessProvider } from '../api/CardsDataAccessProvider'
 import {
   CardDetailRoot,
@@ -65,6 +66,8 @@ type Options = {
   prepare?: (fake: InMemoryCardsDataAccess) => void
   /** Whether `matchMedia` answers `PHONE_MEDIA_QUERY` with `true` at first. Defaults to `false`. */
   isPhone?: boolean
+  /** The clock the card detail measures its timestamps against. Defaults to the real time. */
+  clock?: () => Date
 }
 
 /**
@@ -82,6 +85,7 @@ export function renderCardDetail({
   queryClient = createTestQueryClient(),
   prepare,
   isPhone = false,
+  clock = () => new Date(),
 }: Options = {}) {
   installResizeObserverStub()
   const media = matchMediaStubForTest(isPhone)
@@ -98,34 +102,36 @@ export function renderCardDetail({
   const user = userEvent.setup()
 
   const result = render(
-    <QueryClientProvider client={queryClient}>
-      <CardsDataAccessProvider dataAccess={fake}>
-        <ToastProvider closeLabel="Close">
-          <AppLayout
-            sidebar={null}
-            appBar={null}
-            panel={
-              <div data-testid="card-detail" className="h-full">
-                <CardDetailRoot
-                  key={`${boardId}/${cardId}`}
-                  boardId={boardId}
-                  cardId={cardId}
-                  place={place}
-                  leaveGuardRef={guardRef}
-                  renderLabelsField={(props) => {
-                    labelsFieldProps.push(props)
-                    return <FakeLabelsField {...props} />
-                  }}
-                  {...callbacks}
-                />
-              </div>
-            }
-          >
-            <button type="button">Board content</button>
-          </AppLayout>
-        </ToastProvider>
-      </CardsDataAccessProvider>
-    </QueryClientProvider>,
+    <ClockProvider clock={clock}>
+      <QueryClientProvider client={queryClient}>
+        <CardsDataAccessProvider dataAccess={fake}>
+          <ToastProvider closeLabel="Close">
+            <AppLayout
+              sidebar={null}
+              appBar={null}
+              panel={
+                <div data-testid="card-detail" className="h-full">
+                  <CardDetailRoot
+                    key={`${boardId}/${cardId}`}
+                    boardId={boardId}
+                    cardId={cardId}
+                    place={place}
+                    leaveGuardRef={guardRef}
+                    renderLabelsField={(props) => {
+                      labelsFieldProps.push(props)
+                      return <FakeLabelsField {...props} />
+                    }}
+                    {...callbacks}
+                  />
+                </div>
+              }
+            >
+              <button type="button">Board content</button>
+            </AppLayout>
+          </ToastProvider>
+        </CardsDataAccessProvider>
+      </QueryClientProvider>
+    </ClockProvider>,
   )
 
   const panel = () => within(screen.getByTestId('card-detail'))

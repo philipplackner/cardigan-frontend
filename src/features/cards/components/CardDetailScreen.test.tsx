@@ -20,6 +20,7 @@ function renderScreen(state: CardDetailState) {
   render(
     <CardDetailScreen
       state={state}
+      now={new Date('2026-11-30T11:00:00Z')}
       place={samplePlace}
       onAction={onAction}
       renderLabelsField={renderLabelsField}

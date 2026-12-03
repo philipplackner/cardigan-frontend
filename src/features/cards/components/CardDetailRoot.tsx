@@ -75,7 +75,7 @@ export function CardDetailRoot({
   onDeleted,
   onGone,
 }: CardDetailRootProps) {
-  const { state, onAction, requestLeave } = useCardDetailViewModel(
+  const { state, now, onAction, requestLeave } = useCardDetailViewModel(
     boardId,
     cardId,
     { onClose, onSaved, onDeleted, onGone },
@@ -125,6 +125,7 @@ export function CardDetailRoot({
     >
       <CardDetailScreen
         state={state}
+        now={now}
         place={place}
         onAction={onAction}
         renderLabelsField={renderLabelsField}
