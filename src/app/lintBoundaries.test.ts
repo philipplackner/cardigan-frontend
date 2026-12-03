@@ -17,6 +17,7 @@ const RULES = {
   testLocation: 'architecture/test-location',
   restrictedSyntax: 'no-restricted-syntax',
   runtimeI18next: '@typescript-eslint/no-restricted-imports',
+  hardcodedText: 'architecture/no-hardcoded-text',
 }
 
 const RULES_UNDER_TEST = Object.values(RULES)
@@ -307,9 +308,67 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
     source: "export { a } from '@/core/api'",
     rule: RULES.presentationImports,
   },
+  {
+    file: 'src/features/boards/components/EmptyBoards.tsx',
+    source: 'export const EmptyBoards = () => <p>No boards yet</p>',
+    rule: RULES.hardcodedText,
+  },
+  {
+    file: 'src/features/boards/components/CloseButton.tsx',
+    source:
+      'export const CloseButton = () => <IconButton label="Close" icon={CloseIcon} />',
+    rule: RULES.hardcodedText,
+  },
+  {
+    file: 'src/features/boards/components/SearchField.tsx',
+    source: 'export const SearchField = () => <input aria-label="Search" />',
+    rule: RULES.hardcodedText,
+  },
+  {
+    file: 'src/features/boards/components/SearchTemplate.tsx',
+    source: 'export const SearchField = () => <input placeholder={`Search`} />',
+    rule: RULES.hardcodedText,
+  },
+  {
+    file: 'src/core/ui/Hint.tsx',
+    source: 'export const Hint = () => <span title="Hint">Hint</span>',
+    rule: RULES.hardcodedText,
+  },
+  {
+    file: 'src/app/shell/Title.tsx',
+    source: 'export const Title = () => <h1>Cardigan</h1>',
+    rule: RULES.hardcodedText,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
+  {
+    file: 'src/preview/sections/Buttons.tsx',
+    source: 'export const Buttons = () => <h2>Buttons</h2>',
+  },
+  {
+    file: 'src/features/boards/components/OpenButton.test.tsx',
+    source: 'export const a = <button aria-label="Open">Open</button>',
+  },
+  {
+    file: 'src/features/boards/testing/renderBoard.tsx',
+    source: 'export const a = <p>Board</p>',
+  },
+  {
+    file: 'src/features/boards/components/Translated.tsx',
+    source:
+      'export const Translated = ({ t }: { t: (key: string) => string }) => <p title={t("a")}>{t("empty.title")}<IconButton label={t("close")} /></p>',
+  },
+  {
+    file: 'src/features/boards/components/Separators.tsx',
+    source:
+      'export const Separators = () => <p><span>·</span><span> — </span></p>',
+  },
+  {
+    file: 'src/features/boards/components/SubmitButton.tsx',
+    source:
+      'export const SubmitButton = () => <Button variant="primary" type="submit" />',
+  },
   {
     file: 'src/core/coreImportsCore.ts',
     source: "export { a } from '@/core/utils/a'",

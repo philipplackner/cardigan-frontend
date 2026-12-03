@@ -5,5 +5,6 @@ export declare const architecturePlugin: ESLint.Plugin & {
     'data-access-returns-promise': Rule.RuleModule
     'screen-props-only': Rule.RuleModule
     'test-location': Rule.RuleModule
+    'no-hardcoded-text': Rule.RuleModule
   }
 }

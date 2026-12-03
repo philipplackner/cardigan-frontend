@@ -215,3 +215,58 @@ ruleTester.run('test-location', rules['test-location'], {
     },
   ],
 })
+
+ruleTester.run('no-hardcoded-text', rules['no-hardcoded-text'], {
+  valid: [
+    '<p>{t("empty.title")}</p>',
+    '<IconButton label={t("close")} icon={CloseIcon} />',
+    '<span>·</span>',
+    '<span> — </span>',
+    '<span>{count} / 10</span>',
+    '<p>\n  {t("a")}\n</p>',
+    '<Button variant="primary" type="submit" />',
+    '<div className="flex gap-2" data-testid="board" role="list" />',
+    '<input aria-label={label} placeholder={`${prefix}`} />',
+    '<img alt="" />',
+    '<input placeholder="…" title={`—`} />',
+    '<input aria-labelledby="title-id" />',
+  ],
+  invalid: [
+    {
+      code: '<p>No boards yet</p>',
+      errors: [{ messageId: 'hardcodedText', line: 1, column: 4 }],
+    },
+    {
+      code: '<IconButton label="Close" icon={CloseIcon} />',
+      errors: [{ messageId: 'hardcodedText', column: 19 }],
+    },
+    {
+      code: '<input aria-label="Search" />',
+      errors: [{ messageId: 'hardcodedText' }],
+    },
+    {
+      code: '<input placeholder={`Search`} />',
+      errors: [{ messageId: 'hardcodedText' }],
+    },
+    {
+      code: '<input placeholder={"Search"} />',
+      errors: [{ messageId: 'hardcodedText' }],
+    },
+    {
+      code: '<div aria-description="More" title="Hint" />',
+      errors: [{ messageId: 'hardcodedText' }, { messageId: 'hardcodedText' }],
+    },
+    {
+      code: '<img alt="Logo" />',
+      errors: [{ messageId: 'hardcodedText' }],
+    },
+    {
+      code: '<span>Größe</span>',
+      errors: [{ messageId: 'hardcodedText' }],
+    },
+    {
+      code: '<span>{count} items</span>',
+      errors: [{ messageId: 'hardcodedText' }],
+    },
+  ],
+})

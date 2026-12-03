@@ -217,6 +217,13 @@ export default defineConfig([
     },
   },
   {
+    files: ['src/**'],
+    ignores: PRODUCTION_IGNORES,
+    rules: {
+      'architecture/no-hardcoded-text': 'error',
+    },
+  },
+  {
     files: ['**/*.test.ts', '**/*.test.tsx'],
     rules: {
       'architecture/test-location': 'error',

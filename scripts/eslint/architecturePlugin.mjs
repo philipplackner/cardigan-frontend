@@ -234,6 +234,59 @@ const testLocation = {
   },
 }
 
+const TEXT_PROPS = new Set([
+  'aria-label',
+  'aria-description',
+  'placeholder',
+  'title',
+  'alt',
+  'label',
+])
+const LETTER = /\p{L}/u
+
+function staticText(value) {
+  if (value?.type === 'JSXExpressionContainer')
+    return staticText(value.expression)
+  if (value?.type === 'Literal' && typeof value.value === 'string') {
+    return value.value
+  }
+  if (value?.type === 'TemplateLiteral' && value.expressions.length === 0) {
+    return value.quasis[0].value.cooked
+  }
+  return undefined
+}
+
+const noHardcodedText = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'User-facing text in JSX comes from a translation, not a literal.',
+    },
+    schema: [],
+    messages: {
+      hardcodedText: 'Use a translation (t from react-i18next) for UI text.',
+    },
+  },
+  create(context) {
+    return {
+      JSXText(node) {
+        if (LETTER.test(node.value)) {
+          context.report({ node, messageId: 'hardcodedText' })
+        }
+      },
+      JSXAttribute(node) {
+        if (node.name.type !== 'JSXIdentifier') return
+        if (!TEXT_PROPS.has(node.name.name)) return
+        const text = staticText(node.value)
+        if (text !== undefined && LETTER.test(text)) {
+          context.report({ node: node.value, messageId: 'hardcodedText' })
+        }
+      },
+    }
+  },
+}
+
 /**
  * Local ESLint rules for the architecture checks that built-in rules can't express.
  */
@@ -243,5 +296,6 @@ export const architecturePlugin = {
     'data-access-returns-promise': dataAccessReturnsPromise,
     'screen-props-only': screenPropsOnly,
     'test-location': testLocation,
+    'no-hardcoded-text': noHardcodedText,
   },
 }
