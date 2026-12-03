@@ -154,6 +154,24 @@ const NEW_QUERY_CLIENT_SYNTAX = {
     'Use createQueryClient or createTestQueryClient from @/core/api/queryClient.',
 }
 
+const VI_MOCK_CALL =
+  "CallExpression[callee.object.name='vi'][callee.property.name=/^(mock|doMock)$/]"
+// esquery ends a regex at the first slash, so \x2F stands for '/'.
+const PROJECT_MODULE = '/^(@\\x2F|\\.)/'
+const VI_MOCK_MESSAGE =
+  "Don't mock project modules. Use a fake from a testing/ folder or MSW."
+
+const PROJECT_MODULE_MOCK_SYNTAX = [
+  {
+    selector: `${VI_MOCK_CALL}[arguments.0.value=${PROJECT_MODULE}]`,
+    message: VI_MOCK_MESSAGE,
+  },
+  {
+    selector: `${VI_MOCK_CALL}[arguments.0.source.value=${PROJECT_MODULE}]`,
+    message: VI_MOCK_MESSAGE,
+  },
+]
+
 function restrictedImports({ paths = [], patterns = [] }) {
   return ['error', { paths, patterns }]
 }
@@ -263,7 +281,11 @@ export default defineConfig([
   {
     files: ['src/**'],
     rules: {
-      'no-restricted-syntax': ['error', NEW_QUERY_CLIENT_SYNTAX],
+      'no-restricted-syntax': [
+        'error',
+        NEW_QUERY_CLIENT_SYNTAX,
+        ...PROJECT_MODULE_MOCK_SYNTAX,
+      ],
     },
   },
   {
@@ -332,6 +354,7 @@ export default defineConfig([
       'no-restricted-syntax': [
         'error',
         NEW_QUERY_CLIENT_SYNTAX,
+        ...PROJECT_MODULE_MOCK_SYNTAX,
         INLINE_SVG_SYNTAX,
         ...CURRENT_TIME_SYNTAX,
       ],
@@ -396,7 +419,7 @@ export default defineConfig([
   {
     files: ['src/core/api/queryClient.ts'],
     rules: {
-      'no-restricted-syntax': 'off',
+      'no-restricted-syntax': ['error', ...PROJECT_MODULE_MOCK_SYNTAX],
     },
   },
 ])

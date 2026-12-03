@@ -400,9 +400,39 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
       "import { QueryClient } from '@tanstack/react-query'\nexport const client = new QueryClient()",
     rule: RULES.restrictedSyntax,
   },
+  {
+    file: 'src/features/boards/components/MocksAlias.test.tsx',
+    source: "vi.mock('@/core/ui/useIsPhoneLayout')",
+    rule: RULES.restrictedSyntax,
+  },
+  {
+    file: 'src/features/labels/components/MocksRelative.test.tsx',
+    source: "vi.mock('../api/labelsQueries')",
+    rule: RULES.restrictedSyntax,
+  },
+  {
+    file: 'src/features/labels/components/MocksSibling.test.tsx',
+    source: "vi.doMock('./LabelRow', () => ({}))",
+    rule: RULES.restrictedSyntax,
+  },
+  {
+    file: 'src/features/boards/components/MocksImport.test.tsx',
+    source: "vi.mock(import('@/core/ui/useIsPhoneLayout'))",
+    rule: RULES.restrictedSyntax,
+  },
+  {
+    file: 'src/core/api/queryClient.ts',
+    source: "vi.mock('./http')",
+    rule: RULES.restrictedSyntax,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
+  {
+    file: 'src/features/boards/components/MocksLibrary.test.tsx',
+    source:
+      "vi.mock('some-library')\nvi.mock(import('some-library'))\nvi.mock('@tanstack/react-query')",
+  },
   {
     file: 'src/core/api/queryClient.ts',
     source:
