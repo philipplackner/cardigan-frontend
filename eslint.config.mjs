@@ -148,6 +148,12 @@ const CURRENT_TIME_SYNTAX = [
   },
 ]
 
+const NEW_QUERY_CLIENT_SYNTAX = {
+  selector: "NewExpression[callee.name='QueryClient']",
+  message:
+    'Use createQueryClient or createTestQueryClient from @/core/api/queryClient.',
+}
+
 function restrictedImports({ paths = [], patterns = [] }) {
   return ['error', { paths, patterns }]
 }
@@ -256,6 +262,12 @@ export default defineConfig([
   },
   {
     files: ['src/**'],
+    rules: {
+      'no-restricted-syntax': ['error', NEW_QUERY_CLIENT_SYNTAX],
+    },
+  },
+  {
+    files: ['src/**'],
     ignores: PRODUCTION_IGNORES,
     rules: {
       'no-restricted-imports': restrictedImports({ paths: CLASS_NAME_PATHS }),
@@ -319,6 +331,7 @@ export default defineConfig([
       ],
       'no-restricted-syntax': [
         'error',
+        NEW_QUERY_CLIENT_SYNTAX,
         INLINE_SVG_SYNTAX,
         ...CURRENT_TIME_SYNTAX,
       ],
@@ -378,6 +391,12 @@ export default defineConfig([
         ...NETWORK_AND_STORAGE_RESTRICTED_PROPERTIES,
         ...MATCH_MEDIA_RESTRICTED_PROPERTIES,
       ],
+    },
+  },
+  {
+    files: ['src/core/api/queryClient.ts'],
+    rules: {
+      'no-restricted-syntax': 'off',
     },
   },
 ])

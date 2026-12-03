@@ -382,9 +382,32 @@ const FORBIDDEN: { file: string; source: string; rule: string }[] = [
     source: 'export const startedAt = () => new Date()',
     rule: RULES.restrictedSyntax,
   },
+  {
+    file: 'src/features/cards/components/OwnQueryClient.test.tsx',
+    source:
+      "import { QueryClient } from '@tanstack/react-query'\nexport const client = new QueryClient()",
+    rule: RULES.restrictedSyntax,
+  },
+  {
+    file: 'src/features/cards/api/ownQueryClient.ts',
+    source:
+      "import { QueryClient } from '@tanstack/react-query'\nexport const client = new QueryClient()",
+    rule: RULES.restrictedSyntax,
+  },
+  {
+    file: 'src/core/api/otherQueryClient.ts',
+    source:
+      "import { QueryClient } from '@tanstack/react-query'\nexport const client = new QueryClient()",
+    rule: RULES.restrictedSyntax,
+  },
 ]
 
 const ALLOWED: { file: string; source: string }[] = [
+  {
+    file: 'src/core/api/queryClient.ts',
+    source:
+      "import { QueryClient } from '@tanstack/react-query'\nconst defaultOptions = {}\nexport const createQueryClient = () => new QueryClient({ defaultOptions })",
+  },
   {
     file: 'src/features/boards/api/boardMapper.ts',
     source:

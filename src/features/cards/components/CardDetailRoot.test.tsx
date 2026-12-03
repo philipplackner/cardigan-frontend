@@ -1,7 +1,9 @@
-import { QueryClient } from '@tanstack/react-query'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { createQueryClient } from '@/core/api/queryClient'
+import {
+  createQueryClient,
+  createTestQueryClient,
+} from '@/core/api/queryClient'
 import {
   expectClosedWith,
   expectStillOpen,
@@ -60,12 +62,13 @@ afterEach(() => {
 describe('CardDetailRoot', () => {
   // tests.md: web-card-detail-ui C32
   it('does not retry a load that finds no card', async () => {
-    const view = renderCardDetail({
-      cardId: unknownCardId,
-      queryClient: new QueryClient({
-        defaultOptions: { queries: { retry: 3, retryDelay: 0 } },
-      }),
+    const queryClient = createTestQueryClient()
+    const defaults = queryClient.getDefaultOptions()
+    queryClient.setDefaultOptions({
+      ...defaults,
+      queries: { ...defaults.queries, retry: 3, retryDelay: 0 },
     })
+    const view = renderCardDetail({ cardId: unknownCardId, queryClient })
 
     await waitFor(() => expect(view.onGone).toHaveBeenCalled())
 

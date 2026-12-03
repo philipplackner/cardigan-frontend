@@ -15,7 +15,7 @@
 
 ## 3. Test rules
 
-- [ ] 3.1 Add the `new QueryClient` restriction (off for `src/core/api/queryClient.ts`), switch `CardDetailRoot.test.tsx` to `createTestQueryClient`, add fixtures; verify `npm test` passes
+- [x] 3.1 Add the `new QueryClient` restriction (off for `src/core/api/queryClient.ts`), switch `CardDetailRoot.test.tsx` to `createTestQueryClient`, add fixtures; verify `npm test` passes
 - [ ] 3.2 Add the `vi.mock` / `vi.doMock` project-module restriction (string and `import()` arguments) with fixtures for every scenario; verify `npm test` passes
 - [ ] 3.3 Rewrite the `fireEvent` calls in the 9 test files to user-event, keeping `fireEvent` only behind a disable comment with a reason where user-event can't produce the event; check each rewritten test still fails when its behavior breaks; verify `npm test` passes
 - [ ] 3.4 Add the `fireEvent` import restriction with fixtures; verify `npm run lint` reports nothing and `npm test` passes
