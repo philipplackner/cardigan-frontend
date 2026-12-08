@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ESLint, type Linter } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { unsuppress } from '../../scripts/eslint/unsuppress.ts'
 
 const RULES = {
@@ -819,6 +819,11 @@ async function messagesFor(
 }
 
 describe('lint boundaries', () => {
+  // The first type-aware lint builds the TypeScript program, which can take longer than one test's timeout.
+  beforeAll(async () => {
+    await messagesFor('src/core/utils/warmUp.ts', 'export const warmUp = 1')
+  }, 60_000)
+
   it.each(FORBIDDEN)('$file reports $rule', async ({ file, source, rule }) => {
     expect(await messagesFor(file, source)).toContainEqual(
       expect.objectContaining({ ruleId: rule, severity: 2 }),
