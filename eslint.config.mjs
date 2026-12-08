@@ -293,6 +293,7 @@ export default defineConfig([
   },
   {
     files: ['**/*.tsx'],
+    ignores: ['**/testing/**'],
     plugins: {
       'react-refresh': reactRefresh,
     },
