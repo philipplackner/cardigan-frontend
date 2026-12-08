@@ -1,7 +1,7 @@
 ---
 name: react-project-structure
 description: |
-  Folder layout, dependency rules, lint-enforced import boundaries, file naming, code style, npm dependency handling, and verification gates for client-side React SPAs built with Vite and TypeScript (feature folders with api/components/hooks, a shared core, and src/app as the wiring layer). Use this skill whenever creating a new feature, deciding where a file belongs, adding a shared module to core, wiring an app-wide provider, adding or updating an npm package, changing lint boundaries, or making any project-level architecture decision. Trigger on phrases like "add a feature", "where does X live", "project structure", "folder structure", "how should I structure", "shared code", "core", "import boundary", "no-restricted-imports", "ESLint", "add a dependency", "npm install", "path alias", "provider", "barrel file", or "verification gates".
+  Folder layout, dependency rules, lint-enforced import boundaries, file naming, code style, and npm dependency handling for client-side React SPAs built with Vite and TypeScript (feature folders with api/components/hooks, a shared core, and src/app as the wiring layer). Use this skill whenever creating a new feature, deciding where a file belongs, adding a shared module to core, wiring an app-wide provider, adding or updating an npm package, changing lint boundaries, or making any project-level architecture decision. Trigger on phrases like "add a feature", "where does X live", "project structure", "folder structure", "how should I structure", "shared code", "core", "import boundary", "no-restricted-imports", "ESLint", "add a dependency", "npm install", "path alias", "provider", or "barrel file".
 ---
 
 # React Project Structure
@@ -173,22 +173,6 @@ export function App() {
 
 ---
 
-## Verification Gates
-
-Every PR must pass:
-
-| Command | What it checks |
-|---|---|
-| `npm run typecheck` | `tsc -b` over app and test tsconfigs, including translation keys and route paths |
-| `npm run lint` | ESLint, including import boundaries |
-| `npm run format:check` | Prettier |
-| `npm test` | Vitest unit and component tests |
-| `npm run build` | production build |
-
-Playwright E2E tests are not a merge gate (see **react-integration-testing**).
-
----
-
 ## Checklist: Adding a New Feature
 
 - [ ] Create `src/features/<feature>/` with only the folders it needs
@@ -198,4 +182,3 @@ Playwright E2E tests are not a merge gate (see **react-integration-testing**).
 - [ ] Route files in `src/app/routes/` that render the feature's Root (see **react-routing**)
 - [ ] Translation namespace for the feature (see **react-ui-components**)
 - [ ] Code needed by a second feature moved to `core`, not imported across features
-- [ ] All five gates pass

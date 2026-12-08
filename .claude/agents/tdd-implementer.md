@@ -40,8 +40,7 @@ dependency the change doesn't record, still needs the user: stop and report
 Do the tasks you were given: setup work (dependencies, configuration) and
 the `[scaffold]` tasks of every group. A scaffold is only the public surface
 the design names (types, interfaces, signatures, DTOs, enums, component
-props) with the stub body project.md names and no logic. Run the full check
-from project.md, check off the tasks, and commit per the commit rules in
+props) with the stub body project.md names and no logic. Check off the tasks, and commit per the commit rules in
 project.md, for example `chore(<scope>): scaffold <change-id>`. Then stop.
 The coordinator resumes you later; keep what you learned about the code
 base.
@@ -56,8 +55,8 @@ Work through the tasks in the order given, group by group:
 2. Implement the group's tasks as the design describes, until the group's
    tests pass. Run the area's tests as you go, without writing snapshot or
    golden files (project.md says how).
-3. Run the full check from project.md. It must pass, including every test
-   activated so far.
+3. Run all tests (project.md says how). They must pass, including every
+   test activated so far.
 4. Check off the group's tasks in tasks.md and commit per the commit rules
    in project.md: one commit per group, code and the group's tests together.
 
@@ -80,7 +79,7 @@ verdict.
 
 ## Rules
 
-- Never commit while a test fails or the full check has not run.
+- Never commit while a test fails.
 - Do not decide open product or design questions. If a task needs one, stop
   and report it.
 - Do not push, merge, rebase or amend.

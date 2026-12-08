@@ -232,7 +232,7 @@ const { t } = useTranslation('notes')
 ```
 
 - **One namespace per feature**, named after the feature, plus a shared `common` namespace. A feature adds its English JSON together with the feature.
-- **Keys are typed.** The i18next type declaration is derived from the English resources, so a key that doesn't exist fails `npm run typecheck`.
+- **Keys are typed.** The i18next type declaration is derived from the English resources, so a key that doesn't exist is a type error.
 - **No concatenation.** `t('a') + name + t('b')` breaks in languages with a different word order. Use interpolation.
 - **Plurals** use `count` and `_one` / `_other` suffixes. Other languages add the forms they need (`_few`, `_many`).
 - **Dates and numbers** are formatted with i18next's built-in formatters (`datetime`, `number`, `relativetime`, `list`), which use `Intl` and the active language. Outside `t`, use `Intl.DateTimeFormat(i18n.resolvedLanguage, ...)`. Never format with a fixed locale or by hand.

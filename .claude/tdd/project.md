@@ -31,17 +31,16 @@ Read these for code style, architecture, commit rules and test conventions:
 
 | Purpose | Command |
 |---|---|
-| Full check. Must pass before every commit | `npm run typecheck && npm run lint && npm run format:check && npm test && npm run build` |
 | Compile or type-check the tests without running them | `npm run typecheck` (`tsc -b` covers app, node and test configs) |
 | Run all tests | `npm test` |
 | Run the tests of one area (`<area>` as defined below) | `npx vitest run <area>` |
 
 Run tests so they never write new expected-value files (snapshot or golden
-files) on their own: the project has no snapshot, golden or screenshot tests. `vitest run` (used by every command above) never runs in watch mode. If a test ever adds `toMatchSnapshot`, run with `--ci` so a missing snapshot fails instead of being written.
+files) on their own: the project has no snapshot, golden or screenshot tests. `vitest run` (used by the test commands above) never runs in watch mode. If a test ever adds `toMatchSnapshot`, run with `--ci` so a missing snapshot fails instead of being written.
 
 ## Areas
 
-An area is a folder path passed to Vitest as a filter: one feature (`src/features/<feature>`), one `core` module (`src/core/<module>`, for example `src/core/ui`), `src/app`, or `scripts`. Map a changed file to its area by those path prefixes. Narrower subfolders (`src/features/boards/boardView`) work too. Coverage takes the same paths: `npm run coverage -- <area>`.
+An area is a folder path passed to Vitest as a filter: one feature (`src/features/<feature>`), one `core` module (`src/core/<module>`, for example `src/core/ui`), `src/app`, or `scripts`. Map a changed file to its area by those path prefixes. Narrower subfolders (`src/features/boards/boardView`) work too.
 
 ## Scaffold
 

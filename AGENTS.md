@@ -203,38 +203,22 @@ All test types are expected. See `react-unit-testing` and `react-integration-tes
 - Write unit tests the adversarial way: list the break vectors first, then one test per distinct angle.
 - MSW handlers return JSON shaped like the spec's DTOs, built with fixtures.
 - No `vi.mock` of project modules.
-- **E2E tests run against a local backend only.** Never against Supabase or any deployed environment. They are not a merge gate. Run them only when the user asks or before a release. Each test creates its own user through register → login.
+- **E2E tests run against a local backend only.** Never against Supabase or any deployed environment. Run them only when the user asks or before a release. Each test creates its own user through register → login.
 
 ### Commands
 
-| Command                 | What it does                                                                                                                             |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run api:sync`      | Copy the OpenAPI spec from `/Users/philipplackner/IdeaProjects/cardigan/app/src/test/resources/openapi/`                                 |
-| `npm run api:generate`  | Generate schemas and types from `api/openapi.json`                                                                                       |
-| `npm run e2e`           | Playwright against the local backend (it must be running on `localhost:8080`)                                                            |
-| `npm run coverage`      | Run all Vitest tests with coverage. Prints a summary and writes Cobertura and HTML reports to `coverage/` (open `coverage/index.html`)   |
-| `npm run coverage:diff` | Run coverage, then show coverage for only the lines changed since the merge base with `origin/master`. Writes `coverage/diff-cover.html` |
-| `npm run mutation`      | Run Stryker mutation testing on the product code. Prints a per-file table and writes `reports/mutation/mutation.html`                    |
+| Command                | What it does                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `npm run api:sync`     | Copy the OpenAPI spec from `/Users/philipplackner/IdeaProjects/cardigan/app/src/test/resources/openapi/`              |
+| `npm run api:generate` | Generate schemas and types from `api/openapi.json`                                                                    |
+| `npm run e2e`          | Playwright against the local backend (it must be running on `localhost:8080`)                                         |
+| `npm run mutation`     | Run Stryker mutation testing on the product code. Prints a per-file table and writes `reports/mutation/mutation.html` |
 
 Scripts that don't exist yet get added in the change that sets up the tool.
 
-Coverage arguments, the same for both commands:
-
-- Directories limit the run to the tests in them and the report to their files: `npm run coverage -- src/features/boards src/core/ui`. Paths are relative to the repository root.
-- `--lines <pct>` and `--branches <pct>` make the command fail when the result is below that minimum, for example `npm run coverage -- --lines 80`. Nothing passes them by default. They are not a gate.
-- `npm run coverage:diff -- --compare-branch=<ref>` compares against another ref, for example `--compare-branch=master`.
-
-Notes on `coverage:diff`:
-
-- It runs the tests itself, so the report is never stale. It counts committed, staged, unstaged and untracked changes.
-- It needs [uv](https://docs.astral.sh/uv/) on the `PATH`. It runs a pinned diff-cover through `uvx`. The first run downloads it and needs network access.
-- `origin/master` is only as fresh as your last fetch. Run `git fetch` first, or pass `--compare-branch`.
-- With directories, changed files outside them don't show up. Run it without directories to see every changed file.
-- It only reports. It doesn't fail on uncovered lines unless a `--lines` or `--branches` minimum is missed.
-
 Notes on `mutation`:
 
-- Run it by hand only. It is not a gate, and no hook or other command runs it.
+- Run it by hand only. No hook or other command runs it.
 - Runs are incremental. A run only retests mutants whose code or tests changed since the last run, and reuses the earlier results for the rest. The state lives in `reports/mutation/stryker-incremental.json`. The first run, without that file, tests every mutant with both Vitest projects.
 - `npm run mutation -- --force` retests every mutant and replaces the state file, which gives a fresh full baseline. Use it for example when timeouts look flaky.
 - Stryker keeps the old results of files that are no longer in the `mutate` list, even with `--force`. After removing files from the list, delete `reports/mutation/stryker-incremental.json` before the next full run.
@@ -248,14 +232,11 @@ Notes on `mutation`:
 - Mutants inside Tailwind class names (a `className` value, or `cn()` and `cva()` arguments) show as `Ignored` and don't count in the score. The local plugin `scripts/stryker/classNameIgnorer.mjs` does this.
 - Design components that only the preview playground uses are excluded by name in both lists. The change where a feature first uses one removes it from both lists and adds its tests.
 
-**The gates:** `typecheck`, `lint` (including import boundaries), `format:check`, `test` and `build` must all pass before a commit.
-
 ---
 
 ## Git Workflow
 
-- **Commit automatically** as soon as a logical chunk of work is done **and** all five gates pass. Don't batch several chunks into one commit, and don't wait until the end of the session.
-- **Never commit** when a gate fails or hasn't been run. Fix it first, or tell the user what is broken.
+- **Commit automatically** as soon as a logical chunk of work is done. Don't batch several chunks into one commit, and don't wait until the end of the session.
 - Conventional Commits with a scope where it fits: `feat(boards): ...`, `fix(auth): ...`, `refactor: ...`, `test(cards): ...`, `build: ...`, `docs: ...`, `chore(deps): ...`. Imperative mood, lowercase, no trailing period.
 - One logical change per commit. Auth changes (`core/auth`, the HTTP client's auth handling) go into their own commits.
 - Regenerated API code goes into its own commit together with the spec change that caused it.

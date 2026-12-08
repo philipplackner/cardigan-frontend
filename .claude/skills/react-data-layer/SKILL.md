@@ -46,7 +46,7 @@ The backend generates its OpenAPI spec from its controllers and DTOs and commits
 |---|---|---|
 | Copy the backend's snapshot into this repo | `npm run api:sync` | `api/openapi.json` changes |
 | Generate schemas and types from the copy | `npm run api:generate` | `src/core/api/generated/` changes |
-| Fix what no longer compiles | `npm run typecheck` | mappers and API functions follow the new contract |
+| Fix what no longer compiles | | mappers and API functions follow the new contract |
 
 - `api/openapi.json` and the generated folder are committed. The spec change and the regenerated code go into one commit.
 - **Never edit generated files.** They are excluded from ESLint and Prettier. A wrong schema is fixed in the backend, synced and regenerated.

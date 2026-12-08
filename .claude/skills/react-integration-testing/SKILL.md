@@ -213,7 +213,7 @@ e2e/
 ```
 
 - **Scope: critical user journeys only.** Signing in, the main create/edit/delete flows, anything involving several features. Edge cases belong in component tests, which are faster and more precise.
-- **Not a merge gate.** Run them (`npm run e2e`) only when the user asks, or before a release.
+- **Run them** (`npm run e2e`) only when the user asks, or before a release.
 - **Setup:** the local backend runs on `http://localhost:8080`. Playwright's `webServer` builds the app and starts `vite preview`, whose `/api` proxy forwards to that backend (see **react-routing**). If the backend isn't running, the tests fail fast with a clear message instead of timing out.
 - **Auth in fixtures** goes through the real flow: register → login, with a unique email per test. There is no email verification step. The refresh cookie then lives in the Playwright browser context like in a real browser.
 - **Each test creates its own data** through the API in a fixture (a fresh user, its own notes) and doesn't depend on other tests or on existing data. Tests can then run in parallel.

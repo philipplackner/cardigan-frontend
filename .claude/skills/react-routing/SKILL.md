@@ -11,7 +11,7 @@ description: |
 - **The URL is the source of truth for "where am I".** Everything a user should be able to bookmark, share or reload (the page, the selected item, filters, the active tab) is in the path or the search params.
 - **Route files are thin.** They declare params, search validation, the loader and the guard, then render one feature Root component. No UI and no logic beyond that.
 - **Links are real links.** Anything the user clicks to go somewhere is a `<Link>`, so it renders an `<a href>` that supports middle-click, "open in new tab" and "copy link". `navigate()` is for navigation that follows an async result.
-- **Routes are typed.** A link to a path that doesn't exist, or with missing params, fails `npm run typecheck`.
+- **Routes are typed.** A link to a path that doesn't exist, or with missing params, is a type error.
 
 ---
 

@@ -170,7 +170,6 @@ What unit tests **cannot** show, and integration tests must cover instead: that 
 - Next to the file under test: `noteMapper.ts` → `noteMapper.test.ts`.
 - `describe` names the unit. `it` is a sentence describing the behavior: `it('keeps the selection when a note is deleted that was not selected')`.
 - Shared test data builders (`aNote({ title: 'x' })`) live in the feature, for example `src/features/notes/testing/noteFixtures.ts`. Shared builders for core types live in `src/core/testing/`.
-- Run: `npm test`, or `npx vitest <path>` while working.
 
 ---
 
