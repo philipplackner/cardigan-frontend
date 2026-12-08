@@ -14,6 +14,7 @@ import {
   type CardsErrorKind,
   type CardsMethod,
 } from '@/features/cards'
+import { FailNextControls } from './FailNextControls'
 
 const DELAY_MS = 800
 
@@ -153,25 +154,12 @@ export function CardDetailPlayground() {
               Release {method}
             </button>
           ))}
-          <p className="text-text-muted">Fail the next call</p>
-          {FAILURES.map(({ label, method, error }) => (
-            <button
-              key={label}
-              type="button"
-              className="text-accent"
-              onClick={() => {
-                dataAccess.failNext(method, error)
-                addLog(`next ${method} fails: ${error.kind}`)
-              }}
-            >
-              {label}
-            </button>
-          ))}
-          <ul className="flex flex-col gap-2 pt-6 text-text-muted">
-            {log.map((line, index) => (
-              <li key={index}>{line}</li>
-            ))}
-          </ul>
+          <FailNextControls
+            failures={FAILURES}
+            failNext={(method, error) => dataAccess.failNext(method, error)}
+            log={log}
+            addLog={addLog}
+          />
         </div>
       </details>
     </QueryClientProvider>

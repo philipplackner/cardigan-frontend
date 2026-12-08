@@ -9,7 +9,10 @@ import {
   type InMemoryLabelsDataAccess,
 } from './createInMemoryLabelsDataAccess'
 import { LabelsTestProviders } from './LabelsTestProviders'
-import { installMatchMediaStub, type MatchMediaStub } from './matchMediaStub'
+import {
+  installMatchMediaStub,
+  type MatchMediaStub,
+} from '@/core/testing/matchMediaStub'
 import { sampleLabels } from './sampleLabels'
 
 export type Layout = 'phone' | 'wide'

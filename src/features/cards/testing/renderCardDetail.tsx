@@ -19,7 +19,10 @@ import {
   type InMemoryCardsDataAccess,
 } from './createInMemoryCardsDataAccess'
 import { FakeLabelsField } from './FakeLabelsField'
-import { installMatchMediaStub, type MatchMediaStub } from './matchMediaStub'
+import {
+  installMatchMediaStub,
+  type MatchMediaStub,
+} from '@/core/testing/matchMediaStub'
 import { sampleBoardId, sampleCard, samplePlace } from './sampleCards'
 
 // jsdom lacks `ResizeObserver`, which `TextArea` uses to fit its height.
