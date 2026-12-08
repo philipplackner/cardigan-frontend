@@ -1,34 +1,94 @@
 # PRISM checks for this repository. See .prism/CONFIG.md for every key.
 # The git hooks in .husky/ run the commit and push gates for commits and pushes
 # made outside the agent.
+#
+# `files` lists every input a step's tool reads, including the config files
+# that change its result. A file missing here lets a change skip the step, so
+# add new config files (PostCSS, a new tsconfig, ...) to the steps they affect.
 
 gates:
   edit:                        # right after the agent edits a file
     - name: prettier
+      files:
+        - "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts,json,jsonc,json5,css,scss,less,html,md,mdx,yml,yaml}"
       fix: node_modules/.bin/prettier --write --ignore-unknown {file}
       run: node_modules/.bin/prettier --check --ignore-unknown {file}
 
   turn:                        # before the agent hands its turn back
     - name: lint
       run: npm run --silent lint            # ESLint, including the import boundaries
+      files:
+        - "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}"
+        - "tsconfig*.json"                  # type-aware rules
+        - package.json
+        - package-lock.json
     - name: typecheck
       run: npm run --silent typecheck
+      files:
+        - "src/**"                          # includes the translation JSON the keys are typed from
+        - "scripts/**"
+        - vite.config.ts
+        - vitest.config.ts
+        - "tsconfig*.json"
+        - package.json
+        - package-lock.json
     - name: duplication
       run: npm run --silent duplication     # jscpd
+      files:
+        - "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}"
+        - .jscpd.json
+        - .gitignore                        # jscpd skips git-ignored files
 
   commit:                      # before a commit
     - name: format
       run: npm run --silent format:check
+      files:
+        - "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts,json,jsonc,json5,css,scss,less,html,md,mdx,yml,yaml}"
+        - .prettierrc.json
+        - .prettierignore
+        - .editorconfig
     - name: build
       run: npm run --silent build
+      files:
+        - "src/**"
+        - "scripts/**"                      # tsc -b checks them through tsconfig.node.json
+        - "public/**"
+        - index.html
+        - vite.config.ts
+        - vitest.config.ts
+        - "tsconfig*.json"
+        - package.json
+        - package-lock.json
     - name: unit tests
       run: node_modules/.bin/vitest run --project node
+      files:
+        - "src/**"
+        - "scripts/**"
+        - vitest.config.ts
+        - eslint.config.mjs                 # src/app/lintBoundaries.test.ts lints with it
+        - "tsconfig*.json"
+        - package.json
+        - package-lock.json
 
   push:                        # before a push
     - name: dom tests
       run: node_modules/.bin/vitest run --project dom
+      files:
+        - "src/**"
+        - vitest.config.ts
+        - "tsconfig*.json"
+        - package.json
+        - package-lock.json
     - name: diff coverage
       run: npm run --silent coverage:diff
+      files:
+        - "src/**"
+        - "scripts/**"
+        - vitest.config.ts
+        - eslint.config.mjs
+        - "tsconfig*.json"
+        - package.json
+        - package-lock.json
 
 baseBranch: master             # what turn and push compare against
 
