@@ -1,18 +1,34 @@
 # PRISM checks for this repository. See .prism/CONFIG.md for every key.
-# Written by the PRISM manual install: no tool was set up.
+# The git hooks in .husky/ run the commit and push gates for commits and pushes
+# made outside the agent.
 
-# No steps yet: every gate is in place, and passes at once. Add a step under a
-# gate, then run ./prism doctor. For example:
-#
-# gates:
-#   turn:                      # before the agent hands its turn back
-#     - name: lint
-#       run: ./gradlew lint    # any command; when it fails, the turn is blocked
-#       files: "**/*.kt"       # optional: run only when these change
-#   push:                      # before code leaves the machine
-#     - name: tests
-#       run: ./gradlew test
-gates: {}
+gates:
+  edit:                        # right after the agent edits a file
+    - name: prettier
+      fix: node_modules/.bin/prettier --write --ignore-unknown {file}
+      run: node_modules/.bin/prettier --check --ignore-unknown {file}
+
+  turn:                        # before the agent hands its turn back
+    - name: lint
+      run: npm run --silent lint            # ESLint, including the import boundaries
+    - name: typecheck
+      run: npm run --silent typecheck
+    - name: duplication
+      run: npm run --silent duplication     # jscpd
+
+  commit:                      # before a commit
+    - name: format
+      run: npm run --silent format:check
+    - name: build
+      run: npm run --silent build
+    - name: unit tests
+      run: node_modules/.bin/vitest run --project node
+
+  push:                        # before a push
+    - name: dom tests
+      run: node_modules/.bin/vitest run --project dom
+    - name: diff coverage
+      run: npm run --silent coverage:diff
 
 baseBranch: master             # what turn and push compare against
 

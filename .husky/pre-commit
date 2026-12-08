@@ -1,0 +1,4 @@
+# Runs the PRISM commit gate (.prism/prism.yml, gates.commit) for every commit.
+# PRISM's Claude Code hook already ran this gate for an agent's commit.
+[ "${CLAUDECODE:-}" = 1 ] && exit 0
+./prism run commit

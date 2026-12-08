@@ -1,0 +1,9 @@
+# Runs the PRISM push gate (.prism/prism.yml, gates.push) for each ref being pushed.
+# PRISM's Claude Code hook already ran this gate for an agent's push.
+[ "${CLAUDECODE:-}" = 1 ] && exit 0
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha _remote_ref _remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  sh .prism/verify/push-verify.sh "$local_ref" || exit 1
+done
+exit 0
