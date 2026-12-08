@@ -8,3 +8,4 @@ openspec
 coverage
 reports
 .stryker-tmp
+.prism
