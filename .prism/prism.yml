@@ -1,6 +1,6 @@
 # PRISM checks for this repository. See .prism/CONFIG.md for every key.
-# The git hooks in .husky/ run the commit and push gates for commits and pushes
-# made outside the agent.
+# The git pre-commit hook in .husky/ runs the commit gate for commits made
+# outside the agent. Pushes are gated only for the agent.
 #
 # `files` lists every input a step's tool reads, including the config files
 # that change its result. A file missing here lets a change skip the step, so
