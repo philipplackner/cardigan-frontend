@@ -35,3 +35,6 @@ gradlew                             text eol=lf
 # NOT LISTED, DELIBERATELY: your tools' baseline files. Your tools write them
 # wholesale, they are never executed, and `text` on such a file buys nothing.
 # They must still be COMMITTED -- see the .gitignore fragment.
+# Generated API code and the spec snapshot: api:check compares them byte for byte.
+src/core/api/generated/**            text eol=lf
+api/openapi.json                    text eol=lf

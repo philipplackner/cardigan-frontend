@@ -59,6 +59,16 @@ gates:
         - "tsconfig*.json"
         - package.json
         - package-lock.json
+    - name: api check
+      run: npm run --silent api:check       # generated code matches api/openapi.json
+      files:
+        - api/openapi.json
+        - "src/core/api/generated/**"
+        - scripts/apiGenerate.ts
+        - scripts/apiCheck.ts
+        - "scripts/api/**"
+        - package.json
+        - package-lock.json
     - name: unit tests
       run: node_modules/.bin/vitest run --project node
       files:
