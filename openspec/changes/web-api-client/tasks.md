@@ -29,7 +29,7 @@
 
 - [x] 5.1 [scaffold] Add `src/core/api/config.ts` with `parseApiBaseUrl` (stub body) and `apiBaseUrl`. Verify with `npm run typecheck`.
 - [x] 5.2 [red] Write C13, C14 and C39 from tests.md as `src/core/api/config.test.ts`.
-- [ ] 5.3 [green] Implement `parseApiBaseUrl` with the validation from design.md › Config. Verify with the tests of 5.2 passing.
+- [x] 5.3 [green] Implement `parseApiBaseUrl` with the validation from design.md › Config. Verify with the tests of 5.2 passing.
 
 ## 6. HTTP client
 
