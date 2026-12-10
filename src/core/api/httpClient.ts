@@ -1,4 +1,7 @@
 import type { z } from 'zod'
+import { apiBaseUrl } from './config'
+import { DataError, isDataError } from './DataError'
+import { dataErrorFromResponse } from './dataErrorFromResponse'
 
 export type QueryParams = Record<
   string,
@@ -18,8 +21,90 @@ export type RequestOptions = {
 export const DEFAULT_TIMEOUT_MS = 30_000
 
 /** Joins the API base URL, `path` and the query. `null` and `undefined` values are skipped. */
-export function apiUrl(_path: string, _query?: QueryParams): string {
-  throw new Error('not implemented')
+export function apiUrl(path: string, query: QueryParams = {}): string {
+  const joined = `${apiBaseUrl}${path}`
+  const url = apiBaseUrl.startsWith('/')
+    ? new URL(joined, globalThis.location.origin)
+    : new URL(joined)
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== null && value !== undefined)
+      url.searchParams.append(key, String(value))
+  }
+  return url.href
+}
+
+function requestInit(
+  method: string,
+  body: unknown,
+  signal: AbortSignal,
+): RequestInit {
+  if (body === undefined) return { method, signal }
+  if (body instanceof FormData) return { method, body, signal }
+  return {
+    method,
+    body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json' },
+    signal,
+  }
+}
+
+function failure(
+  error: unknown,
+  signal: AbortSignal | undefined,
+  timedOut: boolean,
+): unknown {
+  if (signal?.aborted) return signal.reason
+  if (timedOut) return new DataError('timeout', { cause: error })
+  if (isDataError(error)) return error
+  return new DataError('network', { cause: error })
+}
+
+async function send<T>(
+  method: string,
+  path: string,
+  options: RequestOptions,
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
+  const { query, body, signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options
+  const controller = new AbortController()
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort(new DOMException('The request timed out', 'TimeoutError'))
+  }, timeoutMs)
+  const forwardAbort = () => controller.abort(signal?.reason)
+  signal?.addEventListener('abort', forwardAbort, { once: true })
+  try {
+    signal?.throwIfAborted()
+    const response = await fetch(
+      apiUrl(path, query),
+      requestInit(method, body, controller.signal),
+    )
+    if (!response.ok) throw await dataErrorFromResponse(response)
+    return await read(response)
+  } catch (error) {
+    throw failure(error, signal, timedOut)
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', forwardAbort)
+  }
+}
+
+async function readJson<T>(
+  response: Response,
+  schema: z.ZodType<T>,
+): Promise<T> {
+  const text = await response.text()
+  let json: unknown
+  try {
+    json = JSON.parse(text)
+  } catch (error) {
+    throw new DataError('serialization', { cause: error })
+  }
+  const parsed = schema.safeParse(json)
+  if (!parsed.success)
+    throw new DataError('serialization', { cause: parsed.error })
+  return parsed.data
 }
 
 /**
@@ -27,12 +112,12 @@ export function apiUrl(_path: string, _query?: QueryParams): string {
  * or with the abort reason of `options.signal` when the caller cancels.
  */
 export function requestJson<T>(
-  _method: string,
-  _path: string,
-  _schema: z.ZodType<T>,
-  _options?: RequestOptions,
+  method: string,
+  path: string,
+  schema: z.ZodType<T>,
+  options: RequestOptions = {},
 ): Promise<T> {
-  throw new Error('not implemented')
+  return send(method, path, options, (response) => readJson(response, schema))
 }
 
 /**
@@ -40,9 +125,11 @@ export function requestJson<T>(
  * or with the abort reason of `options.signal` when the caller cancels.
  */
 export function requestVoid(
-  _method: string,
-  _path: string,
-  _options?: RequestOptions,
+  method: string,
+  path: string,
+  options: RequestOptions = {},
 ): Promise<void> {
-  throw new Error('not implemented')
+  return send(method, path, options, async (response) => {
+    await response.body?.cancel()
+  })
 }
