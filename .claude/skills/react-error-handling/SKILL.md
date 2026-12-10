@@ -34,24 +34,43 @@ export type DataErrorKind =
   | 'serialization'
   | 'unknown'
 
-type DataErrorOptions = {
+export type ApiFieldError = {
+  field: string
+  code: string
+  min?: number
+  max?: number
+}
+
+export type DataErrorOptions = {
   status?: number
   code?: string
+  fieldErrors?: ApiFieldError[]
+  retryAfterSeconds?: number | null
   cause?: unknown
 }
 
 export class DataError extends Error {
   readonly kind: DataErrorKind
+  /** `undefined` for network, timeout and serialization failures. */
   readonly status: number | undefined
-  /** Stable error code from the API body, if the API sends one. */
+  /** Stable error code from a problem-details body, `undefined` when the body isn't one. */
   readonly code: string | undefined
+  /** Empty when the response had no field errors. */
+  readonly fieldErrors: readonly ApiFieldError[]
+  /** `null` unless a valid `Retry-After` header was sent. */
+  readonly retryAfterSeconds: number | null
 
   constructor(kind: DataErrorKind, options: DataErrorOptions = {}) {
-    super(options.code ? `${kind} (${options.code})` : kind, { cause: options.cause })
+    super(
+      options.code === undefined ? kind : `${kind} (${options.code})`,
+      options.cause === undefined ? undefined : { cause: options.cause },
+    )
     this.name = 'DataError'
     this.kind = kind
     this.status = options.status
     this.code = options.code
+    this.fieldErrors = options.fieldErrors ?? []
+    this.retryAfterSeconds = options.retryAfterSeconds ?? null
   }
 }
 
@@ -68,55 +87,79 @@ export function isDataError(error: unknown): error is DataError {
 
 ```ts
 // src/core/api/dataErrorFromResponse.ts
-// ProblemDetail (RFC 9457) with the backend's `code` extension.
-const errorBodySchema = z.object({ code: z.string().optional() })
+import { problemSchema } from '@/core/api/generated/zod.gen'
 
+export const MAX_RETRY_AFTER_SECONDS = 86_400
+
+const kindsByStatus: Partial<Record<number, DataErrorKind>> = {
+  400: 'badRequest',
+  401: 'unauthorized',
+  403: 'forbidden',
+  404: 'notFound',
+  408: 'timeout',
+  409: 'conflict',
+  413: 'payloadTooLarge',
+  422: 'badRequest',
+  429: 'tooManyRequests',
+}
+
+async function readProblem(response: Response): Promise<{ code?: string; fieldErrors: ApiFieldError[] }> {
+  try {
+    const parsed = problemSchema.safeParse(JSON.parse(await response.text()))
+    if (!parsed.success) return { fieldErrors: [] }
+    return {
+      code: parsed.data.code,
+      fieldErrors: parsed.data.fieldErrors.map((fieldError) => ({
+        ...fieldError,
+        code: fieldError.code.trim().toUpperCase(),
+      })),
+    }
+  } catch {
+    return { fieldErrors: [] }
+  }
+}
+
+/** Never throws. Reads the body at most once. */
 export async function dataErrorFromResponse(response: Response): Promise<DataError> {
-  const body = errorBodySchema.safeParse(await response.json().catch(() => null))
+  const { code, fieldErrors } = await readProblem(response)
   return new DataError(kindForStatus(response.status), {
     status: response.status,
-    code: body.success ? body.data.code : undefined,
+    code,
+    fieldErrors,
+    retryAfterSeconds: parseRetryAfter(response.headers.get('retry-after')),
   })
 }
 
-function kindForStatus(status: number): DataErrorKind {
-  switch (status) {
-    case 400:
-    case 422:
-      return 'badRequest'
-    case 401:
-      return 'unauthorized'
-    case 403:
-      return 'forbidden'
-    case 404:
-      return 'notFound'
-    case 408:
-      return 'timeout'
-    case 409:
-      return 'conflict'
-    case 413:
-      return 'payloadTooLarge'
-    case 429:
-      return 'tooManyRequests'
-  }
-  return status >= 500 ? 'server' : 'unknown'
+export function kindForStatus(status: number): DataErrorKind {
+  if (status >= 500 && status <= 599) return 'server'
+  return kindsByStatus[status] ?? 'unknown'
+}
+
+export function parseRetryAfter(value: string | null): number | null {
+  if (value === null || !/^\d+$/.test(value)) return null
+  const seconds = Number(value)
+  return seconds >= 1 && seconds <= MAX_RETRY_AFTER_SECONDS ? seconds : null
 }
 ```
 
-The backend returns every error as ProblemDetail with a stable `code` property. Each operation in the OpenAPI spec lists the codes it can return. The schema stays this small on purpose: the HTTP client only needs `code`, and a malformed error body must never hide the status.
+The backend returns every error as problem details (`application/problem+json`) with `type`, `title`, `status`, `detail`, `code` and `fieldErrors`. Each operation in the OpenAPI spec lists the codes it can return.
 
-- Map only codes that the spec lists for that operation. Never invent a code.
-- A `429` (code `RATE_LIMIT_EXCEEDED`) comes with a `Retry-After` header. When a screen needs it, read the header in `dataErrorFromResponse` and store it on the `DataError`.
+- The kind and `status` come only from `response.status`, never from the body. A malformed error body never hides the status.
+- Problem details are strict. The body must pass the generated `problemSchema`: all six fields present and every field error valid. Otherwise the error has the status kind only, with no `code` and `fieldErrors: []`.
+- Field error codes are trimmed and uppercased when the error is built from a response. The top-level `code` is kept exactly as sent. The `DataError` constructor stores what it is given.
+- `Retry-After` is read for every status. Only whole seconds (`/^\d+$/`) from 1 to 86400 (24 h) are accepted. Anything else, including an HTTP date, gives `retryAfterSeconds: null`.
+- Map only codes that the spec lists for that operation. Never invent a code. An unknown code is handled by its status kind.
+- A `429` comes with code `RATE_LIMITED` and a `Retry-After` header, available as `retryAfterSeconds`.
 
 ### What the HTTP client converts
 
 | Failure | Becomes |
 |---|---|
 | `fetch` rejects (offline, DNS, CORS) | `network` |
-| `AbortSignal.timeout(...)` fires (`TimeoutError`) | `timeout` |
-| Non-2xx response | the kind for its status, with `status` and `code` |
+| The client's own timer fires (30 s default, `timeoutMs` per call), also while the body is still being read | `timeout` |
+| Non-2xx response | the kind for its status, with `status`, `code`, `fieldErrors` and `retryAfterSeconds` |
 | Response body isn't JSON, or fails the Zod schema | `serialization` |
-| `AbortError` (query cancelled) | **not converted**, rethrown as is |
+| The caller's signal is aborted (query cancelled) | **not converted**, the signal's `reason` (an `AbortError`) is rethrown as is |
 
 The `AbortError` exception is the web version of rethrowing `CancellationException`. TanStack Query cancels queries through the signal and expects to see its own abort.
 

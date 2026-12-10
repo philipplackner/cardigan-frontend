@@ -52,6 +52,9 @@ The backend generates its OpenAPI spec from its controllers and DTOs and commits
 - **Never edit generated files.** They are excluded from ESLint and Prettier. A wrong schema is fixed in the backend, synced and regenerated.
 - **Never invent an endpoint, field, enum value or error code.** If the spec doesn't contain what a screen needs, the backend doesn't offer it yet. Stop and say what's missing.
 - The generator is configured so that every component schema `X` in the spec becomes a Zod schema `xSchema` and a type `X`: `NoteDto` → `noteDtoSchema` + `NoteDto`, `CreateNoteRequest` → `createNoteRequestSchema` + `CreateNoteRequest`.
+- The generator is `@hey-api/openapi-ts` (pinned exactly) with its Zod plugin, run by `scripts/apiGenerate.ts`. Only component schemas are generated, with no `index.ts`. Import schemas from `@/core/api/generated/zod.gen` and types from `@/core/api/generated/types.gen`.
+- Before generating, the script preprocesses the spec in memory: every enum reachable from a response becomes a plain string (see [Using Generated Schemas](#using-generated-schemas)), and `format: int64` is dropped so integers become `z.int()`, not `bigint`.
+- `npm run api:check` regenerates into a temporary folder and fails when `src/core/api/generated/` differs. It runs in the commit gate and reads only `api/openapi.json`, never the backend repo.
 - Generated object schemas strip unknown keys (`z.object`, not `z.strictObject`), so a new field in a response doesn't break the app.
 - Kotlin nullability on the backend is the contract: a non-null property is required, a nullable one is `.nullable()`. The generated schema reflects that exactly.
 - UUIDs are strings with `format: uuid`. Instants are strings with `format: date-time` in UTC. Both stay strings in DTOs and are turned into domain values in the mapper.
@@ -71,19 +74,30 @@ The app and the API share one origin (see **react-routing**), so the API base is
 // Module augmentation only works with an interface.
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
 interface ImportMetaEnv {
-  readonly VITE_API_BASE_URL: string
+  readonly VITE_API_BASE_URL?: string
 }
 ```
 
 ```ts
 // src/core/api/config.ts
-const configSchema = z.object({
-  VITE_API_BASE_URL: z.union([z.string().regex(/^\/[^/]/), z.url()]),
-})
+// Rejects backslashes and control characters, since browsers resolve `/\host` and `/\t/host` like `//host`.
+const basePathSchema = z.string().regex(/^(\/[A-Za-z0-9._~!$&'()*+,;=:@%-]+)+\/?$/)
 
-const env = configSchema.parse(import.meta.env)
+const absoluteUrlSchema = z
+  .url({ protocol: /^https?$/ })
+  .refine((value) => !value.includes('?') && !value.includes('#'))
 
-export const apiBaseUrl = env.VITE_API_BASE_URL.replace(/\/$/, '')
+export function parseApiBaseUrl(env: Record<string, unknown>): string {
+  const value = env.VITE_API_BASE_URL
+  const schema = env.MODE === 'test' ? basePathSchema.or(absoluteUrlSchema) : basePathSchema
+  const parsed = schema.safeParse(value)
+  if (!parsed.success) {
+    throw new Error(`VITE_API_BASE_URL must be an API base path like /api/v1, got ${JSON.stringify(value)}`)
+  }
+  return parsed.data.replace(/\/$/, '')
+}
+
+export const apiBaseUrl: string = parseApiBaseUrl(import.meta.env)
 ```
 
 | File | `VITE_API_BASE_URL` |
@@ -91,8 +105,10 @@ export const apiBaseUrl = env.VITE_API_BASE_URL.replace(/\/$/, '')
 | `.env` (committed) | `/api/v1` |
 | `.env.test` (committed) | `http://api.test/api/v1` |
 
-- Parsing at startup fails fast with a clear error when a variable is missing, instead of requests going to `undefined/notes`.
-- A path must start with a single `/`. `//host` would be a protocol-relative URL to another site.
+- Parsing at startup fails fast with an error naming `VITE_API_BASE_URL` when it is missing or invalid, instead of requests going to `undefined/notes`.
+- Outside tests the value must be a same-origin path made of non-empty segments. `//host` would be a protocol-relative URL to another site.
+- An absolute `http(s)` URL without `?` or `#` is accepted only when `MODE === 'test'`.
+- The dev and preview proxy target is `API_PROXY_TARGET` (default `http://localhost:8080`), read with `loadEnv` in `vite.config.ts`. It has no `VITE_` prefix, so it is never bundled. Override it in `.env.local`.
 - Local overrides go in `.env.local` (git-ignored).
 
 ---
@@ -103,68 +119,80 @@ export const apiBaseUrl = env.VITE_API_BASE_URL.replace(/\/$/, '')
 // src/core/api/httpClient.ts
 type QueryParams = Record<string, string | number | boolean | null | undefined>
 
-type RequestOptions = {
+export type RequestOptions = {
   query?: QueryParams
   body?: unknown
   signal?: AbortSignal
+  timeoutMs?: number
 }
 
-export function apiUrl(path: string, query?: QueryParams): string {
+export const DEFAULT_TIMEOUT_MS = 30_000
+
+export function apiUrl(path: string, query: QueryParams = {}): string {
+  const joined = `${apiBaseUrl}${path}`
   // The base is a same-origin path in the app and an absolute URL in tests.
-  const url = new URL(apiBaseUrl + path, window.location.origin)
-  for (const [key, value] of Object.entries(query ?? {})) {
-    if (value != null) url.searchParams.set(key, String(value))
+  const url = apiBaseUrl.startsWith('/') ? new URL(joined, globalThis.location.origin) : new URL(joined)
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== null && value !== undefined) url.searchParams.append(key, String(value))
   }
-  return url.toString()
+  return url.href
 }
 
-export async function requestJson<T>(
+export function requestJson<T>(
   method: string,
   path: string,
   schema: z.ZodType<T>,
   options: RequestOptions = {},
 ): Promise<T> {
-  const response = await send(method, path, options)
-  const json: unknown = await response.json().catch((cause: unknown) => {
-    throw new DataError('serialization', { cause })
-  })
-  const result = schema.safeParse(json)
-  if (!result.success) {
-    throw new DataError('serialization', { cause: result.error })
-  }
-  return result.data
+  return send(method, path, options, (response) => readJson(response, schema))
 }
 
-export async function requestVoid(
+export function requestVoid(method: string, path: string, options: RequestOptions = {}): Promise<void> {
+  return send(method, path, options, async (response) => {
+    await response.body?.cancel()
+  })
+}
+
+async function send<T>(
   method: string,
   path: string,
-  options: RequestOptions = {},
-): Promise<void> {
-  await send(method, path, options)
-}
-
-async function send(method: string, path: string, options: RequestOptions): Promise<Response> {
-  const isFormData = options.body instanceof FormData
-  let response: Response
+  options: RequestOptions,
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
+  const { query, body, signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options
+  const controller = new AbortController()
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort(new DOMException('The request timed out', 'TimeoutError'))
+  }, timeoutMs)
+  const forwardAbort = () => controller.abort(signal?.reason)
+  signal?.addEventListener('abort', forwardAbort, { once: true })
   try {
-    response = await fetchWithAuth(apiUrl(path, options.query), {
-      method,
-      signal: options.signal,
-      headers: isFormData || options.body === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: isFormData ? options.body : options.body === undefined ? undefined : JSON.stringify(options.body),
-    })
-  } catch (cause) {
-    if (isAbortError(cause)) throw cause
-    throw new DataError(isTimeoutError(cause) ? 'timeout' : 'network', { cause })
+    signal?.throwIfAborted()
+    const response = await fetch(apiUrl(path, query), requestInit(method, body, controller.signal))
+    if (!response.ok) throw await dataErrorFromResponse(response)
+    return await read(response)
+  } catch (error) {
+    if (signal?.aborted) throw signal.reason
+    if (timedOut) throw new DataError('timeout', { cause: error })
+    if (isDataError(error)) throw error
+    throw new DataError('network', { cause: error })
+  } finally {
+    // Cleared after the body is read, so a body that stalls after the headers also times out.
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', forwardAbort)
   }
-  if (!response.ok) throw await dataErrorFromResponse(response)
-  return response
 }
 ```
 
-- `fetchWithAuth` adds the access token and handles a `401` with one refresh and one retry. Its details depend on the backend (see **react-security**).
-- `dataErrorFromResponse` maps the status (and an error code in the body, if the API sends one) to a `DataError` (see **react-error-handling**).
-- An aborted request rethrows the original `AbortError`. TanStack Query aborts requests when a query is cancelled and handles that error itself.
+`requestInit` sets `Content-Type: application/json` and `JSON.stringify`s the body, passes `FormData` as is, and sends no body when it is `undefined`. `readJson` reads the text, then `JSON.parse` and `schema.safeParse`; either failure is a `DataError('serialization')`.
+
+- Every request has a timeout: 30 s by default, `timeoutMs` per call. The client runs its own `AbortController` and `setTimeout`, not `AbortSignal.timeout`, and forwards the caller's signal into that controller. A timeout fails as `DataError('timeout')`.
+- When the caller's signal is aborted, the request rejects with that signal's `reason` (an `AbortError` unless the caller chose another). TanStack Query aborts requests when a query is cancelled and handles that error itself.
+- Any other failure before a response is `DataError('network')`. A request is never repeated automatically.
+- The client uses plain `fetch` for now. `fetchWithAuth`, which adds the access token and handles a `401` with one refresh and one retry, replaces it in `web-auth-connect` (see **react-security**).
+- `dataErrorFromResponse` maps the status, the problem-details body and `Retry-After` to a `DataError` (see **react-error-handling**).
 - For `FormData`, don't set `Content-Type`. The browser sets it with the multipart boundary.
 - Nothing else in the app calls `fetch` for the backend API.
 
@@ -173,12 +201,12 @@ async function send(method: string, path: string, options: RequestOptions): Prom
 ## Using Generated Schemas
 
 ```ts
-// src/core/api/generated/ (generated from api/openapi.json)
+// src/core/api/generated/zod.gen.ts and types.gen.ts (generated from api/openapi.json)
 export const noteDtoSchema = z.object({
   id: z.uuid(),
   title: z.string(),
   body: z.string(),
-  color: noteColorDtoSchema,
+  color: z.string(), // an enum in the spec, loosened because it appears in a response
   updatedAt: z.iso.datetime({ offset: true }),
   archivedAt: z.iso.datetime({ offset: true }).nullable(),
 })
@@ -192,7 +220,7 @@ export type CreateNoteRequest = {
 
 - **Response schemas** are passed to `requestJson`. A list endpoint uses `z.array(noteDtoSchema)` in the API function.
 - **Request bodies** use the generated request types. They're built by our own code from typed values, so they aren't validated at runtime.
-- **Enums from the API** are strict in the generated schema, so an unknown value fails as `serialization`. The backend treats enum changes as contract changes. If a field must survive an unknown value, extend the schema in the feature's API function, for example `noteDtoSchema.extend({ color: noteColorDtoSchema.catch('BLUE') })`, and say why in a short comment.
+- **Enums in responses are plain strings.** `api:generate` turns every enum reachable from a response into `string`, in the Zod schema and the TS type, so a new backend value never fails a whole response. The mapper maps known values to the domain union and chooses the fallback for unknown ones. Enums used only in request bodies stay strict literal types.
 - **Never copy a generated schema** into a feature to change it. Extend it where it's used, or fix the spec.
 
 ---
@@ -222,10 +250,16 @@ export function toNote(dto: NoteDto): Note {
     id: dto.id,
     title: dto.title,
     body: dto.body,
-    color: dto.color,
+    color: toNoteColor(dto.color),
     updatedAt: new Date(dto.updatedAt),
     archivedAt: dto.archivedAt === null ? null : new Date(dto.archivedAt),
   }
+}
+
+const noteColors: Record<string, NoteColor> = { RED: 'red', GREEN: 'green', BLUE: 'blue' }
+
+function toNoteColor(value: string): NoteColor {
+  return noteColors[value] ?? 'blue'
 }
 
 export function toCreateNoteRequest(values: NoteFormValues): CreateNoteRequest {
@@ -296,7 +330,7 @@ export async function deleteNote(noteId: string): Promise<void> {
 - [ ] The endpoint exists in the backend's spec. If not, stop and say what's missing
 - [ ] `npm run api:sync` and `npm run api:generate` run, spec and generated code committed together
 - [ ] Domain type in the feature's `types.ts` (or reuse an existing one)
-- [ ] Mapper in `api/<model>Mapper.ts` from the generated DTO type, with unit tests for null values and edge cases
+- [ ] Mapper in `api/<model>Mapper.ts` from the generated DTO type, with unit tests for null values, unknown enum values and edge cases
 - [ ] API function in `api/<feature>Api.ts` using `requestJson`/`requestVoid`, path params encoded, signal forwarded
 - [ ] Query options or mutation in `api/<feature>Queries.ts` (see **react-server-state**)
 - [ ] MSW handler for the endpoint in the feature's tests (see **react-integration-testing**)
