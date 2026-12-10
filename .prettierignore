@@ -9,3 +9,4 @@ coverage
 reports
 .stryker-tmp
 .prism
+api/openapi.json

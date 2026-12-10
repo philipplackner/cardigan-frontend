@@ -18,7 +18,8 @@
     "duplication": "node scripts/duplication.ts",
     "mutation": "stryker run",
     "prepare": "husky || true",
-    "lint:fix": "node scripts/lint.ts --fix"
+    "lint:fix": "node scripts/lint.ts --fix",
+    "api:sync": "node scripts/apiSync.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
