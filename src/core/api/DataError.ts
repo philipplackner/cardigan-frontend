@@ -42,12 +42,20 @@ export class DataError extends Error {
   /** `null` unless a valid `Retry-After` header was sent. */
   readonly retryAfterSeconds: number | null
 
-  constructor(_kind: DataErrorKind, _options?: DataErrorOptions) {
-    super()
-    throw new Error('not implemented')
+  constructor(kind: DataErrorKind, options: DataErrorOptions = {}) {
+    super(
+      options.code === undefined ? kind : `${kind} (${options.code})`,
+      options.cause === undefined ? undefined : { cause: options.cause },
+    )
+    this.name = 'DataError'
+    this.kind = kind
+    this.status = options.status
+    this.code = options.code
+    this.fieldErrors = options.fieldErrors ?? []
+    this.retryAfterSeconds = options.retryAfterSeconds ?? null
   }
 }
 
-export function isDataError(_error: unknown): _error is DataError {
-  throw new Error('not implemented')
+export function isDataError(error: unknown): error is DataError {
+  return error instanceof DataError
 }

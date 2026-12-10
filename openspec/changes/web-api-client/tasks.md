@@ -23,7 +23,7 @@
 
 - [x] 4.1 [scaffold] Add `src/core/api/DataError.ts` (`DataErrorKind`, `ApiFieldError`, `DataErrorOptions`, `DataError`, `isDataError`) and `src/core/api/dataErrorFromResponse.ts` (`dataErrorFromResponse`, `kindForStatus`, `parseRetryAfter`, `MAX_RETRY_AFTER_SECONDS`) as design.md › Public surface names them, with stub bodies. Verify with `npm run typecheck`.
 - [x] 4.2 [red] Write C01–C12 from tests.md as `src/core/api/DataError.test.ts` and `src/core/api/dataErrorFromResponse.test.ts`.
-- [ ] 4.3 [green] Implement `DataError`, `isDataError` and the strict problem-details mapping with field-code normalization and `Retry-After` as design.md › Error mapping describes. Verify with the tests of 4.2 passing.
+- [x] 4.3 [green] Implement `DataError`, `isDataError` and the strict problem-details mapping with field-code normalization and `Retry-After` as design.md › Error mapping describes. Verify with the tests of 4.2 passing.
 
 ## 5. Config
 
