@@ -46,7 +46,7 @@
 
 ## 8. Integration
 
-- [ ] 8.1 [plain] Run `openspec validate web-api-client --strict`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run api:check` and `npm run build`. Verify all pass.
+- [x] 8.1 [plain] Run `openspec validate web-api-client --strict`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run api:check` and `npm run build`. Verify all pass.
 
 ## Workflow follow-up
 
