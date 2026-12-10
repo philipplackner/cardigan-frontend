@@ -97,28 +97,7 @@ export const fieldErrorSchema = z.object({
 });
 
 export const labelDtoSchema = z.object({
-    color: z.enum([
-        'AMBER',
-        'BLUE',
-        'BROWN',
-        'CYAN',
-        'EMERALD',
-        'FUCHSIA',
-        'GREEN',
-        'INDIGO',
-        'LIME',
-        'OLIVE',
-        'ORANGE',
-        'PINK',
-        'PURPLE',
-        'RED',
-        'ROSE',
-        'SKY',
-        'SLATE',
-        'TEAL',
-        'VIOLET',
-        'YELLOW'
-    ]),
+    color: z.string(),
     createdAt: z.iso.datetime(),
     id: z.uuid(),
     name: z.string(),

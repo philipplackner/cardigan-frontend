@@ -78,7 +78,7 @@ export type FieldError = {
 };
 
 export type LabelDto = {
-    color: 'AMBER' | 'BLUE' | 'BROWN' | 'CYAN' | 'EMERALD' | 'FUCHSIA' | 'GREEN' | 'INDIGO' | 'LIME' | 'OLIVE' | 'ORANGE' | 'PINK' | 'PURPLE' | 'RED' | 'ROSE' | 'SKY' | 'SLATE' | 'TEAL' | 'VIOLET' | 'YELLOW';
+    color: string;
     createdAt: string;
     id: string;
     name: string;

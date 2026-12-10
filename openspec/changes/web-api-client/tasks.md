@@ -2,7 +2,7 @@
 
 ## 1. Acceptance tests
 
-- [ ] 1.1 [acceptance-red] Write A01–A32 from tests.md as `src/core/api/httpClient.acceptance.test.ts` (node project, MSW), with the `CurrentUserDto` and `Problem` fixtures and handlers in `src/core/api/testing/currentUserHandlers.ts`.
+- [x] 1.1 [acceptance-red] Write A01–A32 from tests.md as `src/core/api/httpClient.acceptance.test.ts` (node project, MSW), with the `CurrentUserDto` and `Problem` fixtures and handlers in `src/core/api/testing/currentUserHandlers.ts`.
 
 ## 2. Setup
 
@@ -16,25 +16,25 @@
 ## 3. Enum loosening
 
 - [x] 3.1 [scaffold] Give `scripts/api/looseResponseEnums.ts` its final signature `looseResponseEnums(spec: OpenApiDocument): OpenApiDocument` with the `OpenApiDocument` type and a `throw new Error('not implemented')` body, and make `scripts/apiGenerate.ts` call it. Verify with `npm run typecheck`.
-- [ ] 3.2 [red] Write C31–C37 from tests.md as `scripts/api/looseResponseEnums.test.ts`, and C38 as `src/core/api/generatedEnums.test.ts` (it passes only once 3.3 regenerates the code).
-- [ ] 3.3 [green] Implement `looseResponseEnums` as design.md › Code generation describes. Run `npm run api:generate` and commit the regenerated code with it. Verify with the tests of 3.2 passing and `LabelDto.color` being `string` in `types.gen.ts` while `CreateLabelRequest.color` stays a literal union.
+- [x] 3.2 [red] Write C31–C37 from tests.md as `scripts/api/looseResponseEnums.test.ts`, and C38 as `src/core/api/generatedEnums.test.ts` (it passes only once 3.3 regenerates the code).
+- [x] 3.3 [green] Implement `looseResponseEnums` as design.md › Code generation describes. Run `npm run api:generate` and commit the regenerated code with it. Verify with the tests of 3.2 passing and `LabelDto.color` being `string` in `types.gen.ts` while `CreateLabelRequest.color` stays a literal union.
 
 ## 4. DataError and error mapping
 
 - [x] 4.1 [scaffold] Add `src/core/api/DataError.ts` (`DataErrorKind`, `ApiFieldError`, `DataErrorOptions`, `DataError`, `isDataError`) and `src/core/api/dataErrorFromResponse.ts` (`dataErrorFromResponse`, `kindForStatus`, `parseRetryAfter`, `MAX_RETRY_AFTER_SECONDS`) as design.md › Public surface names them, with stub bodies. Verify with `npm run typecheck`.
-- [ ] 4.2 [red] Write C01–C12 from tests.md as `src/core/api/DataError.test.ts` and `src/core/api/dataErrorFromResponse.test.ts`.
+- [x] 4.2 [red] Write C01–C12 from tests.md as `src/core/api/DataError.test.ts` and `src/core/api/dataErrorFromResponse.test.ts`.
 - [ ] 4.3 [green] Implement `DataError`, `isDataError` and the strict problem-details mapping with field-code normalization and `Retry-After` as design.md › Error mapping describes. Verify with the tests of 4.2 passing.
 
 ## 5. Config
 
 - [x] 5.1 [scaffold] Add `src/core/api/config.ts` with `parseApiBaseUrl` (stub body) and `apiBaseUrl`. Verify with `npm run typecheck`.
-- [ ] 5.2 [red] Write C13, C14 and C39 from tests.md as `src/core/api/config.test.ts`.
+- [x] 5.2 [red] Write C13, C14 and C39 from tests.md as `src/core/api/config.test.ts`.
 - [ ] 5.3 [green] Implement `parseApiBaseUrl` with the validation from design.md › Config. Verify with the tests of 5.2 passing.
 
 ## 6. HTTP client
 
 - [x] 6.1 [scaffold] Add `src/core/api/httpClient.ts` with `QueryParams`, `RequestOptions`, `DEFAULT_TIMEOUT_MS`, `apiUrl`, `requestJson` and `requestVoid` as design.md › Public surface names them, with stub bodies. Verify with `npm run typecheck`.
-- [ ] 6.2 [red] Write C15–C30 from tests.md as `src/core/api/httpClient.test.ts`.
+- [x] 6.2 [red] Write C15–C30 from tests.md as `src/core/api/httpClient.test.ts`.
 - [ ] 6.3 [green] Implement URL building, request bodies, the timer-based timeout with caller-signal forwarding, response parsing and error conversion as design.md describes. Verify with the tests of 6.2 passing.
 - [ ] 6.4 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `npx vitest run src/core/api` passing.
 
