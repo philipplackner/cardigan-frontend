@@ -44,6 +44,6 @@ export type OpenApiDocument = {
  * schema is a plain string, so new enum values from the backend don't fail
  * parsing. Enums reachable only from request bodies stay strict.
  */
-export function looseResponseEnums(spec: OpenApiDocument): OpenApiDocument {
-  return structuredClone(spec)
+export function looseResponseEnums(_spec: OpenApiDocument): OpenApiDocument {
+  throw new Error('not implemented')
 }
