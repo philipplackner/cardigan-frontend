@@ -130,7 +130,7 @@ Icons are exported from Figma as SVG and live as React components in `src/core/u
 
 ### Backend and hosting
 
-- **Same origin.** In production one host serves the SPA and proxies `/api` to the Spring backend. There is no CORS. Locally, the Vite dev server proxies `/api` to the backend (default `http://localhost:8080`).
+- **Same origin.** In production one host serves the SPA and proxies `/api` to the Spring backend. There is no CORS. Locally, the Vite dev server (and `vite preview`) proxies `/api` to the backend, default `http://localhost:8080`. Set `API_PROXY_TARGET` in `.env.local` to use another target. It has no `VITE_` prefix, so it never ends up in the client bundle.
 - The API base path is `/api/v1`. All routes are `/api/v1/<plural-resource>`.
 - Every path that isn't `/api/**` must serve `index.html` (SPA fallback).
 - The hosting config sets the security headers from `react-security` (CSP with `script-src 'self'`, `frame-ancestors 'none'`, HSTS, referrer policy). Keep the app compatible: no inline scripts, no `eval`, no third-party scripts.
@@ -142,7 +142,9 @@ The backend generates its OpenAPI spec from code and commits it as a snapshot. M
 - The backend repo is at `/Users/philipplackner/IdeaProjects/cardigan`. Use only this path for the backend, never another checkout or a guessed location. Its committed spec snapshot lives in `app/src/test/resources/openapi/`.
 - A copy of the spec is committed at `api/openapi.json`. `npm run api:sync` copies it from the backend's snapshot folder. Contract changes therefore show up in this repo's diff.
 - Read the backend repo when you need context (its `AGENTS.md`, controllers, DTOs, error codes), but never change files there.
-- Zod schemas and TS types are **generated** from that file into `src/core/api/generated/`. Never edit generated files. Regenerate with `npm run api:generate`. The generator isn't chosen yet. Propose one and ask before adding it.
+- Zod schemas and TS types are **generated** from that file into `src/core/api/generated/`. Never edit generated files. Regenerate with `npm run api:generate`, and commit the spec and the generated code together. The generator is `@hey-api/openapi-ts`, pinned exactly, with only its TypeScript and Zod plugins (no SDK). Component `X` becomes `xSchema` in `generated/zod.gen.ts` and type `X` in `generated/types.gen.ts`. Objects are non-strict.
+- `api:generate` loosens enums in memory before generating: every enum reachable from a response becomes a plain `string`, so a new backend value doesn't break a response. Enums used only in requests stay strict literal types. Feature mappers map known values to their domain union and choose the fallback for unknown ones. It also drops `int64` formats, so integers are `number`.
+- `npm run api:check` regenerates into a temp folder and fails when `src/core/api/generated/` differs. It runs in the commit gate and never reads the backend repo.
 - Feature `api/` modules use the generated schemas and keep the rest of `react-data-layer`: plain API functions, hand-written mappers from DTOs to domain types, domain types in `types.ts`, `DataError` for failures.
 - **Never invent an endpoint, field, enum value or error code.** If the spec doesn't have what a screen needs, stop and tell the user what's missing. The backend may not have built it yet.
 - Errors come back as ProblemDetail with a `code` property. `dataErrorFromResponse` reads `code`, and features map known codes to messages. Each operation in the spec lists the codes it can return.
@@ -211,6 +213,7 @@ All test types are expected. See `react-unit-testing` and `react-integration-tes
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `npm run api:sync`     | Copy the OpenAPI spec from `/Users/philipplackner/IdeaProjects/cardigan/app/src/test/resources/openapi/`              |
 | `npm run api:generate` | Generate schemas and types from `api/openapi.json`                                                                    |
+| `npm run api:check`    | Regenerate into a temp folder and fail when `src/core/api/generated/` differs. Runs in the commit gate.               |
 | `npm run e2e`          | Playwright against the local backend (it must be running on `localhost:8080`)                                         |
 | `npm run mutation`     | Run Stryker mutation testing on the product code. Prints a per-file table and writes `reports/mutation/mutation.html` |
 
@@ -260,10 +263,8 @@ Notes on `mutation`:
 
 Ask before building anything that depends on these:
 
-- The backend's OpenAPI snapshot. The backend is still the Spring Initializr skeleton and doesn't have the snapshot folder yet. Until it exists, there is no contract to generate from.
 - The backend change for the web refresh cookie.
 - Designs for: network error and offline outside the auth screens, not-found page.
-- The OpenAPI code generator.
 - Final breakpoints.
 
 ---
