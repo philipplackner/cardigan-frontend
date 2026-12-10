@@ -36,7 +36,7 @@
 - [x] 6.1 [scaffold] Add `src/core/api/httpClient.ts` with `QueryParams`, `RequestOptions`, `DEFAULT_TIMEOUT_MS`, `apiUrl`, `requestJson` and `requestVoid` as design.md › Public surface names them, with stub bodies. Verify with `npm run typecheck`.
 - [x] 6.2 [red] Write C15–C30 from tests.md as `src/core/api/httpClient.test.ts`.
 - [x] 6.3 [green] Implement URL building, request bodies, the timer-based timeout with caller-signal forwarding, response parsing and error conversion as design.md describes. Verify with the tests of 6.2 passing.
-- [ ] 6.4 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `npx vitest run src/core/api` passing.
+- [x] 6.4 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `npx vitest run src/core/api` passing.
 
 ## 7. Drift check, dev proxy and docs
 
