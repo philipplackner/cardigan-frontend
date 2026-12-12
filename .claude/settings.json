@@ -63,7 +63,31 @@
   },
   "permissions": {
     "ask": [
-      "Edit(/.prism/prism.yml)"
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/.editorconfig)",
+      "Edit(/.gitignore)",
+      "Edit(/.husky/**)",
+      "Edit(/.jscpd.json)",
+      "Edit(/.prettierignore)",
+      "Edit(/.prettierrc.json)",
+      "Edit(/.prism/**)",
+      "Edit(/.prism/prism.yml)",
+      "Edit(/eslint.config.mjs)",
+      "Edit(/package.json)",
+      "Edit(/prism)",
+      "Edit(/prism.cmd)",
+      "Edit(/scripts/apiCheck.ts)",
+      "Edit(/scripts/coverage.ts)",
+      "Edit(/scripts/coverageArgs.ts)",
+      "Edit(/scripts/duplication.ts)",
+      "Edit(/scripts/eslint/**)",
+      "Edit(/scripts/lint.ts)",
+      "Edit(/scripts/stryker/**)",
+      "Edit(/src/app/lintBoundaries.test.ts)",
+      "Edit(/stryker.config.mjs)",
+      "Edit(/tsconfig*.json)",
+      "Edit(/vitest.config.ts)"
     ]
   }
 }

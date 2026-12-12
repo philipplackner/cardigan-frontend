@@ -102,4 +102,38 @@ gates:
 
 baseBranch: master             # what turn and push compare against
 
+# The agent must ask before changing any of these, so it can't loosen a gate to
+# make its own change pass. Mirrored as `permissions.ask` in .claude/settings.json.
+protect:
+  # lint
+  - eslint.config.mjs
+  - scripts/lint.ts
+  - "scripts/eslint/**"
+  - src/app/lintBoundaries.test.ts
+  - "tsconfig*.json"
+  # format
+  - .prettierrc.json
+  - .prettierignore
+  - .editorconfig
+  # duplication
+  - .jscpd.json
+  - scripts/duplication.ts
+  - .gitignore
+  # tests, coverage, mutation testing
+  - vitest.config.ts
+  - scripts/coverage.ts
+  - scripts/coverageArgs.ts
+  - stryker.config.mjs
+  - "scripts/stryker/**"
+  # api check
+  - scripts/apiCheck.ts
+  # the pipeline itself and what wires it in
+  - package.json
+  - ".prism/**"
+  - prism
+  - prism.cmd
+  - ".husky/**"
+  - .claude/settings.json
+  - .claude/settings.local.json
+
 harness: claude-code
