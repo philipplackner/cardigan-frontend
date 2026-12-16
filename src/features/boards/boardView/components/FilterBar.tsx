@@ -68,7 +68,7 @@ export function FilterBar({ filter, onAction }: FilterBarProps) {
           {result()}
         </p>
         {!isPhone && searchText !== '' && (
-          <span className="max-w-[240px] min-w-[60px] truncate type-mono-12-regular-145 text-text-muted">
+          <span className="max-w-[240px] min-w-[0] truncate type-mono-12-regular-145 text-text-muted">
             {t('filterBar.searchText', { text: searchText })}
           </span>
         )}

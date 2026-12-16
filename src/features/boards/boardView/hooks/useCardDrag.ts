@@ -317,6 +317,15 @@ export function useDraggableCard(cardId: string) {
         setDragRef(element)
         setDropRef(element)
       },
+      onKeyDown: (event: ReactKeyboardEvent) => {
+        // Holding Space would otherwise drop the card right after the lift.
+        if (event.code === 'Space' && event.repeat) {
+          event.preventDefault()
+          event.stopPropagation()
+          return
+        }
+        listeners?.onKeyDown?.(event)
+      },
       onKeyUp: (event: ReactKeyboardEvent) => {
         // Firefox clicks a button when Space goes up, even after the lift prevented the key press.
         if (event.code === 'Space') event.preventDefault()
