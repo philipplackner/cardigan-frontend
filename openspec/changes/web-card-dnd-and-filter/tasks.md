@@ -1,0 +1,83 @@
+# Tasks
+
+Paths are relative to `src/features/boards/boardView/` unless they start with `src/`, `scripts/` or a file in the repo root.
+
+## 1. Acceptance tests
+
+- [ ] 1.1 [acceptance-red] Write A01–A81 from tests.md as `cardDragAndFilter.acceptance.test.tsx`, through `renderBoardView` with the options and helpers of design.md section 12.
+
+## 2. Setup
+
+- [ ] 2.1 [plain] Add `@dnd-kit/core` 6.3.x as a dependency. Verify with `npm ls @dnd-kit/core` and `npm run typecheck`.
+
+## 3. Card data and move functions
+
+- [ ] 3.1 [scaffold] Add the types of design.md section 1 to `types.ts` in full (`description` on `BoardCard`, `MovedCard`, `moveCard`, `BoardFilter`, `EMPTY_BOARD_FILTER`, `BoardLabelList`) and export them from `src/features/boards/index.ts`. Add `utils/cardMoves.ts` (section 2) with stub bodies. Verify with `npm run typecheck`: the only errors left are in the in-memory fake, its sample data, test files and the preview page, which need the new method and fields.
+- [ ] 3.2 [red] Extend `testing/createInMemoryBoardViewDataAccess.ts` and `testing/sampleBoardContent.ts` as design.md section 12 describes (`moveCard`, descriptions, `calls`, several prepared failures and holds), and add `description` where existing tests build a `BoardCard`. Write C01–C08 as `utils/cardMoves.test.ts` and C09–C11 in `testing/createInMemoryBoardViewDataAccess.test.ts`.
+- [ ] 3.3 [green] Implement `utils/cardMoves.ts` as design.md section 2 describes, and add descriptions to the cards that the preview page builds. Verify with the tests of 3.2 passing and `npm run typecheck`.
+
+## 4. Filter functions
+
+- [ ] 4.1 [scaffold] Add `containsFolded` to `src/core/utils/foldCase.ts` and `utils/filterBoard.ts` (design.md section 4) with stub bodies. Verify with `npm run typecheck`.
+- [ ] 4.2 [red] Write C17 in `src/core/utils/foldCase.test.ts` and C18–C20 as `utils/filterBoard.test.ts`.
+- [ ] 4.3 [green] Implement both, with the folded fields cached per card, and switch `filterLabels` in `src/features/labels/utils/labelList.ts` to `containsFolded`. Verify with the tests of 4.2 and the existing `src/features/labels` tests passing.
+
+## 5. Move queue
+
+- [ ] 5.1 [scaffold] Add `api/cardMoveQueue.ts` (`cardMoveKeys`, `CardMoveMessages`, `useMoveCard`, `usePendingCardMoves`, `dropCardMoves`) with stub bodies and `boardsKeys.delete` in `src/features/boards/api/boardsQueries.ts` (design.md section 3). Verify with `npm run typecheck`.
+- [ ] 5.2 [red] Write C21–C24, C26–C28, C44 and C48 as `api/cardMoveQueue.test.tsx`.
+- [ ] 5.3 [green] Implement the queue as design.md section 3 describes: scoped mutations, the position worked out when sending, the board kept cached, undo by leaving the pending list, one reload after the last move, the check for a missing board while others wait, the wait during a board delete, and silent forgotten moves. Call `dropCardMoves` in `removeBoard`, and give `useDeleteBoard` its mutation key. Verify with the tests of 5.2 and the existing `src/features/boards` tests passing.
+
+## 6. Drop targets
+
+- [ ] 6.1 [scaffold] Add `utils/dropTarget.ts` (`targetAtPoint`, `targetForKey`, `targetOfCard`, `autoScrollSpeed`, `scrollableSides`, design.md section 7) with stub bodies. Verify with `npm run typecheck`.
+- [ ] 6.2 [red] Write C12–C16 and C45 as `utils/dropTarget.test.ts`.
+- [ ] 6.3 [green] Implement the functions of 6.1. Verify with the tests of 6.2 passing.
+
+## 7. Design system parts
+
+- [ ] 7.1 [scaffold] Add `count` to `FilterButton`, `badge` to `IconButton`, pass-through props to `DropIndicator`, and `OptionListSkeleton` with a stub body (design.md section 9), all in `src/core/ui`. Verify with `npm run typecheck`.
+- [ ] 7.2 [red] Write C42 and C43 as tests next to the components in `src/core/ui`.
+- [ ] 7.3 [green] Implement the badges against Figma page `9:3` and the frames `37:8826` and `38:9613`, and `OptionListSkeleton`, and use it in `src/features/labels/components/LabelPicker.tsx`. Let the `PageHeader` actions shrink before the title. Remove `DropIndicator` and `FilterButton` from `coverage.exclude` in `vitest.config.ts` and the `mutate` excludes in `stryker.config.mjs`. Verify with the tests of 7.2 and the existing `src/core/ui` and `src/features/labels` tests passing.
+
+## 8. Label list for other screens
+
+- [ ] 8.1 [scaffold] Add `src/features/labels/hooks/useLabelList.ts` (design.md section 10) with a stub body and export it from `src/features/labels/index.ts`. Verify with `npm run typecheck`.
+- [ ] 8.2 [red] Write C40 and C41 as `src/features/labels/hooks/useLabelList.test.tsx`.
+- [ ] 8.3 [green] Implement the hook. Verify with the tests of 8.2 passing.
+
+## 9. Search and filter on the board
+
+- [ ] 9.1 [scaffold] Add all texts of design.md section 11 to `src/features/boards/i18n/boardView.json`. Add `hooks/useBoardFilter.ts` (section 5), the new props of `BoardViewRoot`, the new state, actions and focus targets (section 6), and the components `BoardSearchField`, `LabelFilter` and `FilterBar` (section 8) with stub bodies. Verify with `npm run typecheck`: the only errors left are missing props or fields in test files, test helpers and the preview page.
+- [ ] 9.2 [red] Extend `testing/renderBoardView.tsx` as design.md section 12 describes, and give existing tests that build `BoardViewState` or render `BoardViewRoot` the new props and fields, without changing their assertions. Write C29–C32 as `hooks/useBoardFilter.test.tsx`, and C35, C36, C38 and C39 as `components/BoardFilter.test.tsx`.
+- [ ] 9.3 [green] Implement the filter hook and its part of the view model: `visibleColumns`, the counts, the selected labels, the label reload on refresh, and the focus rules while filtered. Verify with the C29–C32 tests of 9.2 passing.
+- [ ] 9.4 [green] Implement the search field, the label filter (popover and sheet), the result bar, the chip row, and the filtered columns against the Figma frames `37:8826`, `38:9613`, `37:9622`, `38:9948`, `38:10429` and `38:10850`. Verify with all tests of 9.2 and the existing board view tests passing.
+
+## 10. Dragging on the board
+
+- [ ] 10.1 [scaffold] Add `components/CardDragArea.tsx`, `components/ScrollEdgeHint.tsx`, `hooks/useCardDrag.ts` and `hooks/useAutoScroll.ts` (design.md section 7) with stub bodies, and the `moveCard` action. Verify with `npm run typecheck`.
+- [ ] 10.2 [red] Write C25, C33, C34, C37, C46 and C47 as `components/CardDrag.test.tsx`, through `renderBoardView` (C25 (c) with `renderHook`).
+- [ ] 10.3 [green] Connect the move queue to the view model: unsaved moves replayed on the shown board, `planCardMove`, the toasts, `dropCardMoves` in `boardGone`, and focus after a drop or an undone move. Verify with the C25, C34 and C47 tests of 10.2 passing once 10.4 is done, and with `npm run typecheck`.
+- [ ] 10.4 [green] Implement the drag area: sensors, collision detection, keyboard targets, announcements, gap, copy and drop line, the end of a drag whose card is gone, auto-scroll and the phone edge hint, against the Figma frames `34:11343` and `36:8335`. Verify with all tests of 10.2 passing.
+- [ ] 10.5 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `npx vitest run src/features/boards` passing.
+
+## 11. Preview and manual checks
+
+- [ ] 11.1 [plain] Extend `src/preview/BoardViewPlayground.tsx`: the filter in state, the label list through `useLabelList` over an in-memory labels data access, some cards with descriptions, `moveCard` in the fail, lose-response and hold controls, and a way to leave the board while moves are unsaved. Verify by opening the preview page with `npm run dev` and using every new control.
+- [ ] 11.2 [plain] Do the manual checks M1–M8 of tests.md on the preview page at 390, 640, 834 and 1440 px, in light and dark mode, in Chrome, Safari and Firefox and with touch emulation. Compare with the Figma frames of 9.4 and 10.4, plus `36:8832` and `36:9474`. Write the results to `manual-checks.md` in the change folder, name every browser or device that couldn't be checked, and fix differences or raise them with the user.
+
+## 12. Adversarial pass
+
+- [ ] 12.1 [adversary] Run mutation testing and the adversarial pass on `src/features/boards/boardView`, with a focus on `api/cardMoveQueue.ts`, `utils/cardMoves.ts` and `utils/filterBoard.ts`.
+
+## 13. Integration
+
+- [ ] 13.1 [plain] Run `openspec validate web-card-dnd-and-filter --strict` and the full check `npm run typecheck && npm run lint && npm run format:check && npm test && npm run duplication && npm run api:check && npm run build`. Verify that all pass.
+- [ ] 13.2 [plain] Run `npm run coverage -- src/features/boards src/features/labels src/core/ui src/core/utils`. Verify that the new files are listed and that no uncovered branch in the queue, the filter or the move functions is left unexplained.
+
+## Workflow follow-up
+
+- web-boards-connect adds the board route, stores the filter in the URL with history replacement, passes `useLabelList` as `labelList`, and adds route-level tests.
+- web-cards-connect implements `moveCard` and the card `description` against the real API.
+- web-auth-connect has to end a session with `queryClient.clear()`, so waiting moves are dropped.
+- Archive the change after review.
