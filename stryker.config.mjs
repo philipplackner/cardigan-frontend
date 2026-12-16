@@ -31,8 +31,6 @@ const config = {
     '!src/**/testing/**',
     '!src/main.tsx',
     '!src/core/ui/icons/**',
-    '!src/core/ui/DropIndicator.tsx',
-    '!src/core/ui/FilterButton.tsx',
     '!src/app/App.tsx',
     '!src/app/BlankPage.tsx',
     '!src/core/ui/Logo.tsx',

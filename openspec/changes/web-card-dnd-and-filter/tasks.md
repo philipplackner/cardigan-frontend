@@ -38,7 +38,7 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 - [x] 7.1 [scaffold] Add `count` to `FilterButton`, `badge` to `IconButton`, pass-through props to `DropIndicator`, and `OptionListSkeleton` with a stub body (design.md section 9), all in `src/core/ui`. Verify with `npm run typecheck`.
 - [x] 7.2 [red] Write C42 and C43 as tests next to the components in `src/core/ui`.
-- [ ] 7.3 [green] Implement the badges against Figma page `9:3` and the frames `37:8826` and `38:9613`, and `OptionListSkeleton`, and use it in `src/features/labels/components/LabelPicker.tsx`. Let the `PageHeader` actions shrink before the title. Remove `DropIndicator` and `FilterButton` from `coverage.exclude` in `vitest.config.ts` and the `mutate` excludes in `stryker.config.mjs`. Verify with the tests of 7.2 and the existing `src/core/ui` and `src/features/labels` tests passing.
+- [x] 7.3 [green] Implement the badges against Figma page `9:3` and the frames `37:8826` and `38:9613`, and `OptionListSkeleton`, and use it in `src/features/labels/components/LabelPicker.tsx`. Let the `PageHeader` actions shrink before the title. Remove `DropIndicator` and `FilterButton` from `coverage.exclude` in `vitest.config.ts` and the `mutate` excludes in `stryker.config.mjs`. Verify with the tests of 7.2 and the existing `src/core/ui` and `src/features/labels` tests passing.
 
 ## 8. Label list for other screens
 

@@ -50,4 +50,23 @@ describe('IconButton', () => {
 
     expect(onSubmit).toHaveBeenCalledOnce()
   })
+
+  // tests.md: web-card-dnd-and-filter C42
+  it('shows its badge without adding it to the name', () => {
+    render(<IconButton icon={CloseIcon} label="Filter by label" badge={2} />)
+
+    const button = screen.getByRole('button')
+    expect(button).toHaveAccessibleName('Filter by label')
+    expect(screen.getByText('2').closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(button).toContainElement(screen.getByText('2'))
+  })
+
+  // tests.md: web-card-dnd-and-filter C42
+  it('shows no number without a badge', () => {
+    render(<IconButton icon={CloseIcon} label="Filter by label" />)
+
+    expect(
+      screen.getByRole('button', { name: 'Filter by label' }),
+    ).not.toHaveTextContent(/\d/)
+  })
 })

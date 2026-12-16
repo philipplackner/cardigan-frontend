@@ -4,7 +4,7 @@ import { cn } from './cn'
 import { Icon, type IconComponent } from './Icon'
 
 const iconButtonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center rounded-6 text-text-muted outline-none transition-colors enabled:hover:bg-background-hover focus-visible:shadow-focus-accent disabled:opacity-45',
+  'relative inline-flex shrink-0 items-center justify-center rounded-6 text-text-muted outline-none transition-colors enabled:hover:bg-background-hover focus-visible:shadow-focus-accent disabled:opacity-45',
   {
     variants: {
       variant: {
@@ -21,7 +21,21 @@ const iconButtonVariants = cva(
         large: 'size-icon-button-large',
       },
     },
-    defaultVariants: { variant: 'ghost', isSelected: false, size: 'medium' },
+    defaultVariants: { isSelected: false },
+  },
+)
+
+const badgeVariants = cva(
+  'absolute flex min-w-14 items-center justify-center rounded-7 bg-accent px-3 type-mono-9.5-semibold-147 text-text-on-accent',
+  {
+    variants: {
+      variant: { ghost: 'top-3 right-3', boxed: 'top-2 right-2' },
+      size: { small: '', medium: '', large: '' },
+    },
+    compoundVariants: [
+      { variant: 'ghost', size: 'small', className: '-top-3 -right-3' },
+      { variant: 'boxed', size: 'small', className: '-top-4 -right-4' },
+    ],
   },
 )
 
@@ -39,10 +53,10 @@ type IconButtonProps = Omit<ComponentProps<'button'>, 'children'> & {
 export function IconButton({
   icon,
   label,
-  variant,
+  variant = 'ghost',
   isSelected,
-  size,
-  badge: _badge,
+  size = 'medium',
+  badge,
   className,
   type = 'button',
   ...props
@@ -58,6 +72,11 @@ export function IconButton({
       {...props}
     >
       <Icon icon={icon} size={size === 'large' ? 19 : 16} />
+      {badge !== undefined && (
+        <span aria-hidden className={cn(badgeVariants({ variant, size }))}>
+          {badge}
+        </span>
+      )}
     </button>
   )
 }

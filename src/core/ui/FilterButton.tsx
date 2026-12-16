@@ -29,7 +29,7 @@ export function FilterButton({
   label,
   icon,
   isActive = false,
-  count: _count,
+  count,
   className,
   type = 'button',
   ...props
@@ -42,6 +42,14 @@ export function FilterButton({
     >
       <Icon icon={icon} className="text-text-muted" />
       <span className="truncate">{label}</span>
+      {count !== undefined && (
+        <span
+          aria-hidden
+          className="shrink-0 rounded-4 bg-accent px-5 py-2 type-mono-11-semibold-100 text-text-on-accent"
+        >
+          {count}
+        </span>
+      )}
       <Icon icon={ChevronDownIcon} className="text-text-muted" />
     </button>
   )

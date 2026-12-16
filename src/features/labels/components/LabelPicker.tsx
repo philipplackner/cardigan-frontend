@@ -8,10 +8,10 @@ import {
   Label as LabelBadge,
   LabelIcon,
   Option,
+  OptionListSkeleton,
   Popover,
   RefreshIcon,
   SearchIcon,
-  Skeleton,
   useIsPhoneLayout,
 } from '@/core/ui'
 import { normalizeText } from '@/core/utils/text'
@@ -20,8 +20,6 @@ import {
   type LabelPickerViewModel,
 } from '../hooks/useLabelPickerViewModel'
 import type { Label } from '../types'
-
-const SKELETON_ROWS = 4
 
 export type LabelPickerProps = {
   open: boolean
@@ -162,17 +160,8 @@ function PickerContent({ viewModel, onManageLabels }: PickerContentProps) {
         }
       />
       {status === 'loading' ? (
-        <div aria-busy className="flex flex-col gap-4">
-          {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-            <div
-              key={index}
-              aria-hidden
-              className="flex items-center gap-10 p-8 phone:px-6 phone:py-12"
-            >
-              <Skeleton className="size-16 rounded-4" />
-              <Skeleton className="h-12 w-[120px]" />
-            </div>
-          ))}
+        <div aria-busy>
+          <OptionListSkeleton />
         </div>
       ) : noMatch ? (
         <p className="p-8 type-sans-13-regular-145 text-text-muted">

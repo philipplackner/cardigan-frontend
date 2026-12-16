@@ -34,9 +34,11 @@ export function PageHeader({
           {meta}
         </span>
       )}
-      <span className="flex-1" />
       {actions && (
-        <div className="flex shrink-0 items-center gap-10">{actions}</div>
+        // Grows instead of shrinking, so a flexible action such as a search field gives way before the title.
+        <div className="flex shrink-0 grow items-center justify-end gap-10">
+          {actions}
+        </div>
       )}
     </header>
   )
