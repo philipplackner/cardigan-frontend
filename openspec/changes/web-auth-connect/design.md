@@ -113,11 +113,11 @@ Alternative: module-level state as in the skill. Rejected, because two tabs coul
 4. Call the shared refresh with the token this request failed with. It sends nothing when that token has been replaced and no refresh is running in any tab. If the current token is still the failed one afterwards, because this request joined a pass for an older token, call it once more. Waiting for it rejects at once when `init.signal` aborts. The refresh itself ignores that signal.
 5. If the `sessionId` changed while waiting, don't retry. Without a first response (step 2) throw `DataError('unauthorized', { status: 401 })`, otherwise return the first response.
 6. Refresh failed temporarily: throw its `DataError`. Refresh rejected: the session has ended, continue as in step 5.
-7. Retry once, with the same `init.signal`. If that answers 401 and the `sessionId` is unchanged, end the session as expired, post `ended` with reason `expired` and return the response. No logout request is sent (D27).
+7. Retry once, with the same `init.signal`. If that answers 401 and the `sessionId` is unchanged, end the session as expired, post `ended` with reason `expired` and return the response. No logout request is sent (D27). In this step and in step 2, if the current token is no longer the one this request was sent with, only return the response and keep the session (D33).
 
 **Shared refresh(failedToken)**, one promise per tab, run inside the tab lock. A call while it runs joins it, so a late 401 waits for a newer refresh (D25):
 1. If the session ended while waiting for the lock, stop.
-2. If the lock was taken when asked for (`waited`), wait up to `SHARED_RESULT_WAIT_MS` (1000) for the message of the tab that held it. A message that arrived while waiting for the lock counts. Adopt `refreshed`, pass on `refreshFailed`, stop on `ended`. With no message, go on. This step comes before the token check, so a late 401 also waits for a newer refresh in another tab.
+2. If the lock was taken when asked for (`waited`), wait up to `SHARED_RESULT_WAIT_MS` (1000) for the message of the tab that held it. A message that arrived while waiting for the lock counts. If the session ended or changed during the wait, stop, whatever message arrives. Otherwise adopt `refreshed`, pass on `refreshFailed`, stop on `ended`. With no message, go on. This step comes before the token check, so a late 401 also waits for a newer refresh in another tab.
 3. If the current token is not `failedToken`, stop. It was replaced and no refresh is running.
 4. Call `authApi.refresh()`.
 5. If the session ended in the meantime, drop the result and send no message.
@@ -127,9 +127,9 @@ Posting happens before the lock is released.
 
 **`ensureSession`** runs the same refresh once. Success → signed in. Rejected → `signedOut`, reason `none`. Temporary failure → `signedIn`, `hasToken: false`, `email: null`. Later calls return the current state.
 
-**`logIn` and `register`** run in the tab lock. On success they store token and user, give a new `sessionId` and post `signedIn`. On failure the state stays as it was.
+**`logIn` and `register`** run in the tab lock. On success they store token and user and post `signedIn`. They give a new `sessionId`, unless the tab is already signed in as the same user id. Then only the token is replaced, as for a `signedIn` message. On failure the state stays as it was.
 
-**`logOut`** sets `signedOut`/`none`, posts `ended`, then calls `authApi.logOut()` in the tab lock and ignores its failure. If this tab has received `signedIn` since the click when the lock is granted, the logout request isn't sent. The cookie then belongs to the newer log in, which wins (D4). Does nothing when already signed out.
+**`logOut`** sets `signedOut`/`none`, posts `ended`, then calls `authApi.logOut()` in the tab lock and ignores its failure. The request isn't sent when a newer log in has replaced the session since the click, from a `signedIn` message or from this tab's own `logIn` or `register`. The cookie then belongs to the newer log in, which wins (D4). The lock can be granted before the message arrives, so when the lock was taken (`waited`), `logOut` waits up to `LOG_OUT_WAIT_MS` (250) for a `signedIn` message before it sends. This is shorter than the wait for a refresh result: the message was posted before the lock was released, so only its delivery is outstanding, and every log in queued behind the logout waits too. When `signedIn` arrives while the logout request still waits, the tab signs in and posts the same `signedIn` message once more. Its earlier `ended` message may have signed out the tab that logged in, and this brings every tab back (D32). Does nothing when already signed out.
 
 **Email:** whenever the tab gets a new token while the email is `null`, from its own refresh or a `refreshed` message without a user, the session requests `GET /users/me` with `createRequests(this.fetchWithAuth)` and `currentUserDtoSchema`, one at a time. The result is dropped when the `sessionId` has changed. Failures are ignored.
 
@@ -274,6 +274,8 @@ Forms are named by their titles "Log in to Cardigan" and "Create your account". 
 - [A hanging refresh holds the lock, so login or logout waits] → limited to 30 s by the request timeout. Logout is immediate in the app.
 - [A frozen background tab misses the 1 s wait] → it refreshes itself with the current cookie, which is valid, at the cost of one extra rotation.
 - [A tab misses a `signedIn` message and later refreshes into another user's session] → `refreshed` carries the user when it is known, and a page restored from the cache reloads. A tab that misses the message completely isn't detected, so its requests then act on the other user's account. Checking the user with `GET /users/me` after every refresh would detect it. Accepted without the check (D29).
+- [A log in finished just before the click on "Log out", the lock is free again, but its message hasn't arrived] → the logout request is sent at once and ends the new session. A wait before every logout would close this, but a tab closed during it would never tell the backend. The window is a few milliseconds.
+- [A tab that logs in while another logs out is signed out for a moment] → the second `signedIn` message signs it in again, and it opens the board list.
 - [A mutation of the ended session finishes late and writes to the new cache] → nothing in this change has mutations. The connect chunks must check this when they add cache updates.
 - [Access tokens pass through a `BroadcastChannel`] → same origin only. A script that can read it could also call the API as the user.
 

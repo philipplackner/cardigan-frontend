@@ -72,5 +72,6 @@
 
 ## Workflow follow-up
 
+- `web-boards-connect` has to decide how search text survives the router's search parser (decisions.md D34).
 - Archive `web-api-client` before this change.
 - Archive this change after review.

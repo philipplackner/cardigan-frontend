@@ -116,7 +116,7 @@ A protected request that answers 401 SHALL cause one refresh and one retry with 
 - **THEN** no refresh is sent and the request is not repeated
 
 ### Requirement: The session ends when it can't be kept
-A refresh rejected with 401 `INVALID_REFRESH_TOKEN`, and a retried request that answers 401 again, SHALL end the session as expired in every open tab. The request SHALL fail with the kind `unauthorized`. After a retried request that answers 401, the app SHALL NOT send a logout request. The refresh cookie stays valid, so a reload may restore the session.
+A refresh rejected with 401 `INVALID_REFRESH_TOKEN`, and a retried request that answers 401 again with the current access token, SHALL end the session as expired in every open tab. The request SHALL fail with the kind `unauthorized`. After a retried request that answers 401, the app SHALL NOT send a logout request. The refresh cookie stays valid, so a reload may restore the session.
 
 #### Scenario: Refresh rejected
 - **WHEN** a protected request answers 401 and the refresh answers 401 `INVALID_REFRESH_TOKEN`
@@ -129,6 +129,13 @@ A refresh rejected with 401 `INVALID_REFRESH_TOKEN`, and a retried request that 
 #### Scenario: Retry answers 401
 - **WHEN** the refresh succeeds and the retried request answers 401
 - **THEN** no second refresh is sent and log in shows the session expired banner
+
+### Requirement: A 401 for a replaced token keeps the session
+When a request that has used its one refresh answers 401, but its access token has been replaced while it ran, the session SHALL stay active. The request SHALL fail with the kind `unauthorized` and SHALL NOT be sent again.
+
+#### Scenario: Token replaced during the retry
+- **WHEN** a retry runs with token B, another tab replaces B with C, and the retry then answers 401
+- **THEN** the request fails with the kind `unauthorized`, every tab stays signed in, and the next protected request carries C
 
 ### Requirement: Other refresh failures keep the session
 When a refresh fails for any reason other than 401 `INVALID_REFRESH_TOKEN`, the user SHALL stay signed in. The waiting requests SHALL fail with the kind and status of the failed refresh. A later protected request SHALL try a refresh again.
@@ -261,6 +268,13 @@ Log out in one tab SHALL sign out all tabs, showing log in without a banner. Log
 #### Scenario: Signed in on an unknown URL
 - **WHEN** a signed-in tab shows the blank page of an unknown URL and the user logs out in another tab
 - **THEN** the tab opens log in
+
+### Requirement: A log in wins over a log out at the same time
+When a log in or register in one tab succeeds while a log out in another tab still waits to send its request, the log in SHALL win. All tabs SHALL end up signed in as the user who logged in, and no logout request SHALL be sent.
+
+#### Scenario: Messages cross
+- **WHEN** Bob's log in finishes in one tab at the moment another tab logs out
+- **THEN** both tabs end up signed in as Bob and no logout request is sent
 
 ### Requirement: Log in elsewhere while the user is unknown
 A signed-in tab that doesn't know its user yet SHALL treat a log in elsewhere as a different user, unless it shows log in or register. Then it SHALL go to its own target page.

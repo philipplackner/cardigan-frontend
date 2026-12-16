@@ -57,6 +57,7 @@ These rules apply to every test below, unless the test says otherwise.
 | `web-session` > The session ends when it can't be kept > Refreshed before sending | A66, C25 |
 | `web-session` > The session ends when it can't be kept > Retry answers 401 | A22 |
 | `web-session` > The session ends when it can't be kept (in every open tab) | A56, C38 |
+| `web-session` > A 401 for a replaced token keeps the session > Token replaced during the retry | C77 |
 | `web-session` > Other refresh failures keep the session > Server error on refresh | A23 |
 | `web-session` > Other refresh failures keep the session > 401 that isn't from the backend | A24 |
 | `web-session` > Other refresh failures keep the session > Recovery | A25 |
@@ -88,6 +89,7 @@ These rules apply to every test below, unless the test says otherwise.
 | `web-session` > Session changes reach every tab > Log out in another tab | A39, A61 |
 | `web-session` > Session changes reach every tab > Log in in another tab | A40, A61 |
 | `web-session` > Session changes reach every tab > Different user | A41 |
+| `web-session` > A log in wins over a log out at the same time > Messages cross | C76 |
 | `web-session` > Log in elsewhere while the user is unknown > User not known yet | A67, C44 |
 | `web-session` > Session changes reach every tab > Unknown URL | A68 |
 | `web-session` > Session changes reach every tab > Signed in on an unknown URL | A70, C68 |
@@ -1442,3 +1444,23 @@ These rules apply to every test below, unless the test says otherwise.
 - Act: call `logOut()`. Then (a) the raw tab posts `signedIn` with `access-7` and Ann's user and releases the lock, or (b) it releases the lock without a message.
 - Expect: (a) no logout request is sent, and this tab is signed in and its next probe carries `access-7`. (b) One logout request is sent.
 - Must fail when: the queued logout runs anyway and revokes the session of the newer log in.
+
+### C76: A log in that crosses with a log out wins in every tab
+- Source: web-session > A log in wins over a log out at the same time > Messages cross; D32
+- Level: module, two sessions on shared in-memory tabs
+- Unit under test: `Session.logOut`, `Session.logIn`
+- Technique: race: both messages are under way at the same time
+- Arrange: tab A is signed in as Ann. Tab B's page load refresh answered 503, so it is signed in without a token. Tab B's log in as Bob, or as Ann (parameterized), is running and its response is held. Messages between the tabs arrive with a delay.
+- Act: release the log in response, and call `logOut()` in tab A after tab B has posted `signedIn` and before the message arrives.
+- Expect: in the end both tabs are signed in with the email of the user who logged in, and the next probe of each tab carries that log in's token. No logout request was sent.
+- Must fail when: tab A's `ended` message signs out the tab that just logged in, and nothing brings it back.
+
+### C77: A 401 for a token that was replaced meanwhile keeps the session
+- Source: web-session > A 401 for a replaced token keeps the session > Token replaced during the retry; D33
+- Level: module
+- Unit under test: `fetchWithAuth` with a raw tab
+- Technique: ordering, parameterized: a retry after a refresh, and a request that refreshed before it was sent
+- Arrange: the request's last send runs with `access-2` and is held. A raw tab records messages.
+- Act: the raw tab posts `refreshed` with `access-3` and `user` `null`. Then the held request answers 401.
+- Expect: the call fails with the kind `unauthorized` and isn't sent again. The state is still signed in with the same `sessionId`, no `ended` message was posted, and the next probe carries `access-3`.
+- Must fail when: every second 401 ends the session, whatever token it was sent with.

@@ -1,6 +1,6 @@
 # Decisions: web-auth-connect
 
-Confirmed with Philipp Lackner on 2026-12-16, through the orchestrator session "OpenSpec Wave 4 cross-session proposals" (rounds 1 and 2, including the final confirmation; D22–D25 in round 3, D26 in round 4). D27–D31 were decided on 2026-12-16 after the artifact review (review.md), before implementation.
+Confirmed with Philipp Lackner on 2026-12-16, through the orchestrator session "OpenSpec Wave 4 cross-session proposals" (rounds 1 and 2, including the final confirmation; D22–D25 in round 3, D26 in round 4). D27–D31 were decided on 2026-12-16 after the artifact review (review.md), before implementation. D32–D34 were decided the same day after the adversarial pass.
 
 **Workflow**: Test-first (careful-planning-tdd) — refresh, retry, session end, guard and redirects can be observed in tests, and mistakes are expensive. Decided once for all five parallel proposals. Includes the optional adversary pass. Docs, dependencies and configuration are `[plain]` tasks.
 
@@ -231,6 +231,27 @@ Connect the existing log in and register screens to the backend and give the app
 - **Alternatives**: Go through them one by one; the user makes the config edits.
 - **Why**: Each has one clear fix, and no check is loosened.
 - **Depends on**: D10
+
+### D32 — Log out and log in at the same moment
+- **Question**: A log out in one tab crosses with a log in that finishes in another. Which one wins?
+- **Decision**: The log in. All tabs end up signed in as the new user, and no logout request is sent.
+- **Alternatives**: The log out wins; accept a mixed result.
+- **Why**: Matches D4. Found by the adversarial pass.
+- **Depends on**: D4, D16
+
+### D33 — 401 for a token that was replaced meanwhile
+- **Question**: A retry answers 401, but another tab has replaced its token while it ran. Does the session end?
+- **Decision**: No. Only this request fails, as unauthorized, and it isn't sent a third time.
+- **Alternatives**: End the session as expired.
+- **Why**: The newest token may be fine. Found by the adversarial pass.
+- **Depends on**: D2, D24, D25
+
+### D34 — Query strings in `redirect`
+- **Question**: The router's search parser rewrites values such as `?q=1e3` to `?q=1000`. Must the query string survive exactly?
+- **Decision**: Not in this change. `web-boards-connect` settles it when it adds the search text to the board URL.
+- **Alternatives**: A custom search parser now; accept it for good.
+- **Why**: No page reads search values yet, and the parser affects all routes.
+- **Depends on**: D18
 
 ## Facts
 
