@@ -8,8 +8,11 @@ import {
 } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { createTestQueryClient } from '@/core/api/queryClient'
+import type { Session } from '@/core/auth/createSession'
 import { ToastProvider } from '@/core/ui'
 import { createAppRouter, routerDefaults } from '../router'
+
+const placeholderSession = {} as Session
 
 function renderRouter(router: AnyRouter, queryClient: QueryClient) {
   return render(
@@ -26,6 +29,7 @@ export function renderAppAt(path: string) {
   const queryClient = createTestQueryClient()
   const router = createAppRouter(
     queryClient,
+    placeholderSession,
     createMemoryHistory({ initialEntries: [path] }),
   )
   return { router, queryClient, ...renderRouter(router, queryClient) }
@@ -40,7 +44,7 @@ export function renderRouteTreeAt(routeTree: AnyRoute, path: string) {
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [path] }),
-    context: { queryClient },
+    context: { queryClient, session: placeholderSession },
     ...routerDefaults,
   })
   return { router, queryClient, ...renderRouter(router, queryClient) }
