@@ -236,10 +236,17 @@ Cards on the web board can be dragged within and across columns by mouse, touch 
 
 ### D33 — Tablet header
 - **Question**: How do the controls fit on tablets?
-- **Decision**: The search field shrinks first to a minimum width, then the board name is cut off.
+- **Decision**: The search field shrinks first to a minimum width, then the board name is cut off. D45 narrows this to windows of 834 px and wider.
 - **Alternatives**: Phone-style icons.
 - **Why**: Figma's tablet frame overlaps the two controls.
 - **Depends on**: —
+
+### D45 — Header below 834 px
+- **Question**: What happens where the wide header doesn't fit? In a check, the refresh and board menu buttons were cut off below about 740 px.
+- **Decision**: (a) Search and label filter become the icon buttons from the phone design, with the search field in its own row below. (b) The rest of the filter follows the phone design there too: the labels open in the bottom sheet, the chips sit above the result bar with a remove button, and the bar says "No cards match". The sidebar, the page header and the refresh button stay. (c) This applies below a window width of 834 px. At 834 px and wider, a window that isn't a phone keeps the wide controls. This replaces D33 below 834 px.
+- **Alternatives**: Hide the card count and key; also shorten "Labels"; accept the overflow; only the icons with the desktop popover; 768 px as the limit.
+- **Why**: User decision on 2026-12-16, after check M6 failed at 640 px.
+- **Depends on**: D33
 
 ### D34 — Board without columns
 - **Question**: What shows on a board without columns while filtered?

@@ -51,8 +51,31 @@ Results SHALL update with every typed letter and every label choice, at once and
 - **WHEN** the user types "token" into the search field
 - **THEN** the cards narrow after each letter and no request is sent
 
-### Requirement: Filter controls on tablet and desktop
-When the viewport is not a phone and the board has loaded, the header SHALL show a search field with the placeholder "Search cards" and a "Labels" button before the refresh button. With text, the field SHALL show an X named "Clear search" that clears it and keeps focus in the field. With selected labels, the "Labels" button SHALL be highlighted and show their count.
+### Requirement: Compact and wide filter controls
+The filter SHALL have compact controls on a phone and in any other viewport narrower than 834 px, else wide ones. With compact controls off a phone, the sidebar, page header and refresh button SHALL stay, the header SHALL show "Search cards" and "Filter by label" before refresh, and the search field SHALL have its own row below. The header SHALL NOT make the page scroll sideways, and controls SHALL NOT overlap. A switch between the two SHALL keep the search text and selected labels.
+
+#### Scenario: Narrow window
+- **WHEN** the board is shown at 700 px, not a phone, without a filter
+- **THEN** the page header has the buttons "Search cards", "Filter by label", "Refresh" and "Board actions" in this order, and neither a search field nor a "Labels" button shows
+
+#### Scenario: Just below the limit
+- **WHEN** the board is shown at 833 px, not a phone
+- **THEN** the compact controls show
+
+#### Scenario: At the limit
+- **WHEN** the board is shown at 834 px, not a phone
+- **THEN** the wide controls show
+
+#### Scenario: Labels in a narrow window
+- **WHEN** the user presses "Filter by label" at 700 px and checks `api`
+- **THEN** the bottom sheet shows with "Show {n} cards", and the chip `api` shows above the result bar with the button "Remove “api” from the filter"
+
+#### Scenario: Window gets narrower with a filter
+- **WHEN** the text is "token", `api` is selected, and the window shrinks from 1440 px to 700 px
+- **THEN** the search field is open and contains "token", `api` is still selected, and the same cards show
+
+### Requirement: Wide filter controls
+With wide controls, once the board has loaded, the header SHALL show a search field with the placeholder "Search cards" and a "Labels" button before the refresh button. With text, the field SHALL show an X named "Clear search" that clears it and keeps focus in the field. With selected labels, the "Labels" button SHALL be highlighted and show their count.
 
 #### Scenario: Clear the text
 - **WHEN** the field contains "token" and the user presses "Clear search"
@@ -62,8 +85,8 @@ When the viewport is not a phone and the board has loaded, the header SHALL show
 - **WHEN** `api` is selected
 - **THEN** the "Labels" button is highlighted and shows 1
 
-### Requirement: Header on narrow widths
-When the header is too narrow, the search field SHALL shrink first, from 240 px down to 140 px. Only then SHALL the board name be cut off with an ellipsis. The controls SHALL NOT overlap.
+### Requirement: Narrow header with wide controls
+With wide controls, when the header is too narrow, the search field SHALL shrink first, from 240 px down to 140 px. Only then SHALL the board name be cut off with an ellipsis. The controls SHALL NOT overlap.
 
 #### Scenario: Tablet
 - **WHEN** the board is shown at 834 px
@@ -73,38 +96,38 @@ When the header is too narrow, the search field SHALL shrink first, from 240 px 
 - **WHEN** the header is so narrow that the board name is cut off with an ellipsis
 - **THEN** the search field is 140 px wide, and no controls overlap
 
-### Requirement: Filter controls on phones
-On a phone, once the board has loaded, the app bar SHALL show a "Search cards" button and a "Filter by label" button before the board menu. The filter button's name SHALL add "1 label selected" or "{n} labels selected" and it SHALL show the count when labels are selected.
+### Requirement: Compact filter controls
+With compact controls, once the board has loaded, the app bar on a phone, and the page header otherwise, SHALL show a "Search cards" button and a "Filter by label" button before the board menu. The filter button's name SHALL add "1 label selected" or "{n} labels selected" and it SHALL show the count when labels are selected.
 
 #### Scenario: Nothing selected
 - **WHEN** the board is shown on a phone without a filter
 - **THEN** the app bar has the buttons "Search cards", "Filter by label" and "Board actions"
 
 #### Scenario: Two labels selected
-- **WHEN** `api` and `bug` are selected on a phone
+- **WHEN** `api` and `bug` are selected with compact controls
 - **THEN** the filter button is named "Filter by label, 2 labels selected" and shows 2
 
-### Requirement: Phone search field
-The app bar's "Search cards" button SHALL open a search field below the app bar with focus. Pressing it again SHALL close the field and clear the text. The field's X "Clear search" SHALL always show, SHALL clear the text and SHALL NOT close the field. Selected labels SHALL stay in both cases. A board shown with a search text SHALL start with the field open.
+### Requirement: Compact search field
+With compact controls, the "Search cards" button SHALL open a search field below the app bar or page header with focus. Pressing it again SHALL close the field and clear the text. The field's X "Clear search" SHALL always show, SHALL clear the text and SHALL NOT close the field. Selected labels SHALL stay in both cases. A board shown with a search text SHALL start with the field open.
 
 #### Scenario: X on an empty field
 - **WHEN** the open field is empty and the user presses "Clear search"
 - **THEN** the field stays open
 
 #### Scenario: Closing
-- **WHEN** the field contains "token", `api` is selected, and the user presses the app bar's "Search cards"
+- **WHEN** the field contains "token", `api` is selected, and the user presses the "Search cards" button
 - **THEN** the field closes, the text no longer filters, and `api` still filters
 
 #### Scenario: Shrinking a wide window
-- **WHEN** the user types "token" at 1440 px, clears it, and the window then shrinks to phone size
+- **WHEN** the user types "token" at 1440 px, clears it, and the window then shrinks until the compact controls show
 - **THEN** the search field is closed
 
 #### Scenario: Starting with a text
-- **WHEN** the board opens on a phone with the search text "token"
+- **WHEN** the board opens with compact controls and the search text "token"
 - **THEN** the field is open and contains "token"
 
 ### Requirement: Label list in a popover
-On tablet and desktop, "Labels" SHALL open a popover "Filter by label" with a "Find a label" field, the user's labels as checkboxes in the loaded order, the text "Shows cards with any selected label" and "Clear". "Find a label" SHALL work as in `web-labels` *Picker search*, including its no-match text, and SHALL be empty each time the popover opens. "Clear" SHALL unselect all labels and keep the popover open.
+With wide controls, "Labels" SHALL open a popover "Filter by label" with a "Find a label" field, the user's labels as checkboxes in the loaded order, the text "Shows cards with any selected label" and "Clear". "Find a label" SHALL work as in `web-labels` *Picker search*, including its no-match text, and SHALL be empty each time the popover opens. "Clear" SHALL unselect all labels and keep the popover open.
 
 #### Scenario: Select a label
 - **WHEN** the user opens the popover and checks `api`
@@ -119,7 +142,7 @@ On tablet and desktop, "Labels" SHALL open a popover "Filter by label" with a "F
 - **THEN** no label is selected, "token" still filters, and the popover stays open
 
 ### Requirement: Label list in a sheet
-On a phone, "Filter by label" SHALL open a bottom sheet with that title, the text "Any selected label", the user's labels as checkboxes, "Clear" and "Show {n} cards", where {n} is the number of matching cards, or of all cards without a filter. Choices SHALL apply at once. "Show {n} cards" SHALL only close the sheet. "Clear" SHALL unselect all labels and keep the sheet open.
+With compact controls, "Filter by label" SHALL open a bottom sheet with that title, the text "Any selected label", the user's labels as checkboxes, "Clear" and "Show {n} cards", where {n} is the number of matching cards, or of all cards without a filter. Choices SHALL apply at once. "Show {n} cards" SHALL only close the sheet. "Clear" SHALL unselect all labels and keep the sheet open.
 
 #### Scenario: Count on the button
 - **WHEN** the user checks a label that matches exactly one card
@@ -179,40 +202,40 @@ After a successful load of the label list, selected labels that are not in it SH
 - **THEN** the cards are filtered by that label right away
 
 ### Requirement: Result bar
-While a filter is active, a bar SHALL show "{n} of {total} cards match", "{total}" being all cards of the board. Without a match it SHALL show "No cards match your search" on tablet and desktop when a search text is set, and "No cards match" otherwise. Changes of this text SHALL be announced to screen readers. Without a filter, the bar SHALL NOT show.
+While a filter is active, a bar SHALL show "{n} of {total} cards match", "{total}" being all cards of the board. Without a match it SHALL show "No cards match your search" with wide controls when a search text is set, and "No cards match" otherwise. Changes of this text SHALL be announced to screen readers. Without a filter, the bar SHALL NOT show.
 
 #### Scenario: One match
 - **WHEN** one of 12 cards matches
 - **THEN** the bar reads "1 of 12 cards match"
 
-#### Scenario: No match for a text on desktop
+#### Scenario: No match for a text with wide controls
 - **WHEN** the text "websocket" matches no card at 1440 px
 - **THEN** the bar reads "No cards match your search"
 
-#### Scenario: No match for labels on desktop
+#### Scenario: No match for labels with wide controls
 - **WHEN** only labels are selected and no card matches at 1440 px
 - **THEN** the bar reads "No cards match"
 
-#### Scenario: No match on a phone
-- **WHEN** the text "websocket" matches no card on a phone
+#### Scenario: No match with compact controls
+- **WHEN** the text "websocket" matches no card with compact controls
 - **THEN** the bar reads "No cards match"
 
 ### Requirement: Active filters
-The selected labels SHALL show as chips sorted as in shared `api-conventions` *Label list order*, in a row that scrolls sideways when it is too long. On tablet and desktop, the chips SHALL be in the result bar after the search text in quotes (“token”), without a remove button. On a phone, they SHALL be above the result bar, each with a button "Remove “{name}” from the filter".
+The selected labels SHALL show as chips sorted as in shared `api-conventions` *Label list order*, in a row that scrolls sideways when it is too long. With wide controls, the chips SHALL be in the result bar after the search text in quotes (“token”), without a remove button. With compact controls, they SHALL be above the result bar, each with a button "Remove “{name}” from the filter".
 
-#### Scenario: Desktop
+#### Scenario: Chips with wide controls
 - **WHEN** the text is "token" and `web` and `api` are selected at 1440 px
 - **THEN** the bar shows “token”, then the chips `api` and `web`
 
-#### Scenario: Remove a chip on a phone
-- **WHEN** `api` and `web` are selected on a phone and the user presses "Remove “api” from the filter"
+#### Scenario: Remove a chip with compact controls
+- **WHEN** `api` and `web` are selected with compact controls and the user presses "Remove “api” from the filter"
 - **THEN** only `web` is selected
 
 ### Requirement: Clear filters
-"Clear filters" in the result bar SHALL clear the search text and all selected labels. An open phone search field SHALL stay open.
+"Clear filters" in the result bar SHALL clear the search text and all selected labels. With compact controls, an open search field SHALL stay open.
 
-#### Scenario: Clear on a phone
-- **WHEN** the text is "token", `api` is selected, the phone search field is open, and the user presses "Clear filters"
+#### Scenario: Clear with compact controls
+- **WHEN** the text is "token", `api` is selected, the search field of the compact controls is open, and the user presses "Clear filters"
 - **THEN** all cards show, the bar is gone, and the empty search field is still open
 
 ### Requirement: Columns while filtered

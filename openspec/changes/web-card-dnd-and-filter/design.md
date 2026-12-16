@@ -162,7 +162,7 @@ export function useBoardFilter(params: {
 export type BoardFilterAction =
   | { type: 'searchChange'; text: string }
   | { type: 'searchClear' }        // the X
-  | { type: 'searchToggle' }       // the phone icon
+  | { type: 'searchToggle' }       // the icon of the compact controls
   | { type: 'labelToggle'; labelId: string }
   | { type: 'labelsClear' }
   | { type: 'filterClear' }        // "Clear filters"
@@ -170,7 +170,7 @@ export type BoardFilterAction =
 
 - The hook keeps its own copy, so the text field never waits for the router. Each change is reported to the host at once.
 - The host's `filter` is compared by value. Two filters are equal when their texts are identical and they have the same set of label IDs, in any order. The host must not trim or otherwise change a reported filter. A value the hook reported and the host hasn't handed back yet is only a late echo, so it is ignored, also while the user types on. Once the host has handed back the newest reported value, every different value replaces the copy, also one that was reported earlier.
-- `isSearchOpen` is true whenever the text isn't empty, so a phone never has a hidden active search. For an empty text the hook remembers an `open` flag. On a phone (`useIsPhoneLayout`), `searchToggle` opens, or closes and clears the text, and a text emptied by `searchChange`, `searchClear`, `filterClear` or a new filter from the host leaves the field as it was shown. On wider layouts, emptying the text sets the flag to false. `labelsClear` never changes it.
+- `isSearchOpen` is true whenever the text isn't empty, so the compact controls never have a hidden active search. For an empty text the hook remembers an `open` flag. With compact controls (`useHasCompactFilter`, section 8), `searchToggle` opens, or closes and clears the text, and a text emptied by `searchChange`, `searchClear`, `filterClear` or a new filter from the host leaves the field as it was shown. With wide controls, emptying the text sets the flag to false. `labelsClear` never changes it.
 - When `labelList` is `ready` and `isConfirmed`, `dropGoneLabelIds` applies to the returned filter, and the reduced filter is reported to the host once.
 
 ### 6. View model and screen state (`hooks/useBoardViewModel.ts`, `hooks/boardViewReducer.ts`)
@@ -235,18 +235,20 @@ export function scrollableSides(scroll: { left: number; clientWidth: number; scr
 | Component | Props | Notes |
 |---|---|---|
 | `components/BoardSearchField.tsx` | `{ text; onChange(text); onClear(); isClearAlwaysShown?: boolean; autoFocus?: boolean; className? }` | `Input` with search icon, `type="text"`, name and placeholder "Search cards", X "Clear search". Clearing keeps focus in the field. |
-| `components/LabelFilter.tsx` | `{ labelList; selectedIds; matchCount; onToggle(id); onClear() }` | The button with its popover, or the app bar icon with its sheet, by `useIsPhoneLayout`. Renders nothing when `ready` without labels. |
-| `components/FilterBar.tsx` | `{ filter: BoardViewState['filter']; onAction }` | Result bar, and the phone's chip row above it. |
+| `components/LabelFilter.tsx` | `{ labelList; selectedIds; matchCount; onToggle(id); onClear() }` | The button with its popover, or the icon button with its sheet, by `useHasCompactFilter`. Renders nothing when `ready` without labels. |
+| `components/FilterBar.tsx` | `{ filter: BoardViewState['filter']; onAction }` | Result bar, and the chip row of the compact controls above it. |
 
+- **Compact or wide (D45):** the compact controls show on a phone and in every other window narrower than 834 px, the wide ones otherwise. The limit is one named value, `WIDE_FILTER_MIN_WIDTH`, next to `PHONE_MEDIA_QUERY` in `src/core/ui/useIsPhoneLayout.ts`. A hook `useHasCompactFilter` there combines both with `matchMedia`, so tests can simulate a width. It needs no variant in `theme.css`, because only the choice of the controls depends on it. All filter parts use this hook. The app bar, the sidebar, the page header and the edge hint keep following the phone layout (`useIsPhoneLayout` and the `phone` variant).
+- In a window with compact controls that isn't a phone, the two icon buttons sit in the page header before the refresh button.
 - The search field and the label filter render once, for the current layout, so there is never a second copy in the hidden header. They show only when the board is ready.
-- The phone's search field and chip row are in the board's content area, below the app bar and above the result bar. The field takes focus when the user opens it, not when the board starts with a text.
+- The search field and chip row of the compact controls are in the board's content area, below the app bar or page header and above the result bar. The field takes focus when the user opens it, not when the board starts with a text.
 - The text of the result bar sits in a `role="status"` element with `data-testid="filter-result"` that is always mounted while the board is ready, and is empty without a filter. Otherwise the first result wouldn't be announced.
 - "Find a label" text belongs to the popover and resets when it closes. It uses `containsFolded`.
 - `BoardColumn` gets `totalCount: number` and `isFiltered: boolean`, and shows no "Add card" while filtered, and no "No matching cards" box while its quick add is open. The drop line then shows where the box would be. `BoardColumns` gets `trailing={null}` for a hidden "Add column".
 
 Roles and names the tests use, on top of the existing ones:
 - Textboxes "Search cards" and "Find a label". Button "Clear search".
-- Wide label button: "Labels", or "Labels, 1 label selected" and "Labels, {n} labels selected". Phone: "Filter by label" with the same endings. The phone search button is "Search cards" with `aria-expanded`.
+- Wide label button: "Labels", or "Labels, 1 label selected" and "Labels, {n} labels selected". Compact: "Filter by label" with the same endings. The compact search button is "Search cards" with `aria-expanded`.
 - The popover and the sheet are dialogs named "Filter by label". Options are checkboxes named by the label. Buttons "Clear", "Show {n} cards", "Try again", "Clear filters", "Remove “{name}” from the filter".
 - The loading list has `aria-busy="true"`, and its skeleton rows are `aria-hidden`.
 - Card tiles keep their names. The visible column count is plain text such as "1/4".
@@ -279,7 +281,7 @@ New keys go into `src/features/boards/i18n/boardView.json`. The wording is in de
 
 - `createInMemoryBoardViewDataAccess` gets `moveCard` (dense positions, `outOfRange`, `notFound`, the response of both columns), descriptions on cards, and `calls(method)`, which returns the argument lists of all calls so far. `failNext`, `applyThenFailNext` and `holdNext` work for `moveCard`, and can be called several times to prepare several calls in a row.
 - `sampleBoardContent.ts`: cards get `description: ''`, except `CRD-112`, whose description contains "keyboard" so that the search by description has one hit.
-- `renderBoardView` gets options `filter`, `labelList` and `isPhone` (installs the `matchMedia` stub, default false). It keeps the filter in state like a host, records `onFilterChange`, uses the seven Figma labels as a `ready` and confirmed list by default, and returns `setFilter`, `setLabelList`, `leaveBoard()`, which replaces the board view with another page under the same providers, and `returnToBoard()`, which mounts it again.
+- `renderBoardView` gets options `filter`, `labelList` and `isPhone` (installs the `matchMedia` stub, default false). The stub can also be set to a width, for the limit of 834 px. It keeps the filter in state like a host, records `onFilterChange`, uses the seven Figma labels as a `ready` and confirmed list by default, and returns `setFilter`, `setLabelList`, `leaveBoard()`, which replaces the board view with another page under the same providers, and `returnToBoard()`, which mounts it again.
 - **Acceptance level:** feature level through `renderBoardView`, in `boardView/cardDragAndFilter.acceptance.test.tsx`, as there is no route (same approach as the labels change). They use only roles, names and the test IDs above. Route-level tests come with web-boards-connect.
 - Keyboard drags are tested with `user-event`. The sensor starts listening one timer tick after the lift, so a test has to let that tick pass before the next key.
 - The scrollable board area has `data-testid="board-content"`. Tests use it to fire `scroll` events and to stub its rectangle.
@@ -292,7 +294,6 @@ New keys go into `src/features/boards/i18n/boardView.json`. The wording is in de
 - [After a lost response the toast says the card is back, and the reload then shows it at the new place] → Accepted in D7.
 - [A move into a column is saved but its response is lost, and the user deletes that column before the reload ends: the card is deleted too, without being counted in the dialog] → Accepted by the user on 2026-12-16. The delete button is disabled only while moves are unsaved.
 - [Ending the session with `queryClient.clear()` is required for dropping waiting moves] → Listed as a dependency on web-auth-connect, together with closing open toasts. A test covers `clear()`. The toast can only be tested in web-auth-connect, which connects the session to the app.
-- [Between 640 px and about 750 px, the wide header leaves little room for the board name] → Accepted with D33. Checked by hand at 640 px and raised with the user if the name becomes unreadable.
 - [A board with thousands of cards and long descriptions] → Folded text is cached per card. The first search after a load folds everything once.
 - [Reload while a move of another board view change is running] → Unsaved moves are replayed on whatever the cache holds, so the order of responses doesn't matter.
 
