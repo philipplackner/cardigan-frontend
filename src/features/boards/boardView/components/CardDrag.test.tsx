@@ -46,6 +46,12 @@ const rename = (name: string, newName: string) => (columns: BoardColumn[]) =>
     column.name === name ? { ...column, name: newName } : column,
   )
 
+const withoutCard = (number: number) => (columns: BoardColumn[]) =>
+  columns.map((column) => ({
+    ...column,
+    cards: column.cards.filter((card) => card.number !== number),
+  }))
+
 describe('deleting the board while moves are unsaved', () => {
   async function setupWithDelete() {
     const view = await setup()
@@ -391,11 +397,18 @@ describe('a column with an open quick add', () => {
 })
 
 describe('a board that changes during a keyboard move', () => {
-  async function liftDuringRefresh(keys: ('Space' | 'Right')[]) {
+  type Keys = ('Space' | 'Right')[]
+  type View = Awaited<ReturnType<typeof setup>>
+
+  async function liftDuringRefresh(keys: Keys) {
     const view = await setup()
+    return { ...view, ...(await liftOn(view, 115, keys)) }
+  }
+
+  async function liftOn(view: View, number: number, keys: Keys) {
     const releaseLoad = view.boardView.holdNext('loadBoard')
     await view.user.click(view.refreshButton())
-    await view.pressOn(115, ...keys)
+    await view.pressOn(number, ...keys)
     const changeAndLoad = async (
       change: (columns: BoardColumn[]) => BoardColumn[],
     ) => {
@@ -405,19 +418,14 @@ describe('a board that changes during a keyboard move', () => {
         expect(view.refreshButton()).not.toHaveAttribute('aria-busy', 'true'),
       )
     }
-    return { ...view, changeAndLoad }
+    return { changeAndLoad }
   }
 
   // tests.md: web-card-dnd-and-filter C53
   it('moves a target past the new end to the end and announces it', async () => {
     const view = await liftDuringRefresh(['Space', 'Right'])
 
-    await view.changeAndLoad((columns) =>
-      columns.map((column) => ({
-        ...column,
-        cards: column.cards.filter((card) => card.number !== 106),
-      })),
-    )
+    await view.changeAndLoad(withoutCard(106))
 
     expect(view.announcement()).toBe('CRD-115, position 2 of 2 in Review.')
     expect(isBefore(view.tile(104), view.indicatorIn('Review'))).toBe(true)
@@ -426,6 +434,20 @@ describe('a board that changes during a keyboard move', () => {
     await waitFor(() =>
       expect(view.sent()).toEqual([moveCall(115, 'Review', 1)]),
     )
+    await settle()
+
+    // In the card's own column
+    const second = await liftOn(view, 127, ['Space'])
+    expect(view.announcement()).toMatch(/^Picked up CRD-127\. Position 4 of 4 /)
+
+    await second.changeAndLoad(withoutCard(124))
+
+    expect(view.announcement()).toBe('CRD-127, position 3 of 3 in To do.')
+    expect(view.indicators()).toHaveLength(0)
+
+    await view.press('Space')
+    await settle()
+    expect(view.sent()).toHaveLength(1)
   })
 
   // tests.md: web-card-dnd-and-filter C53
@@ -488,6 +510,25 @@ describe('a board that changes during a keyboard move', () => {
     await view.press('Space')
     await waitFor(() =>
       expect(view.sent()).toEqual([moveCall(115, 'Review', 2)]),
+    )
+    await settle()
+
+    // With a target that isn't at the end of its column
+    const second = await liftOn(view, 118, ['Space', 'Right'])
+    expect(view.announcement()).toBe('CRD-118, position 1 of 3 in In progress.')
+
+    await second.changeAndLoad(withoutCard(200))
+
+    expect(view.cardsIn('Done')).toEqual([101, 102, 103])
+    expect(view.announcement()).toBe('CRD-118, position 1 of 3 in In progress.')
+    expect(isBefore(view.indicatorIn('In progress'), view.tile(109))).toBe(true)
+
+    await view.press('Space')
+    await waitFor(() =>
+      expect(view.sent()).toEqual([
+        moveCall(115, 'Review', 2),
+        moveCall(118, 'In progress', 0),
+      ]),
     )
   })
 })

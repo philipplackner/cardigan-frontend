@@ -1446,6 +1446,8 @@ describe('the search field on a phone', () => {
     expect(board.button('Clear search')).toBeInTheDocument()
 
     await board.user.type(board.searchField(), 'token')
+    expect(board.searchField()).toHaveValue('token')
+    expect(board.shownCards()).toEqual([127, 109])
     await board.user.click(board.button('Clear search'))
     expect(board.searchField()).toHaveValue('')
 
@@ -1787,12 +1789,23 @@ describe('the board while filtered', () => {
     const removeWeb = board.button('Remove “web” from the filter')
     expect(isBefore(removeApi, removeWeb)).toBe(true)
     expect(isBefore(removeWeb, screen.getByTestId('filter-result'))).toBe(true)
+    // Card tiles show label names too
+    const outsideCards = (label: string) =>
+      screen
+        .queryAllByText(label)
+        .filter(
+          (element) => !screen.getByTestId('board-content').contains(element),
+        )
+    expect(outsideCards('api')).toHaveLength(1)
+    expect(outsideCards('web')).toHaveLength(1)
 
     await board.user.click(removeApi)
 
     expect(screen.getAllByRole('button', { name: /^Remove/ })).toEqual([
       board.button('Remove “web” from the filter'),
     ])
+    expect(outsideCards('api')).toHaveLength(0)
+    expect(outsideCards('web')).toHaveLength(1)
     expect(board.onFilterChange).toHaveBeenLastCalledWith({
       text: '',
       labelIds: labelIds('web'),

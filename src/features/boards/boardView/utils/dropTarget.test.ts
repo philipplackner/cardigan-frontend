@@ -73,7 +73,7 @@ describe('targetAtPoint', () => {
     const wide = { left: 0, right: 616, top: 50, bottom: 900 }
     const two = [
       box('first', 0, 300, 50, [{ id: 'a', top: 100, bottom: 200 }]),
-      box('second', 316, 616, 50),
+      box('second', 316, 616, 66),
     ]
     const columnAt = (x: number, y: number) =>
       targetAtPoint(two, wide, { x, y }, 'other')?.columnId ?? null
@@ -95,12 +95,17 @@ describe('targetAtPoint', () => {
     })
 
     it.each([
-      [49, null],
-      [50, 'first'],
-      [900, 'first'],
-      [901, null],
-    ])('finds the column at y = %i', (y, expected) => {
-      expect(columnAt(150, y)).toBe(expected)
+      [49, false, false],
+      [50, true, false],
+      [65, true, false],
+      [66, true, true],
+      [900, true, true],
+      [901, false, false],
+    ])('finds the column at y = %i', (y, isInFirst, isInSecond) => {
+      expect(columnAt(150, y)).toBe(isInFirst ? 'first' : null)
+      expect(targetAtPoint(two, wide, { x: 466, y }, 'other')).toEqual(
+        isInSecond ? { columnId: 'second', index: 0 } : null,
+      )
     })
 
     it('finds nothing without columns', () => {
@@ -180,7 +185,9 @@ describe('scrollableSides', () => {
   it.each([
     [0, 1240, { left: false, right: true }],
     [0.5, 1240, { left: false, right: true }],
+    [1, 1240, { left: false, right: true }],
     [400, 1240, { left: true, right: true }],
+    [849, 1240, { left: true, right: false }],
     [849.5, 1240, { left: true, right: false }],
     [850, 1240, { left: true, right: false }],
     [0, 390, { left: false, right: false }],

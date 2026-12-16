@@ -337,7 +337,7 @@ describe('messages of failed moves', () => {
 describe('reload', () => {
   // tests.md: web-card-dnd-and-filter C23
   it('loads the board once after several failures and not after a later success', async () => {
-    const { boardView, load, loads, mountQueue } = setup()
+    const { boardView, load, loads, mountQueue, release } = setup()
     await load()
     boardView.failNext('moveCard', OTHER)
     boardView.failNext('moveCard', OTHER)
@@ -352,6 +352,38 @@ describe('reload', () => {
     await waitFor(() => expect(queue.pending()).toEqual([]))
     await settle()
     expect(loads()).toBe(2)
+
+    // A move that fails during a reload needs its own one after the last move
+    boardView.failNext('moveCard', OTHER)
+    const releaseLoad = boardView.holdNext('loadBoard')
+    await queue.start(move118Down)
+    expect(loads()).toBe(3)
+    boardView.failNext('moveCard', STALE)
+    const releaseStale = boardView.holdNext('moveCard')
+    const releaseLast = boardView.holdNext('moveCard')
+    await queue.start(move101Down, move104ToDone)
+    await release(releaseStale)
+    await release(releaseLoad)
+    expect(queue.pending()).toEqual([move104ToDone])
+    expect(loads()).toBe(3)
+    expect(queue.messages.onStale).not.toHaveBeenCalled()
+
+    await release(releaseLast)
+    expect(loads()).toBe(4)
+    expect(queue.messages.onStale.mock.calls).toEqual([[move101Down]])
+
+    boardView.failNext('moveCard', OTHER)
+    await queue.start(move118Down)
+    await waitFor(() => expect(loads()).toBe(5))
+    await settle()
+    expect(queue.messages.onStale.mock.calls).toEqual([[move101Down]])
+    expect(queue.messages.onFailed.mock.calls).toEqual([
+      [move115ToReview, 'In progress'],
+      [move118Down, 'To do'],
+      [move118Down, 'To do'],
+      [move118Down, 'To do'],
+    ])
+    expect(queue.messages.onReloadFailed).not.toHaveBeenCalled()
   })
 
   // tests.md: web-card-dnd-and-filter C23
@@ -561,8 +593,15 @@ describe('sending', () => {
 
   // tests.md: web-card-dnd-and-filter C26
   it('sends the index of the drop when the board isn’t cached', async () => {
-    const { queryClient, sent, release, releaseFirst } =
-      await startBehindHeldMove()
+    const {
+      queryClient,
+      sent,
+      loads,
+      pending,
+      messages,
+      release,
+      releaseFirst,
+    } = await startBehindHeldMove()
 
     act(() =>
       queryClient.removeQueries({
@@ -578,6 +617,10 @@ describe('sending', () => {
       sampleColumnId('Done'),
       1,
     ])
+    await waitFor(() => expect(pending()).toEqual([]))
+    await settle()
+    expectNoMessages(messages)
+    expect(loads()).toBe(1)
   })
 
   // tests.md: web-card-dnd-and-filter C28
