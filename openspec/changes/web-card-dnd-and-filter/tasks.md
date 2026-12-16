@@ -32,7 +32,7 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 - [x] 6.1 [scaffold] Add `utils/dropTarget.ts` (`targetAtPoint`, `targetForKey`, `targetOfCard`, `autoScrollSpeed`, `scrollableSides`, design.md section 7) with stub bodies. Verify with `npm run typecheck`.
 - [x] 6.2 [red] Write C12–C16 and C45 as `utils/dropTarget.test.ts`.
-- [ ] 6.3 [green] Implement the functions of 6.1. Verify with the tests of 6.2 passing.
+- [x] 6.3 [green] Implement the functions of 6.1. Verify with the tests of 6.2 passing.
 
 ## 7. Design system parts
 
