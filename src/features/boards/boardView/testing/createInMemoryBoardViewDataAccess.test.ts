@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { createInMemoryBoardsDataAccess } from '../../testing/createInMemoryBoardsDataAccess'
 import { sampleBoards } from '../../testing/sampleBoards'
-import { BoardViewError, type BoardDetail } from '../types'
+import {
+  BoardViewError,
+  type BoardDetail,
+  type BoardViewDataAccess,
+} from '../types'
 import { createInMemoryBoardViewDataAccess } from './createInMemoryBoardViewDataAccess'
-import { CARDIGAN_BOARD_ID } from './sampleBoardContent'
+import {
+  CARDIGAN_BOARD_ID,
+  sampleCardId,
+  sampleColumnId,
+} from './sampleBoardContent'
 
 function setup() {
   const boards = createInMemoryBoardsDataAccess()
@@ -203,5 +211,189 @@ describe('createInMemoryBoardViewDataAccess', () => {
     const board = await boardView.loadBoard(CARDIGAN_BOARD_ID)
     expect(names(board)).toEqual(['Done', 'To do', 'In progress', 'Review'])
     expect(positions(board)).toEqual([0, 1, 2, 3])
+  })
+})
+
+type MoveCardCall = Parameters<BoardViewDataAccess['moveCard']>
+
+describe('moveCard of the in-memory data access', () => {
+  const REVIEW = sampleColumnId('Review')
+  const TO_DO = sampleColumnId('To do')
+  const IN_PROGRESS = sampleColumnId('In progress')
+
+  // tests.md: web-card-dnd-and-filter C09
+  it('resolves with all cards of the source and the target column', async () => {
+    const { boardView } = setup()
+
+    const cards = await boardView.moveCard(
+      CARDIGAN_BOARD_ID,
+      sampleCardId(115),
+      REVIEW,
+      1,
+    )
+
+    const listed = cards.map((card) => [
+      card.columnId,
+      card.number,
+      card.position,
+    ])
+    expect(listed).toHaveLength(5)
+    expect(listed).toEqual(
+      expect.arrayContaining([
+        [IN_PROGRESS, 109, 0],
+        [IN_PROGRESS, 112, 1],
+        [REVIEW, 104, 0],
+        [REVIEW, 115, 1],
+        [REVIEW, 106, 2],
+      ]),
+    )
+    const before = await setup().boardView.loadBoard(CARDIGAN_BOARD_ID)
+    const descriptions = new Map(
+      before.columns
+        .flatMap((column) => column.cards)
+        .map((card) => [card.id, card.description]),
+    )
+    expect(descriptions.get(sampleCardId(112))).toContain('keyboard')
+    for (const card of cards) {
+      expect(card.description).toBe(descriptions.get(card.id))
+    }
+    const stored = await boardView.loadBoard(CARDIGAN_BOARD_ID)
+    expect(stored.columns[2]?.cards.map((card) => card.number)).toEqual([
+      104, 115, 106,
+    ])
+  })
+
+  // tests.md: web-card-dnd-and-filter C09
+  it('lists every card once for a move within a column', async () => {
+    const cards = await setup().boardView.moveCard(
+      CARDIGAN_BOARD_ID,
+      sampleCardId(118),
+      TO_DO,
+      2,
+    )
+
+    expect(
+      [...cards]
+        .sort((a, b) => a.position - b.position)
+        .map((card) => [card.columnId, card.number, card.position]),
+    ).toEqual([
+      [TO_DO, 121, 0],
+      [TO_DO, 124, 1],
+      [TO_DO, 118, 2],
+      [TO_DO, 127, 3],
+    ])
+  })
+
+  // tests.md: web-card-dnd-and-filter C10
+  it.each([
+    ['the end of another column', 115, 2],
+    ['the last place of its own column', 104, 1],
+  ])('accepts %s', async (_, number, position) => {
+    await expect(
+      setup().boardView.moveCard(
+        CARDIGAN_BOARD_ID,
+        sampleCardId(number),
+        REVIEW,
+        position,
+      ),
+    ).resolves.toEqual(expect.any(Array))
+  })
+
+  // tests.md: web-card-dnd-and-filter C10
+  it.each<[string, MoveCardCall, 'outOfRange' | 'notFound']>([
+    [
+      'past the end of another column',
+      [CARDIGAN_BOARD_ID, sampleCardId(115), REVIEW, 3],
+      'outOfRange',
+    ],
+    [
+      'below 0',
+      [CARDIGAN_BOARD_ID, sampleCardId(115), REVIEW, -1],
+      'outOfRange',
+    ],
+    [
+      'past the last place of its own column',
+      [CARDIGAN_BOARD_ID, sampleCardId(104), REVIEW, 2],
+      'outOfRange',
+    ],
+    ['of an unknown card', [CARDIGAN_BOARD_ID, 'gone', REVIEW, 0], 'notFound'],
+    [
+      'to an unknown column',
+      [CARDIGAN_BOARD_ID, sampleCardId(115), 'gone', 0],
+      'notFound',
+    ],
+    ['on an unknown board', ['gone', sampleCardId(115), REVIEW, 0], 'notFound'],
+  ])('rejects a move %s and changes nothing', async (_, args, kind) => {
+    const { boardView } = setup()
+    const before = await boardView.loadBoard(CARDIGAN_BOARD_ID)
+
+    expect(await rejection(boardView.moveCard(...args))).toEqual({ kind })
+    expect(await boardView.loadBoard(CARDIGAN_BOARD_ID)).toEqual(before)
+  })
+
+  const moves: [MoveCardCall, MoveCardCall, MoveCardCall] = [
+    [CARDIGAN_BOARD_ID, sampleCardId(115), REVIEW, 0],
+    [CARDIGAN_BOARD_ID, sampleCardId(118), REVIEW, 1],
+    [CARDIGAN_BOARD_ID, sampleCardId(121), REVIEW, 2],
+  ]
+
+  // tests.md: web-card-dnd-and-filter C11
+  it('rejects several prepared calls in a row, each with its own kind', async () => {
+    const { boardView } = setup()
+    boardView.failNext('moveCard', { kind: 'other' })
+    boardView.failNext('moveCard', { kind: 'outOfRange' })
+
+    expect(await rejection(boardView.moveCard(...moves[0]))).toEqual({
+      kind: 'other',
+    })
+    expect(await rejection(boardView.moveCard(...moves[1]))).toEqual({
+      kind: 'outOfRange',
+    })
+    await expect(boardView.moveCard(...moves[2])).resolves.toEqual(
+      expect.any(Array),
+    )
+    expect(boardView.calls('moveCard')).toEqual(moves)
+  })
+
+  // tests.md: web-card-dnd-and-filter C11
+  it('loses the responses of several prepared calls in a row', async () => {
+    const { boardView } = setup()
+    boardView.applyThenFailNext('moveCard')
+    boardView.applyThenFailNext('moveCard')
+
+    for (const move of moves.slice(0, 2)) {
+      expect(await rejection(boardView.moveCard(...move))).toEqual({
+        kind: 'other',
+      })
+    }
+    await boardView.moveCard(...moves[2])
+
+    const stored = await boardView.loadBoard(CARDIGAN_BOARD_ID)
+    expect(stored.columns[2]?.cards.map((card) => card.number)).toEqual([
+      115, 118, 121, 104, 106,
+    ])
+  })
+
+  // tests.md: web-card-dnd-and-filter C11
+  it('holds several calls until each is released', async () => {
+    const { boardView } = setup()
+    const releases = [
+      boardView.holdNext('moveCard'),
+      boardView.holdNext('moveCard'),
+    ]
+    const ended: number[] = []
+    const calls = moves.map((move, index) =>
+      boardView.moveCard(...move).then(() => ended.push(index)),
+    )
+
+    await calls[2]
+    expect(ended).toEqual([2])
+    expect(boardView.calls('moveCard')).toEqual(moves)
+    releases[0]!()
+    await calls[0]
+    expect(ended).toEqual([2, 0])
+    releases[1]!()
+    await calls[1]
+    expect(ended).toEqual([2, 0, 1])
   })
 })

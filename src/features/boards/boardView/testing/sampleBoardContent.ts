@@ -22,11 +22,16 @@ const columnId = (n: number) =>
 const cardId = (n: number) =>
   `40000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
-const card = (number: number, title: string, labels: CardLabel[]) => ({
+const card = (
+  number: number,
+  title: string,
+  labels: CardLabel[],
+  description = '',
+) => ({
   id: cardId(number),
   number,
   title,
-  description: '',
+  description,
   labels,
 })
 
@@ -53,7 +58,12 @@ export const cardiganColumns: readonly BoardColumn[] = [
   ]),
   column(2, 'In progress', [
     card(109, 'Single-flight token refresh in the Ktor client', [MOBILE, API]),
-    card(112, 'Column menu with move left and right', [WEB]),
+    card(
+      112,
+      'Column menu with move left and right',
+      [WEB],
+      'Also works with the keyboard.',
+    ),
     card(115, 'Long-press drag with auto-scroll between columns', [MOBILE]),
   ]),
   column(3, 'Review', [
@@ -66,6 +76,40 @@ export const cardiganColumns: readonly BoardColumn[] = [
     card(103, 'React and TypeScript scaffold', [WEB]),
   ]),
 ]
+
+/** The ID of a "Cardigan v1" card by the number in its display ID. */
+export function sampleCardId(number: number): string {
+  const found = cardiganColumns
+    .flatMap((entry) => entry.cards)
+    .find((entry) => entry.number === number)
+  if (!found) throw new Error(`Cardigan v1 has no card CRD-${number}`)
+  return found.id
+}
+
+/** The ID of a "Cardigan v1" column by its name. */
+export function sampleColumnId(name: string): string {
+  const found = cardiganColumns.find((entry) => entry.name === name)
+  if (!found) throw new Error(`Cardigan v1 has no column "${name}"`)
+  return found.id
+}
+
+/** The seven labels of the Figma frames in server order. The cards of "Cardigan v1" use the same IDs. */
+export const sampleCardLabels: readonly CardLabel[] = [
+  API,
+  BUG,
+  DESIGN,
+  DOCS,
+  INFRA,
+  MOBILE,
+  WEB,
+]
+
+/** The ID of one of `sampleCardLabels` by its name. */
+export function sampleLabelId(name: string): string {
+  const found = sampleCardLabels.find((entry) => entry.name === name)
+  if (!found) throw new Error(`No sample label "${name}"`)
+  return found.id
+}
 
 /** The label list of a user without labels. */
 export const emptyLabelList: BoardLabelList = {

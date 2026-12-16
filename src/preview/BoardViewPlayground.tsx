@@ -329,7 +329,7 @@ export function BoardViewPlayground() {
                             id: `elsewhere-${Date.now()}`,
                             number: 900 + column.cards.length,
                             title: 'Added on another device',
-                            description: '',
+                            description: 'Created while this board was open.',
                             position: column.cards.length,
                             labels: [],
                           },
