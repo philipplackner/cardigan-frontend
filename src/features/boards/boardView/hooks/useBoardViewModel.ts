@@ -19,7 +19,14 @@ import {
   useMoveColumn,
   useRenameColumn,
 } from '../api/boardViewQueries'
-import type { BoardColumn, BoardDetail } from '../types'
+import {
+  EMPTY_BOARD_FILTER,
+  type BoardColumn,
+  type BoardDetail,
+  type BoardLabelList,
+  type CardLabel,
+} from '../types'
+import type { CardDrop } from '../utils/cardMoves'
 import {
   handleBoardViewError,
   type BoardViewChange,
@@ -33,6 +40,7 @@ import {
   type FocusTarget,
   type BoardViewUiState,
 } from './boardViewReducer'
+import type { BoardFilterAction, BoardFilterParams } from './useBoardFilter'
 
 /** What the host does when the board view leaves or opens something. */
 export type BoardViewCallbacks = {
@@ -53,6 +61,18 @@ export type BoardViewStatus =
   | { type: 'error' }
   | { type: 'ready'; board: BoardDetail }
 
+export type BoardViewFilterState = {
+  text: string
+  labelIds: readonly string[]
+  isActive: boolean
+  isSearchOpen: boolean
+  /** All cards when no filter is active. */
+  matchCount: number
+  totalCount: number
+  selectedLabels: readonly CardLabel[]
+  labelList: BoardLabelList
+}
+
 export type BoardViewState = {
   /** Name and key for the header. From the board, else from the board list, else `null`. */
   header: { name: string; key: string } | null
@@ -68,10 +88,16 @@ export type BoardViewState = {
   isInlineSaving: boolean
   isRenamingColumn: boolean
   isDeletingColumn: boolean
+  /** True while card moves are unsaved. A column can't be deleted then. */
+  isDeleteBlocked: boolean
+  filter: BoardViewFilterState
+  /** The columns to show: unsaved moves applied, then filtered. Empty until the board is ready. */
+  visibleColumns: readonly BoardColumn[]
 }
 
 export type BoardViewAction =
   | BoardViewUiAction
+  | BoardFilterAction
   | { type: 'openCard'; cardId: string }
   | { type: 'back' }
   | { type: 'refresh' }
@@ -79,12 +105,29 @@ export type BoardViewAction =
   /** A click or focus move outside the open inline form. */
   | { type: 'inlineOutside' }
   | { type: 'moveColumn'; columnId: string; direction: 'left' | 'right' }
+  /** `focus` moves focus to the card after a keyboard drop. */
+  | ({ type: 'moveCard'; focus?: boolean } & CardDrop)
   | { type: 'deleteColumnConfirm' }
   | { type: 'export' }
   | { type: 'boardDialogClose'; result: BoardDialogResult }
 
 type InlineForm = 'quickAdd' | 'addColumn'
 type InlineServerError = { form: InlineForm; message: string }
+
+const PENDING_FILTER_STATE: BoardViewFilterState = {
+  ...EMPTY_BOARD_FILTER,
+  isActive: false,
+  isSearchOpen: false,
+  matchCount: 0,
+  totalCount: 0,
+  selectedLabels: [],
+  labelList: {
+    status: 'loading',
+    labels: [],
+    isConfirmed: false,
+    onReload: () => {},
+  },
+}
 
 function headerOf(source: { name: string; key: string } | undefined) {
   return source ? { name: source.name, key: source.key } : null
@@ -111,6 +154,7 @@ function inlineErrorOf(
 export function useBoardViewModel(
   boardId: string,
   { onOpenCard, onExport, onBack, onBoardGone, onNotFound }: BoardViewCallbacks,
+  _filterParams: BoardFilterParams,
 ) {
   const { t } = useTranslation('boardView')
   const { t: tCommon } = useTranslation()
@@ -284,7 +328,11 @@ export function useBoardViewModel(
         boardId,
         name: check.value,
       })
-      dispatch({ type: 'addColumnAdded', columnId: column.id })
+      dispatch({
+        type: 'addColumnAdded',
+        columnId: column.id,
+        isFiltered: false,
+      })
     } catch (failure) {
       const outcome = handleFailure(
         'createColumn',
@@ -458,6 +506,14 @@ export function useBoardViewModel(
         setServerError(null)
         dispatch(action)
         break
+      case 'searchChange':
+      case 'searchClear':
+      case 'searchToggle':
+      case 'labelToggle':
+      case 'labelsClear':
+      case 'filterClear':
+      case 'moveCard':
+        throw new Error('not implemented')
       default:
         dispatch(action)
     }
@@ -484,6 +540,9 @@ export function useBoardViewModel(
     isInlineSaving,
     isRenamingColumn: renameColumn.isPending,
     isDeletingColumn: deleteColumn.isPending,
+    isDeleteBlocked: false,
+    filter: PENDING_FILTER_STATE,
+    visibleColumns: [],
   }
   // The dialogs keep their last board in state, so the object must stay the same between renders.
   const summaryUpdatedAt = summary?.updatedAt

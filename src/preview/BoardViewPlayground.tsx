@@ -16,17 +16,26 @@ import {
   BoardViewDataAccessProvider,
   BoardViewError,
   BoardViewRoot,
+  EMPTY_BOARD_FILTER,
   createInMemoryBoardsDataAccess,
   createInMemoryBoardViewDataAccess,
   sampleBoards,
   sampleNow,
   sidebarAccount,
+  type BoardLabelList,
   type BoardViewErrorKind,
   type BoardViewMethod,
 } from '@/features/boards'
 import { useExportBoard } from '@/features/transfer'
 
 const DELAY_MS = 600
+
+const NO_LABELS: BoardLabelList = {
+  status: 'ready',
+  labels: [],
+  isConfirmed: true,
+  onReload: () => {},
+}
 
 const params = () => new URLSearchParams(location.search)
 
@@ -110,6 +119,7 @@ export function BoardViewPlayground() {
   const [boardId, setBoardId] = useState(
     () => params().get('board') ?? sampleBoards[0]!.id,
   )
+  const [filter, setFilter] = useState(EMPTY_BOARD_FILTER)
   const [log, setLog] = useState<string[]>([])
   const [releases, setReleases] = useState<(() => void)[]>([])
   const addLog = (line: string) =>
@@ -204,6 +214,9 @@ export function BoardViewPlayground() {
                 <BoardViewRoot
                   key={boardId}
                   boardId={boardId}
+                  filter={filter}
+                  onFilterChange={setFilter}
+                  labelList={NO_LABELS}
                   onOpenCard={(cardId) => addLog(`open card ${cardId}`)}
                   onExport={(board) => {
                     addLog(`export ${board.name}`)
@@ -316,6 +329,7 @@ export function BoardViewPlayground() {
                             id: `elsewhere-${Date.now()}`,
                             number: 900 + column.cards.length,
                             title: 'Added on another device',
+                            description: '',
                             position: column.cards.length,
                             labels: [],
                           },

@@ -3,7 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { AppBarSlotProvider, AppBarSlotTarget } from '@/core/ui'
 import { initialBoardViewUiState } from '../hooks/boardViewReducer'
 import type { BoardViewState } from '../hooks/useBoardViewModel'
-import type { BoardCard, BoardColumn, BoardDetail } from '../types'
+import { emptyLabelList } from '../testing/sampleBoardContent'
+import {
+  EMPTY_BOARD_FILTER,
+  type BoardCard,
+  type BoardColumn,
+  type BoardDetail,
+} from '../types'
 import { BoardViewScreen } from './BoardViewScreen'
 
 const card = (
@@ -14,6 +20,7 @@ const card = (
   id: `card-${number}`,
   number,
   title: `Card ${number}`,
+  description: '',
   position,
   labels,
 })
@@ -36,6 +43,8 @@ function stateFor(
   status: BoardViewState['status'],
   header: BoardViewState['header'] = { name: 'Cardigan v1', key: 'CRD' },
 ): BoardViewState {
+  const columns = status.type === 'ready' ? status.board.columns : []
+  const cardCount = columns.flatMap((entry) => entry.cards).length
   return {
     status,
     header,
@@ -44,6 +53,17 @@ function stateFor(
     isInlineSaving: false,
     isRenamingColumn: false,
     isDeletingColumn: false,
+    isDeleteBlocked: false,
+    filter: {
+      ...EMPTY_BOARD_FILTER,
+      isActive: false,
+      isSearchOpen: false,
+      matchCount: cardCount,
+      totalCount: cardCount,
+      selectedLabels: [],
+      labelList: emptyLabelList,
+    },
+    visibleColumns: columns,
   }
 }
 

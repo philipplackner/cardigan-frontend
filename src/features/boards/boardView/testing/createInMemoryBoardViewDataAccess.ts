@@ -124,6 +124,7 @@ export function createInMemoryBoardViewDataAccess(
         id: newId('60000000'),
         number,
         title: `Card ${number}`,
+        description: '',
         position: 0,
         labels: [],
       })
@@ -303,6 +304,7 @@ export function createInMemoryBoardViewDataAccess(
         id: newId('60000000'),
         number: content.nextCardNumber,
         title: checked.value,
+        description: '',
         position: column.cards.length,
         labels: [],
       }
@@ -315,6 +317,10 @@ export function createInMemoryBoardViewDataAccess(
         ),
       })
       return finish('createCard', { ...card, labels: [] })
+    },
+
+    async moveCard() {
+      throw new Error('not implemented')
     },
   }
 }

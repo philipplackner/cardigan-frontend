@@ -10,6 +10,8 @@
   "addCardTo": "Add card to “{{name}}”",
   "addColumn": "Add column",
   "noCards": "No cards yet",
+  "noMatchingCards": "No matching cards",
+  "filteredCount": "{{matches, number}}/{{total, number}}",
   "cardName": "{{displayId}}, {{title}}",
   "cardNameWithLabels": "{{displayId}}, {{title}}, labels {{labels}}",
   "loadError": {
@@ -57,6 +59,46 @@
   "moveColumn": {
     "failed": "Couldn't move “{{name}}”. Check your connection and try again.",
     "stale": "Couldn't move “{{name}}”. The board changed on another device, so it was reloaded."
+  },
+  "moveCard": {
+    "failed": "Couldn’t move {{displayId}}. It’s back in {{column}}.",
+    "stale": "Couldn't move {{displayId}}. The board changed on another device, so it was reloaded."
+  },
+  "drag": {
+    "instructions": "Press Space to pick up the card, Enter to open it.",
+    "lifted": "Picked up {{displayId}}. Position {{position, number}} of {{total, number}} in {{column}}. Use the arrow keys to move, Space to drop, Escape to cancel.",
+    "moved": "{{displayId}}, position {{position, number}} of {{total, number}} in {{column}}.",
+    "dropped": "{{displayId}} dropped in {{column}}, position {{position, number}} of {{total, number}}.",
+    "canceled": "Move canceled. {{displayId}} is back in {{column}}."
+  },
+  "search": {
+    "label": "Search cards",
+    "clear": "Clear search"
+  },
+  "labelFilter": {
+    "button": "Labels",
+    "buttonSelected_one": "Labels, {{count, number}} label selected",
+    "buttonSelected_other": "Labels, {{count, number}} labels selected",
+    "title": "Filter by label",
+    "titleSelected_one": "Filter by label, {{count, number}} label selected",
+    "titleSelected_other": "Filter by label, {{count, number}} labels selected",
+    "find": "Find a label",
+    "noMatch": "No labels match “{{query}}”.",
+    "popoverHint": "Shows cards with any selected label",
+    "sheetHint": "Any selected label",
+    "clear": "Clear",
+    "showCards_one": "Show {{count, number}} card",
+    "showCards_other": "Show {{count, number}} cards",
+    "loadError": "Couldn't load your labels",
+    "tryAgain": "Try again"
+  },
+  "filterBar": {
+    "result": "{{matches, number}} of {{total, number}} cards match",
+    "noMatch": "No cards match",
+    "noSearchMatch": "No cards match your search",
+    "searchText": "“{{text}}”",
+    "removeLabel": "Remove “{{name}}” from the filter",
+    "clear": "Clear filters"
   },
   "boardMenu": {
     "rename": "Rename board",

@@ -13,6 +13,7 @@ const card = (id: string, position: number): BoardCard => ({
   id,
   number: position + 1,
   title: `Card ${id}`,
+  description: '',
   position,
   labels: [],
 })

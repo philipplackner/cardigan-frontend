@@ -32,6 +32,8 @@ type IconButtonProps = Omit<ComponentProps<'button'>, 'children'> & {
   variant?: 'ghost' | 'boxed'
   isSelected?: boolean
   size?: 'small' | 'medium' | 'large'
+  /** Number in an accent badge in the top right corner. Not part of the accessible name. */
+  badge?: number
 }
 
 export function IconButton({
@@ -40,6 +42,7 @@ export function IconButton({
   variant,
   isSelected,
   size,
+  badge: _badge,
   className,
   type = 'button',
   ...props

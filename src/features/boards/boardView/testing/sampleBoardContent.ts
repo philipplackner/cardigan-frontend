@@ -1,4 +1,4 @@
-import type { BoardColumn, CardLabel } from '../types'
+import type { BoardColumn, BoardLabelList, CardLabel } from '../types'
 
 /** The ID of "Cardigan v1", the board the Figma board view frames show. */
 export const CARDIGAN_BOARD_ID = '00000000-0000-4000-8000-000000000001'
@@ -26,6 +26,7 @@ const card = (number: number, title: string, labels: CardLabel[]) => ({
   id: cardId(number),
   number,
   title,
+  description: '',
   labels,
 })
 
@@ -65,6 +66,14 @@ export const cardiganColumns: readonly BoardColumn[] = [
     card(103, 'React and TypeScript scaffold', [WEB]),
   ]),
 ]
+
+/** The label list of a user without labels. */
+export const emptyLabelList: BoardLabelList = {
+  status: 'ready',
+  labels: [],
+  isConfirmed: true,
+  onReload: () => {},
+}
 
 /** The columns every new board starts with (`newBoardDialog.columnsNote`). */
 export const DEFAULT_COLUMN_NAMES = ['To do', 'In progress', 'Done'] as const

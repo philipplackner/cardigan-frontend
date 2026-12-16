@@ -239,6 +239,7 @@ export function BoardViewScreen({
           return column && { ...column, cardCount: column.cards.length }
         })()}
         isDeleting={state.isDeletingColumn}
+        isDeleteBlocked={state.isDeleteBlocked}
         onConfirm={() => onAction({ type: 'deleteColumnConfirm' })}
         onCancel={() => onAction({ type: 'dialogClose' })}
       />

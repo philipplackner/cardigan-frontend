@@ -12,9 +12,14 @@ export type BoardCard = {
   id: string
   number: number
   title: string
+  /** Empty when the card has no description. */
+  description: string
   position: number
   labels: CardLabel[]
 }
+
+/** A card with its column, as a card move returns it. */
+export type MovedCard = BoardCard & { columnId: string }
 
 /** A column with its cards. */
 export type BoardColumn = {
@@ -90,4 +95,30 @@ export type BoardViewDataAccess = {
     columnId: string,
     title: string,
   ): Promise<BoardCard>
+  /**
+   * Moves the card to its final `position` in the column. Resolves with all cards of the source and
+   * the target column.
+   */
+  moveCard(
+    boardId: string,
+    cardId: string,
+    columnId: string,
+    position: number,
+  ): Promise<MovedCard[]>
+}
+
+/** The text search and the label filter of the board. */
+export type BoardFilter = { text: string; labelIds: readonly string[] }
+
+export const EMPTY_BOARD_FILTER: BoardFilter = { text: '', labelIds: [] }
+
+/** The user's labels, passed in by the app layer. */
+export type BoardLabelList = {
+  /** `loading` and `error` only while nothing has loaded yet. */
+  status: 'loading' | 'error' | 'ready'
+  /** In server order. Empty unless `ready`. */
+  labels: readonly CardLabel[]
+  /** True when the latest load succeeded and none is running. Only then may gone labels leave the filter. */
+  isConfirmed: boolean
+  onReload: () => void
 }

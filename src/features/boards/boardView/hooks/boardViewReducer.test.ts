@@ -146,7 +146,7 @@ describe('boardViewReducer', () => {
     const state = run(
       openAddColumn,
       { type: 'addColumnChange', text: 'Review' },
-      { type: 'addColumnAdded', columnId: 'r' },
+      { type: 'addColumnAdded', columnId: 'r', isFiltered: false },
     )
 
     expect(state.addColumn).toBeNull()

@@ -13,6 +13,8 @@ function selectorFor(target: FocusTarget) {
       return `[data-column-menu="${target.columnId}"]`
     case 'addColumnButton':
       return '[data-add-column]'
+    case 'card':
+      throw new Error('not implemented')
   }
 }
 

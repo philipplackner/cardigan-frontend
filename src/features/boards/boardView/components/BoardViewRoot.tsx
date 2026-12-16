@@ -5,21 +5,30 @@ import {
   useBoardViewModel,
   type BoardViewCallbacks,
 } from '../hooks/useBoardViewModel'
+import type { BoardFilterParams } from '../hooks/useBoardFilter'
 import { BoardViewScreen } from './BoardViewScreen'
 
-type BoardViewRootProps = BoardViewCallbacks & {
-  boardId: string
-}
+type BoardViewRootProps = BoardViewCallbacks &
+  BoardFilterParams & {
+    boardId: string
+  }
 
 /**
  * The board screen's content area for one board. Needs `BoardViewDataAccessProvider`,
  * `BoardsDataAccessProvider`, a `ToastProvider` and an `AppBarSlotProvider` around it. It does no
- * routing: the host maps the callbacks to navigation.
+ * routing: the host maps the callbacks to navigation, keeps the filter and passes in the labels.
  */
-export function BoardViewRoot({ boardId, ...callbacks }: BoardViewRootProps) {
+export function BoardViewRoot({
+  boardId,
+  filter,
+  onFilterChange,
+  labelList,
+  ...callbacks
+}: BoardViewRootProps) {
   const { state, onAction, onRenameColumn, boardSummary } = useBoardViewModel(
     boardId,
     callbacks,
+    { filter, onFilterChange, labelList },
   )
   const dialog = state.ui.dialog?.kind
   const onClose = (result: BoardDialogResult) =>

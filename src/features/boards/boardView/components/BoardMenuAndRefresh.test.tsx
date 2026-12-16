@@ -138,6 +138,7 @@ describe('refresh', () => {
                     id: 'elsewhere',
                     number: 200,
                     title: 'Added elsewhere',
+                    description: '',
                     position: 0,
                     labels: [],
                   },

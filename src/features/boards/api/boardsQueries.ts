@@ -15,6 +15,7 @@ import { useBoardsDataAccess } from './BoardsDataAccessContext'
 
 export const boardsKeys = {
   all: ['boards'] as const,
+  delete: ['boards', 'delete'] as const,
 }
 
 /** The board list. The list, the sidebar and the local key check all read this one cache entry. */

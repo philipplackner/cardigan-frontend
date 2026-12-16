@@ -35,14 +35,18 @@ export { sidebarAccount } from './utils/sidebarAccount'
 export { BoardViewDataAccessProvider } from './boardView/api/BoardViewDataAccessProvider'
 export {
   BoardViewError,
+  EMPTY_BOARD_FILTER,
   type BoardCard,
   type BoardColumn,
   type BoardColumnInfo,
   type BoardDetail,
+  type BoardFilter,
+  type BoardLabelList,
   type BoardViewDataAccess,
   type BoardViewErrorKind,
   type BoardViewFieldError,
   type CardLabel,
+  type MovedCard,
 } from './boardView/types'
 export {
   createInMemoryBoardViewDataAccess,

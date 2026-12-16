@@ -16,8 +16,9 @@ export type FocusTarget =
   | { kind: 'quickAdd' }
   | { kind: 'addColumn' }
   | { kind: 'addCard'; columnId: string; scroll: boolean }
-  | { kind: 'columnMenu'; columnId: string }
+  | { kind: 'columnMenu'; columnId: string; scroll?: boolean }
   | { kind: 'addColumnButton' }
+  | { kind: 'card'; cardId: string }
 
 export type BoardViewUiState = {
   quickAdd: { columnId: string; text: string; submitted: boolean } | null
@@ -42,7 +43,7 @@ export type BoardViewUiAction =
   | { type: 'quickAddAdded' }
   | { type: 'addColumnChange'; text: string }
   | { type: 'addColumnSubmit' }
-  | { type: 'addColumnAdded'; columnId: string }
+  | { type: 'addColumnAdded'; columnId: string; isFiltered: boolean }
   | { type: 'inlineClose' }
   | { type: 'discardConfirm' }
   | { type: 'discardKeep' }

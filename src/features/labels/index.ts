@@ -8,6 +8,7 @@ export {
 } from './types'
 export { LabelsPageRoot } from './components/LabelsPageRoot'
 export { LabelsField } from './components/LabelsField'
+export { useLabelList, type LabelList } from './hooks/useLabelList'
 export {
   createInMemoryLabelsDataAccess,
   type InMemoryLabelsDataAccess,

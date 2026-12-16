@@ -12,8 +12,11 @@ import {
   createInMemoryBoardViewDataAccess,
   type InMemoryBoardViewDataAccess,
 } from '../testing/createInMemoryBoardViewDataAccess'
-import { CARDIGAN_BOARD_ID } from '../testing/sampleBoardContent'
-import type { BoardColumn } from '../types'
+import {
+  CARDIGAN_BOARD_ID,
+  emptyLabelList,
+} from '../testing/sampleBoardContent'
+import { EMPTY_BOARD_FILTER, type BoardColumn } from '../types'
 import { useBoardViewModel, type BoardViewAction } from './useBoardViewModel'
 
 const RAYTRACER_BOARD_ID = '00000000-0000-4000-8000-000000000002'
@@ -98,18 +101,26 @@ async function setup({
     onBoardGone: vi.fn(),
     onNotFound: vi.fn(),
   }
+  const filterParams = {
+    filter: EMPTY_BOARD_FILTER,
+    onFilterChange: vi.fn(),
+    labelList: emptyLabelList,
+  }
   const gate = createGate()
-  const { result } = renderHook(() => useBoardViewModel(boardId, callbacks), {
-    wrapper: ({ children }) => (
-      <BoardViewTestProviders
-        queryClient={queryClient}
-        boards={boards}
-        boardView={boardView}
-      >
-        <GateView gate={gate}>{children}</GateView>
-      </BoardViewTestProviders>
-    ),
-  })
+  const { result } = renderHook(
+    () => useBoardViewModel(boardId, callbacks, filterParams),
+    {
+      wrapper: ({ children }) => (
+        <BoardViewTestProviders
+          queryClient={queryClient}
+          boards={boards}
+          boardView={boardView}
+        >
+          <GateView gate={gate}>{children}</GateView>
+        </BoardViewTestProviders>
+      ),
+    },
+  )
   const state = () => result.current.state
   const send = (action: BoardViewAction) =>
     act(() => result.current.onAction(action))

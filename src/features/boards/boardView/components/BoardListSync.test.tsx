@@ -11,7 +11,11 @@ import { sampleNow } from '../../testing/sampleBoards'
 import { BoardViewTestProviders } from '../testing/BoardViewTestProviders'
 import { createInMemoryBoardViewDataAccess } from '../testing/createInMemoryBoardViewDataAccess'
 import { installResizeObserverStub } from '../testing/domStubs'
-import { CARDIGAN_BOARD_ID } from '../testing/sampleBoardContent'
+import {
+  CARDIGAN_BOARD_ID,
+  emptyLabelList,
+} from '../testing/sampleBoardContent'
+import { EMPTY_BOARD_FILTER } from '../types'
 import { BoardViewRoot } from './BoardViewRoot'
 
 let observer: ReturnType<typeof installIntersectionObserverStub>
@@ -44,6 +48,9 @@ describe('board view and board list', () => {
             </div>
             <BoardViewRoot
               boardId={CARDIGAN_BOARD_ID}
+              filter={EMPTY_BOARD_FILTER}
+              onFilterChange={vi.fn()}
+              labelList={emptyLabelList}
               onOpenCard={vi.fn()}
               onExport={vi.fn()}
               onBack={vi.fn()}

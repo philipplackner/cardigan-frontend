@@ -21,12 +21,15 @@ type FilterButtonProps = Omit<ComponentProps<'button'>, 'children'> & {
   label: string
   icon: IconComponent
   isActive?: boolean
+  /** Number in an accent badge, for example the selected labels. Not part of the accessible name. */
+  count?: number
 }
 
 export function FilterButton({
   label,
   icon,
   isActive = false,
+  count: _count,
   className,
   type = 'button',
   ...props

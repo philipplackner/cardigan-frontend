@@ -6,6 +6,8 @@ type DeleteColumnDialogProps = {
   /** The column to delete. `null` closes the dialog. */
   column: { id: string; name: string; cardCount: number } | null
   isDeleting: boolean
+  /** True while card moves are unsaved. Disables the delete button. */
+  isDeleteBlocked: boolean
   onConfirm: () => void
   onCancel: () => void
 }

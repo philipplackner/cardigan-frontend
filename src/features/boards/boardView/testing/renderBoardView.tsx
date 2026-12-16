@@ -7,6 +7,7 @@ import {
   type InMemoryBoardsDataAccess,
 } from '../../testing/createInMemoryBoardsDataAccess'
 import { BoardViewRoot } from '../components/BoardViewRoot'
+import { EMPTY_BOARD_FILTER } from '../types'
 import { BoardViewTestProviders } from './BoardViewTestProviders'
 import {
   installResizeObserverStub,
@@ -16,7 +17,7 @@ import {
   createInMemoryBoardViewDataAccess,
   type InMemoryBoardViewDataAccess,
 } from './createInMemoryBoardViewDataAccess'
-import { CARDIGAN_BOARD_ID } from './sampleBoardContent'
+import { CARDIGAN_BOARD_ID, emptyLabelList } from './sampleBoardContent'
 
 type Options = {
   boardId?: string
@@ -51,6 +52,7 @@ export async function renderBoardView({
     onBoardGone: vi.fn(),
     onNotFound: vi.fn(),
   }
+  const onFilterChange = vi.fn()
   const user = userEvent.setup()
   const ui = (id: string) => (
     <BoardViewTestProviders
@@ -58,7 +60,13 @@ export async function renderBoardView({
       boards={boards}
       boardView={boardView}
     >
-      <BoardViewRoot boardId={id} {...callbacks} />
+      <BoardViewRoot
+        boardId={id}
+        filter={EMPTY_BOARD_FILTER}
+        onFilterChange={onFilterChange}
+        labelList={emptyLabelList}
+        {...callbacks}
+      />
     </BoardViewTestProviders>
   )
   const result = render(ui(boardId))
