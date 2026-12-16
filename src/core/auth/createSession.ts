@@ -8,6 +8,9 @@ import type { AuthMessage, AuthTabs } from './authTabs'
 /** How long a tab that waited for the lock waits for the result of the tab that held it. */
 export const SHARED_RESULT_WAIT_MS = 1000
 
+/** How long a log out that waited for the lock waits for a newer log in before it tells the backend. */
+export const LOG_OUT_WAIT_MS = 250
+
 export type SessionState =
   | { status: 'unknown' }
   /**
@@ -80,9 +83,10 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
   let restoring: Promise<void> | null = null
   let runningRefresh: Promise<void> | null = null
   let emailLoadingFor: number | null = null
-  let signedInMessages = 0
   let messageDuringRefresh: AuthMessage | null = null
-  let onMessage: () => void = () => {}
+  // The log out whose request isn't sent yet. A newer log in makes it outdated.
+  let waitingLogOut: { isOutdated: boolean } | null = null
+  const messageWaiters = new Set<(message: AuthMessage) => void>()
   const listeners = new Set<() => void>()
 
   function setState(next: SessionState) {
@@ -166,8 +170,9 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
     }
   }
 
-  function applySignedIn(accessToken: string, nextUser: SessionUser) {
-    signedInMessages += 1
+  function applyLogIn({ accessToken, user: nextUser }: StartedSession) {
+    if (waitingLogOut) waitingLogOut.isOutdated = true
+    waitingLogOut = null
     if (state.status === 'signedIn' && user?.id === nextUser.id)
       setSignedIn(state.sessionId, accessToken, nextUser)
     else startSession(accessToken, nextUser)
@@ -175,9 +180,13 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
 
   function applyMessage(message: AuthMessage) {
     switch (message.type) {
-      case 'signedIn':
-        applySignedIn(message.accessToken, message.user)
+      case 'signedIn': {
+        const crossedWithLogOut = waitingLogOut !== null
+        applyLogIn(message)
+        // This tab's `ended` may have signed out the tab that logged in.
+        if (crossedWithLogOut) tabs.post(message)
         break
+      }
       case 'refreshed':
         if (state.status !== 'signedOut')
           takeRefreshedToken(message.accessToken, message.user)
@@ -198,20 +207,30 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
   const unsubscribeFromTabs = tabs.subscribe((message) => {
     applyMessage(message)
     messageDuringRefresh = message
-    onMessage()
+    for (const onMessage of [...messageWaiters]) onMessage(message)
   })
 
+  // A tab's message can arrive after its lock is free.
+  function waitForMessage(
+    ms: number,
+    type?: AuthMessage['type'],
+  ): Promise<void> {
+    return new Promise((resolve) => {
+      const finish = () => {
+        clearTimeout(timer)
+        messageWaiters.delete(onMessage)
+        resolve()
+      }
+      const onMessage = (message: AuthMessage) => {
+        if (type === undefined || message.type === type) finish()
+      }
+      const timer = setTimeout(finish, ms)
+      messageWaiters.add(onMessage)
+    })
+  }
+
   async function resultOfOtherTab(): Promise<AuthMessage | null> {
-    if (!messageDuringRefresh) {
-      await new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, SHARED_RESULT_WAIT_MS)
-        onMessage = () => {
-          clearTimeout(timer)
-          resolve()
-        }
-      })
-      onMessage = () => {}
-    }
+    if (!messageDuringRefresh) await waitForMessage(SHARED_RESULT_WAIT_MS)
     return messageDuringRefresh
   }
 
@@ -248,9 +267,9 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
     if (hasEnded()) return
     if (waited) {
       const result = await resultOfOtherTab()
+      if (hasEnded()) return
       if (result?.type === 'refreshFailed')
         throw new DataError(result.kind, { status: result.status })
-      if (hasEnded()) return
     }
     if (token !== failedToken) return
     await requestRefresh(hasEnded)
@@ -299,17 +318,19 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
         throw new DataError('unauthorized', { status: 401 })
     }
 
-    const sentToken = token
+    let sentToken = token
     let response = await sendWithToken(url, init)
     if (response.status !== 401 || !isCurrent(sessionId)) return response
 
     if (hadToken) {
       await replaceToken(sentToken, sessionId, init.signal)
       if (!isCurrent(sessionId)) return response
+      sentToken = token
       response = await sendWithToken(url, init)
       if (response.status !== 401 || !isCurrent(sessionId)) return response
     }
-    expireEverywhere()
+    // Another tab may have replaced the token meanwhile, and the newest one may be fine.
+    if (token === sentToken) expireEverywhere()
     return response
   }
 
@@ -327,9 +348,18 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
   function startWith(request: () => Promise<StartedSession>): Promise<void> {
     return tabs.runExclusive(async () => {
       const started = await request()
-      startSession(started.accessToken, started.user)
+      applyLogIn(started)
       tabs.post({ type: 'signedIn', ...started })
     })
+  }
+
+  async function sendLogOut(logOut: { isOutdated: boolean }, waited: boolean) {
+    if (waited && !logOut.isOutdated)
+      await waitForMessage(LOG_OUT_WAIT_MS, 'signedIn')
+    // After a newer log in, the cookie belongs to that session.
+    if (logOut.isOutdated) return
+    waitingLogOut = null
+    await authApi.logOut()
   }
 
   return {
@@ -350,13 +380,9 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
       if (state.status === 'signedOut') return
       endSession('none')
       tabs.post({ type: 'ended', reason: 'loggedOut' })
-      const signedInBefore = signedInMessages
-      tabs
-        .runExclusive(async () => {
-          // After a newer log in elsewhere, the cookie belongs to that session.
-          if (signedInMessages === signedInBefore) await authApi.logOut()
-        })
-        .catch(() => {})
+      const logOut = { isOutdated: false }
+      waitingLogOut = logOut
+      tabs.runExclusive((waited) => sendLogOut(logOut, waited)).catch(() => {})
     },
     forgetExpiry() {
       if (state.status === 'signedOut' && state.reason === 'expired')
