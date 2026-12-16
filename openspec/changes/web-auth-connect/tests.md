@@ -52,6 +52,8 @@ These rules apply to every test below, unless the test says otherwise.
 | `web-session` > Refresh and retry after a 401 > Expiry time passed | A19 |
 | `web-session` > Refresh and retry after a 401 > Other errors | A20 |
 | `web-session` > Refresh and retry after a 401 (any 401, every expiry) | C31, C32, C52 |
+| `web-session` > Refresh and retry after a 401 (same token text after a refresh) | C78 |
+| `web-session` > Log out (other messages during its wait) | C79 |
 | `web-session` > Refresh and retry after a 401 (a late 401 waits for a refresh in any tab, D25) | C63, C64, C65 |
 | `web-session` > The session ends when it can't be kept > Refresh rejected | A21 |
 | `web-session` > The session ends when it can't be kept > Refreshed before sending | A66, C25 |
@@ -1464,3 +1466,23 @@ These rules apply to every test below, unless the test says otherwise.
 - Act: the raw tab posts `refreshed` with `access-3` and `user` `null`. Then the held request answers 401.
 - Expect: the call fails with the kind `unauthorized` and isn't sent again. The state is still signed in with the same `sessionId`, no `ended` message was posted, and the next probe carries `access-3`.
 - Must fail when: every second 401 ends the session, whatever token it was sent with.
+
+### C78: A refresh that returns the same token text counts as a replacement
+- Source: web-session > Refresh and retry after a 401 ("one refresh and one retry"); web-session > A 401 for a replaced token keeps the session; design > Session (shared refresh, last paragraph)
+- Level: module
+- Unit under test: `fetchWithAuth`
+- Technique: break vector: the backend returns an identical access token within one second
+- Arrange: signed in with `access-1`. (a) The probe answers 401 once, then 200. The refresh answers `access-1` again. (b) The retry after a refresh runs with `access-2` and is held, with a raw tab that records messages.
+- Act: (a) send the probe. (b) The raw tab posts `refreshed` with `access-2` again and `user` `null`, then the held retry answers 401.
+- Expect: (a) exactly one refresh and one retry, and the call succeeds. (b) The call fails with the kind `unauthorized`, the session stays signed in, and no `ended` message was posted.
+- Must fail when: tokens are compared by their text.
+
+### C79: A waiting logout ignores other messages
+- Source: web-session > Log out ("SHALL NOT send it when a newer log in or register has replaced the session in the meantime"); design > Session (`logOut`)
+- Level: module, fake timers
+- Unit under test: `Session.logOut` with a raw tab
+- Technique: ordering: an unrelated message arrives first
+- Arrange: signed in as Ann. The raw tab holds the lock. Call `logOut()`, then release the lock.
+- Act: during the wait, the raw tab posts `refreshed` with `access-5` and `user` `null`, and after that `signedIn` with `access-7` and Ann's user, both within 250 ms.
+- Expect: no logout request was sent, and this tab is signed in. Its next probe carries `access-7`.
+- Must fail when: any message ends the wait, so the logout request goes out and revokes the newer session.

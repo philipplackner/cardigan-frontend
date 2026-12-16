@@ -266,6 +266,7 @@ Connect the existing log in and register screens to the backend and give the app
 - `sidebarAccount` builds the footer props and is exported by the boards feature; nothing mounts it — source: `src/features/boards/utils/sidebarAccount.ts`, `src/app/shell/AppShell.tsx`
 - jsdom has no `navigator.locks` — source: jsdom; Node 26 has it
 - `package.json`, `tsconfig*.json`, `eslint.config.mjs` and `vitest.config.ts` are protected: the agent must ask before editing them — source: `.prism/prism.yml`
+- The backend's access tokens hold only `sub`, `type`, `iat` and `exp` in whole seconds, so two tokens issued to a user within one second are identical — source: five refreshes against the local backend on 2026-12-16
 
 ## Out of scope
 

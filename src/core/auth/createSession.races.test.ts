@@ -22,6 +22,7 @@ import {
 } from './testing/authHandlers'
 import {
   createInMemoryAuthTabs,
+  holdLock,
   recordMessages,
 } from './testing/createInMemoryAuthTabs'
 import {
@@ -162,5 +163,88 @@ describe('a 401 for a token that was replaced meanwhile', () => {
     backend.next(BOARDS, answers.json([]))
     await probe(session)
     expect(backend.tokensOf(BOARDS)).toEqual([...sentTokens, 'Bearer access-3'])
+  })
+})
+
+describe('a new token with the same text', () => {
+  // tests.md: web-auth-connect C78
+  it('from the own refresh leads to one refresh and one retry', async () => {
+    const session = await signedInSession(backend)
+    backend.next(BOARDS, answers.unauthenticated(), answers.json([]))
+    backend.always(REFRESH, answers.tokens('access-1'))
+
+    const response = await probe(session)
+    await settle()
+
+    expect(response.status).toBe(200)
+    expect(backend.requestsTo(REFRESH)).toHaveLength(1)
+    expect(backend.tokensOf(BOARDS)).toEqual([
+      'Bearer access-1',
+      'Bearer access-1',
+    ])
+  })
+
+  // tests.md: web-auth-connect C78
+  it('from another tab keeps the session when the retry answers 401', async () => {
+    const { openTab } = createInMemoryAuthTabs()
+    const rawTab = openTab()
+    const session = await signedInSession(backend, { tabs: openTab() })
+    installSession(session)
+    const messages = recordMessages(rawTab)
+    const heldRetry = heldAnswer()
+    backend.next(REFRESH, answers.tokens('access-2'))
+    backend.next(BOARDS, answers.unauthenticated(), heldRetry.answer)
+    const call = track(requestJson('GET', '/boards', z.unknown()))
+    await backend.arrived(BOARDS, 2)
+    await settle()
+    const { sessionId } = signedInStateOf(session)
+
+    rawTab.post({ type: 'refreshed', accessToken: 'access-2', user: null })
+    await settle()
+    heldRetry.release(answers.unauthenticated())
+    const error = await call.error()
+    await settle()
+
+    expectDataError(error, { kind: 'unauthorized', status: 401 })
+    expect(signedInStateOf(session).sessionId).toBe(sessionId)
+    expect(messages.map(({ type }) => type)).not.toContain('ended')
+  })
+})
+
+describe('a logout that waits for a newer log in', () => {
+  // tests.md: web-auth-connect C79
+  it('ignores other messages', async () => {
+    const { openTab } = createInMemoryAuthTabs()
+    const rawTab = openTab()
+    const session = await signedInSession(backend, { tabs: openTab() })
+    backend.always(LOG_OUT, answers.noContent())
+    backend.always(BOARDS, answers.json([]))
+    const lock = await holdLock(rawTab)
+    stopClock()
+    session.logOut()
+    lock.release()
+    await settle()
+
+    await advanceTime(100)
+    rawTab.post({ type: 'refreshed', accessToken: 'access-5', user: null })
+    await settle()
+    await advanceTime(100)
+    rawTab.post({
+      type: 'signedIn',
+      accessToken: 'access-7',
+      user: { id: ann.id, email: ann.email },
+    })
+    await settle()
+    await advanceTime(SHARED_RESULT_WAIT_MS)
+    vi.useRealTimers()
+
+    expect(backend.requestsTo(LOG_OUT)).toHaveLength(0)
+    expect(session.getState()).toMatchObject({
+      status: 'signedIn',
+      hasToken: true,
+      email: 'ann@example.com',
+    })
+    await probe(session)
+    expect(backend.tokensOf(BOARDS)).toEqual(['Bearer access-7'])
   })
 })

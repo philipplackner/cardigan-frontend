@@ -78,6 +78,8 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
   let state: SessionState = { status: 'unknown' }
   // Never part of the state, so it can't reach React, storage or a log.
   let token: string | null = null
+  // Counts stored tokens. The backend can issue the same text twice, so it can't tell tokens apart.
+  let tokenVersion = 0
   let user: SessionUser | null = null
   let lastSessionId = 0
   let restoring: Promise<void> | null = null
@@ -94,12 +96,12 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
     for (const listener of [...listeners]) listener()
   }
 
-  function setSignedIn(
-    sessionId: number,
-    nextToken: string | null,
-    nextUser: SessionUser | null,
-  ) {
+  function storeToken(nextToken: string) {
     token = nextToken
+    tokenVersion += 1
+  }
+
+  function setSignedIn(sessionId: number, nextUser: SessionUser | null) {
     user = nextUser
     const next: SignedIn = {
       status: 'signedIn',
@@ -115,12 +117,9 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
     if (!isUnchanged) setState(next)
   }
 
-  function startSession(
-    nextToken: string | null,
-    nextUser: SessionUser | null,
-  ) {
+  function startSession(nextUser: SessionUser | null) {
     lastSessionId += 1
-    setSignedIn(lastSessionId, nextToken, nextUser)
+    setSignedIn(lastSessionId, nextUser)
   }
 
   function endSession(reason: 'none' | 'expired') {
@@ -144,9 +143,9 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
   ) {
     const isOtherUser =
       user !== null && refreshedUser !== null && user.id !== refreshedUser.id
-    if (state.status !== 'signedIn' || isOtherUser)
-      startSession(accessToken, refreshedUser)
-    else setSignedIn(state.sessionId, accessToken, user ?? refreshedUser)
+    storeToken(accessToken)
+    if (state.status !== 'signedIn' || isOtherUser) startSession(refreshedUser)
+    else setSignedIn(state.sessionId, user ?? refreshedUser)
     void loadMissingEmail()
   }
 
@@ -162,7 +161,7 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
         currentUserDtoSchema,
       )
       if (isCurrent(sessionId) && user === null)
-        setSignedIn(sessionId, token, { id, email })
+        setSignedIn(sessionId, { id, email })
     } catch {
       // The email stays empty and is loaded again with the next token.
     } finally {
@@ -173,9 +172,10 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
   function applyLogIn({ accessToken, user: nextUser }: StartedSession) {
     if (waitingLogOut) waitingLogOut.isOutdated = true
     waitingLogOut = null
+    storeToken(accessToken)
     if (state.status === 'signedIn' && user?.id === nextUser.id)
-      setSignedIn(state.sessionId, accessToken, nextUser)
-    else startSession(accessToken, nextUser)
+      setSignedIn(state.sessionId, nextUser)
+    else startSession(nextUser)
   }
 
   function applyMessage(message: AuthMessage) {
@@ -260,7 +260,7 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
   }
 
   async function refreshInLock(
-    failedToken: string | null,
+    failedVersion: number,
     hasEnded: () => boolean,
     waited: boolean,
   ) {
@@ -271,11 +271,11 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
       if (result?.type === 'refreshFailed')
         throw new DataError(result.kind, { status: result.status })
     }
-    if (token !== failedToken) return
+    if (tokenVersion !== failedVersion) return
     await requestRefresh(hasEnded)
   }
 
-  function refreshShared(failedToken: string | null): Promise<void> {
+  function refreshShared(failedVersion: number): Promise<void> {
     if (runningRefresh) return runningRefresh
     const startedIn = state
     const hasEnded = () =>
@@ -284,7 +284,7 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
         : state.status === 'signedOut'
     messageDuringRefresh = null
     runningRefresh = tabs
-      .runExclusive((waited) => refreshInLock(failedToken, hasEnded, waited))
+      .runExclusive((waited) => refreshInLock(failedVersion, hasEnded, waited))
       .finally(() => {
         runningRefresh = null
       })
@@ -292,14 +292,14 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
   }
 
   async function replaceToken(
-    failedToken: string | null,
+    failedVersion: number,
     sessionId: number,
     signal: AbortSignal | null | undefined,
   ) {
-    await orAborted(refreshShared(failedToken), signal)
+    await orAborted(refreshShared(failedVersion), signal)
     // The refresh it joined may have been for an older token.
-    if (isCurrent(sessionId) && token === failedToken)
-      await orAborted(refreshShared(failedToken), signal)
+    if (isCurrent(sessionId) && tokenVersion === failedVersion)
+      await orAborted(refreshShared(failedVersion), signal)
   }
 
   function sendWithToken(url: string, init: RequestInit) {
@@ -313,24 +313,24 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
     const { sessionId } = state
     const hadToken = token !== null
     if (!hadToken) {
-      await replaceToken(null, sessionId, init.signal)
+      await replaceToken(tokenVersion, sessionId, init.signal)
       if (!isCurrent(sessionId))
         throw new DataError('unauthorized', { status: 401 })
     }
 
-    let sentToken = token
+    let sentVersion = tokenVersion
     let response = await sendWithToken(url, init)
     if (response.status !== 401 || !isCurrent(sessionId)) return response
 
     if (hadToken) {
-      await replaceToken(sentToken, sessionId, init.signal)
+      await replaceToken(sentVersion, sessionId, init.signal)
       if (!isCurrent(sessionId)) return response
-      sentToken = token
+      sentVersion = tokenVersion
       response = await sendWithToken(url, init)
       if (response.status !== 401 || !isCurrent(sessionId)) return response
     }
     // Another tab may have replaced the token meanwhile, and the newest one may be fine.
-    if (token === sentToken) expireEverywhere()
+    if (tokenVersion === sentVersion) expireEverywhere()
     return response
   }
 
@@ -338,11 +338,11 @@ export function createSession({ tabs }: { tabs: AuthTabs }): Session {
 
   async function restore() {
     try {
-      await refreshShared(null)
+      await refreshShared(tokenVersion)
     } catch {
       // A temporary failure. The next request tries again.
     }
-    if (state.status === 'unknown') startSession(null, null)
+    if (state.status === 'unknown') startSession(null)
   }
 
   function startWith(request: () => Promise<StartedSession>): Promise<void> {

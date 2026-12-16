@@ -125,6 +125,8 @@ Alternative: module-level state as in the skill. Rejected, because two tabs coul
 
 Posting happens before the lock is released.
 
+Whether a token "has been replaced" is never decided by comparing its text. The backend returns the same string for every token it issues to a user within one second. The session counts every token it stores, from its own refresh, a log in or a message, and compares that count with the one the request was sent with.
+
 **`ensureSession`** runs the same refresh once. Success → signed in. Rejected → `signedOut`, reason `none`. Temporary failure → `signedIn`, `hasToken: false`, `email: null`. Later calls return the current state.
 
 **`logIn` and `register`** run in the tab lock. On success they store token and user and post `signedIn`. They give a new `sessionId`, unless the tab is already signed in as the same user id. Then only the token is replaced, as for a `signedIn` message. On failure the state stays as it was.
