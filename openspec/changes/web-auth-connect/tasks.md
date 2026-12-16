@@ -63,7 +63,7 @@
 
 ## 11. Adversarial pass
 
-- [ ] 11.1 [adversary] Run mutation testing and a white-box pass over `src/core/auth`, `src/core/api/requests.ts`, `src/app/auth` and `src/features/auth/api`. Focus on refresh and logout races, tabs that miss messages, requests that cross a session change, and redirect values. Verify that every confirmed bug is fixed with a test.
+- [x] 11.1 [adversary] Run mutation testing and a white-box pass over `src/core/auth`, `src/core/api/requests.ts`, `src/app/auth` and `src/features/auth/api`. Focus on refresh and logout races, tabs that miss messages, requests that cross a session change, and redirect values. Verify that every confirmed bug is fixed with a test.
 
 ## 12. Integration
 
