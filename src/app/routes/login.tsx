@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { z } from 'zod'
+import { authSearchSchema, leaveWhenSignedIn } from '../auth/authRoute'
+import { LoginPage } from '../auth/LoginPage'
 
 export const Route = createFileRoute('/login')({
-  validateSearch: z.object({
-    redirect: z.string().optional().catch(undefined),
-  }),
-  component: () => {
-    throw new Error('not implemented')
-  },
+  validateSearch: authSearchSchema,
+  beforeLoad: ({ context, search }) =>
+    leaveWhenSignedIn(context.session, search.redirect),
+  onLeave: ({ context }) => context.session.forgetExpiry(),
+  component: LoginPage,
 })

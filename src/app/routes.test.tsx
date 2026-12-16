@@ -1,11 +1,15 @@
 import { createRootRouteWithContext, createRoute } from '@tanstack/react-router'
 import { act, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setupFakeBackend } from '@/core/auth/testing/authHandlers'
 import { AppBar, AppBarSlot } from '@/core/ui'
+import { openSignedIn } from './testing/authRouteUtils'
 import { renderAppAt, renderRouteTreeAt } from './testing/renderAppAt'
 import type { RouterContext } from './router'
 import { Route as realRoot } from './routes/__root'
 import { AppShell } from './shell/AppShell'
+
+const backend = setupFakeBackend()
 
 function testRouteTree() {
   const root = createRootRouteWithContext<RouterContext>()({
@@ -51,7 +55,7 @@ describe('routes', () => {
   })
 
   it('renders the shell with the sidebar at /', async () => {
-    renderAppAt('/')
+    await openSignedIn(backend, '/')
 
     expect(await sidebarNav()).toBeInTheDocument()
     expect(screen.getByText('Cardigan')).toBeInTheDocument()
