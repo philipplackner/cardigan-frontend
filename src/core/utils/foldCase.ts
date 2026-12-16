@@ -1,5 +1,5 @@
 import { caseFold } from 'unicode-case-folding'
-import type { TextKind } from './text'
+import { normalizeText, type TextKind } from './text'
 
 /** Full Unicode case folding (C + F mappings), as shared `domain-label` defines it. */
 export function foldCase(value: string): string {
@@ -22,14 +22,19 @@ export function compareFoldedNames(a: string, b: string): number {
   return Math.sign(left.length - i - (right.length - j))
 }
 
+/** The normalized and folded text, as `containsFolded` compares it. */
+export function foldText(value: string, kind: TextKind): string {
+  return foldCase(normalizeText(value, kind))
+}
+
 /**
  * True when `text` contains `query`, both normalized and ignoring case. `kind` says how to normalize
  * `text`; the query is always single-line. An empty query matches everything.
  */
 export function containsFolded(
-  _text: string,
-  _query: string,
-  _kind: TextKind,
+  text: string,
+  query: string,
+  kind: TextKind,
 ): boolean {
-  throw new Error('not implemented')
+  return foldText(text, kind).includes(foldText(query, 'singleLine'))
 }

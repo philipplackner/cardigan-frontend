@@ -1,8 +1,9 @@
-import { compareFoldedNames, foldCase } from '@/core/utils/foldCase'
-import { normalizeText } from '@/core/utils/text'
+import {
+  compareFoldedNames,
+  containsFolded,
+  foldCase,
+} from '@/core/utils/foldCase'
 import type { Label } from '../types'
-
-const folded = (value: string) => foldCase(normalizeText(value, 'singleLine'))
 
 /** Copy of `labels` sorted by `compareFoldedNames`. */
 export function sortLabelsByName<T extends { name: string }>(
@@ -23,14 +24,11 @@ export function findNameClash(
   )
 }
 
-/**
- * Labels whose folded name contains the folded query; both go through `normalizeText(…, 'singleLine')` first
- * (trims, NFC). A blank query returns all, in order.
- */
+/** Labels whose name contains the query, as `containsFolded` compares them. A blank query returns all, in order. */
 export function filterLabels(labels: readonly Label[], query: string): Label[] {
-  const needle = folded(query)
-  if (needle === '') return [...labels]
-  return labels.filter((label) => folded(label.name).includes(needle))
+  return labels.filter((label) =>
+    containsFolded(label.name, query, 'singleLine'),
+  )
 }
 
 /** `selected` without labels whose ID is not in `loaded`, keeping order and object identity. */

@@ -20,7 +20,7 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 - [x] 4.1 [scaffold] Add `containsFolded` to `src/core/utils/foldCase.ts` and `utils/filterBoard.ts` (design.md section 4) with stub bodies. Verify with `npm run typecheck`.
 - [x] 4.2 [red] Write C17 in `src/core/utils/foldCase.test.ts` and C18–C20 as `utils/filterBoard.test.ts`.
-- [ ] 4.3 [green] Implement both, with the folded fields cached per card, and switch `filterLabels` in `src/features/labels/utils/labelList.ts` to `containsFolded`. Verify with the tests of 4.2 and the existing `src/features/labels` tests passing.
+- [x] 4.3 [green] Implement both, with the folded fields cached per card, and switch `filterLabels` in `src/features/labels/utils/labelList.ts` to `containsFolded`. Verify with the tests of 4.2 and the existing `src/features/labels` tests passing.
 
 ## 5. Move queue
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareFoldedNames, foldCase } from './foldCase'
+import { compareFoldedNames, containsFolded, foldCase } from './foldCase'
 
 describe('foldCase', () => {
   // tests.md: web-labels-ui C01
@@ -52,5 +52,37 @@ describe('compareFoldedNames', () => {
   // tests.md: web-labels-ui C06
   it('puts the longer name after a folded prefix', () => {
     expect(compareFoldedNames('STRASSEN', 'straße')).toBeGreaterThan(0)
+  })
+})
+
+describe('containsFolded', () => {
+  // tests.md: web-card-dnd-and-filter C17
+  it.each([
+    ['full case folding', 'Straße', 'STRASSE'],
+    ['a decomposed query', 'Caf\u00e9', 'cafe\u0301'],
+    ['a decomposed text', 'Cafe\u0301', 'caf\u00e9'],
+    ['an emoji', '看板 👍', '👍'],
+    ['a dot as a literal character', 'a.b', '.'],
+    ['a query with spaces around it', 'Token ref', '  token ref  '],
+    ['an empty query', 'abc', ''],
+    ['a query of spaces', 'abc', '   '],
+    ['a query of an ideographic space', 'abc', '\u3000'],
+    ['an empty query in an empty text', '', ''],
+  ])('matches %s', (_, text, query) => {
+    expect(containsFolded(text, query, 'singleLine')).toBe(true)
+  })
+
+  // tests.md: web-card-dnd-and-filter C17
+  it.each([
+    ['a text with an accent by a query without it', 'Caf\u00e9', 'cafe'],
+    ['a text without a dot by a dot', 'ab', '.'],
+    ['a zero width space, which isn’t white space', 'abc', '\u200b'],
+  ])('doesn’t match %s', (_, text, query) => {
+    expect(containsFolded(text, query, 'singleLine')).toBe(false)
+  })
+
+  // tests.md: web-card-dnd-and-filter C17
+  it('finds a later line of a multi-line text', () => {
+    expect(containsFolded('a\r\nb', 'b', 'multiLine')).toBe(true)
   })
 })
