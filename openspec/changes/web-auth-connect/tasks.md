@@ -40,7 +40,7 @@
 
 - [x] 7.1 [scaffold] Add stubs for `authFailureFrom` in `src/features/auth/api/authFailure.ts` and `createAuthActions` in `src/features/auth/api/createAuthActions.ts`, and export `createAuthActions` from `src/features/auth/index.ts`. Verify with `npm run typecheck`.
 - [x] 7.2 [red] Write C09–C11 from tests.md as `authFailure.test.ts` and `createAuthActions.test.ts` in `src/features/auth/api`.
-- [ ] 7.3 [green] Implement the mapping table of design.md › Mapping failures to the forms. Verify with the tests of 7.2 passing.
+- [x] 7.3 [green] Implement the mapping table of design.md › Mapping failures to the forms. Verify with the tests of 7.2 passing.
 
 ## 8. Redirect target, page cache and toasts
 
