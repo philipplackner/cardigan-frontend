@@ -27,7 +27,11 @@ export function CardDragArea({ children, ...params }: CardDragAreaProps) {
   const drag = useCardDrag(params)
   const { areaRef } = params
   const isDragging = drag.card !== null
-  useAutoScroll({ areaRef, isActive: isDragging && !drag.isKeyboardDrag })
+  useAutoScroll({
+    areaRef,
+    isActive: isDragging && !drag.isKeyboardDrag,
+    liftedAt: drag.liftedAt,
+  })
   return (
     <div className="relative flex min-h-[0] flex-1 flex-col">
       <DndContext {...drag.dndProps}>

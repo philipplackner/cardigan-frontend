@@ -48,6 +48,8 @@ export type CardDrag = {
   /** The lifted card, or `null` when nothing is dragged. */
   card: BoardCard | null
   isKeyboardDrag: boolean
+  /** Where the pointer lifted the card. `null` for keyboard drags. */
+  liftedAt: { x: number; y: number } | null
   /** The target of a keyboard drag. Pointer drags get theirs from `pointerTargetOf`. */
   keyboardTarget: DropTarget | null
   /** The latest text for screen readers. Empty for pointer drags. */
@@ -58,7 +60,11 @@ export type CardDrag = {
 
 type DragState = {
   columns: readonly BoardColumn[]
-  lifted: { cardId: string; isKeyboard: boolean } | null
+  lifted: {
+    cardId: string
+    isKeyboard: boolean
+    at: { x: number; y: number } | null
+  } | null
   /** Only for keyboard drags. */
   target: DropTarget | null
   announcement: string
@@ -95,6 +101,16 @@ const SILENT_ACCESSIBILITY: DndContextProps['accessibility'] = {
   },
   screenReaderInstructions: { draggable: '' },
   restoreFocus: false,
+}
+
+function pointerOf(event: Event) {
+  const pointer =
+    'touches' in event
+      ? (event as TouchEvent).touches[0]
+      : (event as MouseEvent)
+  return pointer && 'clientX' in pointer
+    ? { x: pointer.clientX, y: pointer.clientY }
+    : null
 }
 
 const findCard = (columns: readonly BoardColumn[], cardId: string) =>
@@ -256,7 +272,7 @@ export function useCardDrag({
         const shown = latest.current.columns
         const target = isKeyboard ? targetOfCard(shown, cardId) : null
         update({
-          lifted: { cardId, isKeyboard },
+          lifted: { cardId, isKeyboard, at: pointerOf(activatorEvent) },
           target,
           scrolled: NOT_SCROLLED,
           announcement: announce('lifted', shown, cardId, target),
@@ -292,6 +308,7 @@ export function useCardDrag({
       },
     },
     card: liftedId === undefined ? null : (findCard(columns, liftedId) ?? null),
+    liftedAt: state.lifted?.at ?? null,
     isKeyboardDrag: state.lifted?.isKeyboard ?? false,
     keyboardTarget: state.target,
     announcement: state.announcement,

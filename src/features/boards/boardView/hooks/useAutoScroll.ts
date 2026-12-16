@@ -1,20 +1,26 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useEffectEvent, type RefObject } from 'react'
 import { autoScrollSpeed } from '../utils/dropTarget'
 
 const FRAME_MS = 1000 / 60
 const MAX_FRAMES_AFTER_PAUSE = 3
 
-/** Scrolls the board area while a pointer drag runs and the pointer is near or past an edge. */
+/**
+ * Scrolls the board area while a pointer drag runs and the pointer is near or past an edge. `liftedAt`
+ * is where the pointer lifted the card, so the board also scrolls for a pointer that stays there.
+ */
 export function useAutoScroll({
   areaRef,
   isActive,
+  liftedAt = null,
 }: {
   areaRef: RefObject<HTMLElement | null>
   isActive: boolean
+  liftedAt?: { x: number; y: number } | null
 }): void {
+  const getStart = useEffectEvent(() => liftedAt)
   useEffect(() => {
     if (!isActive) return
-    let pointer: { x: number; y: number } | null = null
+    let pointer = getStart()
     let lastTime: number | null = null
     // Browsers round scroll positions, so slow scrolling would stand still without the rest.
     const rest = { x: 0, y: 0 }
