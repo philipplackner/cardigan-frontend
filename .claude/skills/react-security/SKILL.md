@@ -20,14 +20,16 @@ description: |
 
 | Piece | Location |
 |---|---|
-| Session state, access token, `ensureSession`, `endSession` | `src/core/auth/session.ts` |
-| `fetchWithAuth` (auth header, refresh, retry) | `src/core/auth/fetchWithAuth.ts`, used by the HTTP client |
+| `createSession`: state, access token, `ensureSession`, log in, log out, shared refresh, `fetchWithAuth` | `src/core/auth/createSession.ts` |
+| `installSession` and the `fetchWithAuth` the HTTP client uses | `src/core/auth/currentSession.ts` |
 | Auth calls: log in, register, refresh, log out | `src/core/auth/authApi.ts` |
-| Reacting to the end of a session (clear cache, redirect) | `src/app` |
+| Lock and messages between tabs | `src/core/auth/authTabs.ts` |
+| Reacting to session changes (clear the cache, navigate) | `src/app/auth/connectSession.ts` |
+| Redirect targets | `src/app/auth/redirectTarget.ts` |
 | Route guard | `src/app/routes/_authenticated.tsx` (see **react-routing**) |
 | Login and registration screens | a feature, for example `src/features/auth/` |
 
-`core/auth` must not import the HTTP client that uses it. Its own calls use `fetch` directly with `apiBaseUrl` from `core/api/config.ts`, so a failing refresh can't trigger another refresh.
+`core/auth` must not import `core/api/httpClient`, which uses it. The auth calls build their own request functions with `createRequests` from `core/api/requests` and plain `fetch`. They have the same timeout, parsing and errors as every other request, but carry no token and never start a refresh. They use `keepalive`, so a closed tab doesn't drop the response and its cookie.
 
 ---
 
@@ -37,7 +39,7 @@ description: |
 |---|---|---|
 | Form | short-lived JWT | opaque random string, rotated on every refresh |
 | Arrives in | the JSON body of login and refresh | a `Set-Cookie` header: `HttpOnly`, `Secure`, `SameSite=Strict`, path limited to the auth endpoints |
-| Kept in | a module variable in `core/auth` | the browser's cookie jar. JavaScript can't read it |
+| Kept in | a closure variable in `createSession` | the browser's cookie jar. JavaScript can't read it |
 | Sent as | `Authorization: Bearer <token>` | the cookie, automatically, on refresh and logout |
 
 - The app and the API share one origin (see **react-routing**), so `fetch` sends the cookie with its default `credentials: 'same-origin'`. Don't set `credentials: 'include'`, and don't add CORS handling.
@@ -49,134 +51,92 @@ description: |
 
 ## Session State
 
+`createSession({ tabs })` returns one `Session` object. `App.tsx` creates it once, calls `installSession`, and passes it to the router context and `connectSession`. Tests create as many as they need, so several tabs run in one process.
+
 ```ts
-// src/core/auth/session.ts
-export type SessionStatus = 'unknown' | 'authenticated' | 'anonymous'
-
-let accessToken: string | null = null
-let status: SessionStatus = 'unknown'
-const listeners = new Set<() => void>()
-
-export function getAccessToken(): string | null {
-  return accessToken
-}
-
-export function startSession(token: string) {
-  accessToken = token
-  setStatus('authenticated')
-}
-
-export function endSession() {
-  accessToken = null
-  setStatus('anonymous')
-}
-
-export function useSessionStatus(): SessionStatus {
-  return useSyncExternalStore(subscribe, () => status)
-}
-
-// subscribe, setStatus and onSessionEnded notify listeners
+// src/core/auth/createSession.ts
+export type SessionState =
+  | { status: 'unknown' }
+  | { status: 'signedIn'; sessionId: number; hasToken: boolean; email: string | null }
+  | { status: 'signedOut'; reason: 'none' | 'expired' }
 ```
 
-- The token is a module variable, not React state and not context. The HTTP client reads it without React.
-- A reload loses the token. That is intended. The session is restored on startup (below).
-- Nothing outside `core/auth` reads or stores the token.
+- The token is a closure variable. It is never part of the state, so it can't reach React, storage or a log.
+- `sessionId` changes with every new user session, not with a refresh or a log in of the user who is already signed in, in this tab or another.
+- `getState()` returns the same object until something changes, so `useSyncExternalStore` can read it.
+- Signed-in screens use `useSession()`, which only has `email` and `logOut`. Only `src/app` and `core/auth` use the `Session` object.
 
 ### Restoring on startup
 
-`ensureSession()` restores the session once per page load and returns whether the user is signed in. Route guards await it, so protected pages never render before the answer is known:
+A reload loses the token. That is intended. `ensureSession()` restores the session with one refresh per page load. Route guards await it, so protected pages never render before the answer is known.
 
-```ts
-let restoring: Promise<boolean> | null = null
-
-export function ensureSession(): Promise<boolean> {
-  if (status !== 'unknown') return Promise.resolve(status === 'authenticated')
-  restoring ??= restoreSession().then((token) => {
-    if (token) startSession(token)
-    else endSession()
-    return token !== null
-  })
-  return restoring
-}
-```
-
-`restoreSession()` in `authApi.ts` calls the refresh endpoint. If the browser still has a valid refresh cookie, the response contains a new access token and the session continues. If not (no cookie, expired, revoked), the backend answers `401` and the user is anonymous. This is the same call as `refreshAccessToken()`. Only the caller differs.
+| Refresh answers | State |
+|---|---|
+| 200 | signed in |
+| 401 `INVALID_REFRESH_TOKEN` | signed out, reason `none` |
+| anything else (network, 5xx, another 401) | signed in with `hasToken: false`. The next request refreshes before it is sent |
 
 ---
 
 ## fetchWithAuth
 
-```ts
-// src/core/auth/fetchWithAuth.ts
-let refreshing: Promise<boolean> | null = null
+1. Signed out: send without a header and return the response.
+2. Signed in without a token: refresh first. That is the one refresh of this request.
+3. Send with the token. Return anything but a `401`.
+4. Run the shared refresh, then retry once with the new token. A second `401` ends the session as expired, without a logout request. If another tab has replaced the token meanwhile, only this request fails and the session stays.
 
-export async function fetchWithAuth(url: string, init: RequestInit): Promise<Response> {
-  const token = getAccessToken()
-  const response = await fetch(url, withAuthHeader(init, token))
-  if (response.status !== 401 || token === null) return response
-
-  const refreshed = await refreshOnce()
-  if (!refreshed) {
-    endSession()
-    return response
-  }
-  return fetch(url, withAuthHeader(init, getAccessToken()))
-}
-
-function refreshOnce(): Promise<boolean> {
-  refreshing ??= refreshAccessToken()
-    .then((token) => {
-      if (token) startSession(token)
-      return token !== null
-    })
-    .finally(() => {
-      refreshing = null
-    })
-  return refreshing
-}
-```
-
-- **One shared in-flight refresh.** Ten requests failing with `401` at the same time cause one refresh, and all ten wait for it.
-- **Retry once.** A request that fails with `401` again after a successful refresh is returned as is. No loops.
-- **Requests without a token** (login, public endpoints) never trigger a refresh.
-- The retried request must be re-sendable. Bodies are strings or `FormData`, never streams.
-- If the refresh fails, the session ends. The original `401` becomes `DataError('unauthorized')`, which the UI doesn't show as an error (see **react-error-handling**).
+- **One shared in-flight refresh.** Requests that fail together wait for the same refresh. A late `401` for a token that was already replaced is retried without a new refresh, unless a refresh is running. Then it waits for that one.
+- **Only 401 `INVALID_REFRESH_TOKEN` ends the session.** Any other failed refresh rejects the waiting requests with its own `DataError`, and the user stays signed in.
+- **A request never crosses sessions.** If the `sessionId` changed while it waited, it isn't retried.
+- **Cancelling** a request rejects it at once. The refresh goes on for the others.
+- **No early refresh** because of the expiry time.
+- The request must be re-sendable. Bodies are strings or `FormData`, never streams.
 
 ### Several tabs
 
-Each tab has its own in-memory token and its own refresh.
+All tabs share one cookie, and the backend rotates the refresh token on every use. Reusing an old one revokes the session.
 
-- The backend rotates the refresh token on every use, and all tabs share one cookie. Two tabs refreshing at the same moment would send the same old token, and the second one would fail. Serialize refreshes across tabs with the Web Locks API: `navigator.locks.request('auth-refresh', refreshAccessToken)`. The second tab then sends the already rotated cookie.
-- Logout in one tab ends the session in all tabs. Broadcast it with a `BroadcastChannel`, and call `endSession()` when the message arrives.
+- Log in, register, refresh and logout requests run in one Web Lock (`cardigan-auth`), so they never overlap.
+- The tab that refreshed posts the new token, or the failure, through a `BroadcastChannel`. A tab that waited for the lock uses that result instead of sending its own refresh. After 1 s without a message it refreshes itself.
+- Log in, logout and an expired session are posted too, and every tab follows. When a log in and a log out cross, the log in wins: the tab that logged out signs in and posts `signedIn` once more.
+- Messages are checked with a Zod schema. Unknown ones are ignored, so an old tab survives a new deployment.
+- Tokens pass through the channel, never through `localStorage` events.
 
 ---
 
 ## Ending a Session
 
-On logout, on a failed refresh, and on a logout broadcast from another tab:
+On logout, on a rejected refresh, on a second `401` with the current token, and on an `ended` message from another tab:
 
-1. `endSession()` clears the token and sets the status to `anonymous`.
-2. `src/app` listens (`onSessionEnded`) and calls `queryClient.clear()`, so the next user doesn't see cached data (see **react-server-state**).
+1. The session drops the token and the user and changes to `signedOut`, at once and without waiting for the backend.
+2. `connectSession` clears the Query cache in the same tick, so the next user doesn't see cached data (see **react-server-state**). It does the same when another user's session replaces the current one.
 3. User-scoped data in browser storage (drafts) is removed.
-4. The app navigates to the login page with the current location as `redirect`.
-5. On explicit logout, the backend is told (`authApi.logout()`) so it can revoke the refresh token and clear the cookie.
-6. A session that ended without an explicit logout (failed refresh) shows the login page in its "session expired" state from Figma.
+4. `connectSession` opens the login page. Only an expired session adds the current location as `redirect` and shows the "session expired" state from Figma.
+5. An open toast closes, because it can name data of the last user.
+6. On explicit logout, the backend is told. A failure of that request is ignored, and it isn't sent when a newer log in has replaced the cookie. After waiting for the lock, the log out waits up to 250 ms more for the message of such a log in.
+
+When the browser restores the page from its back/forward cache, the app reloads it (`reloadOnCacheRestore`).
 
 ---
 
 ## Redirects After Login
 
-The `redirect` search param is user-controlled. Only follow it to a path inside the app:
+The `redirect` search param is user-controlled. Only follow it through `safeRedirectPath` from `src/app/auth/redirectTarget.ts`:
 
 ```ts
 export function safeRedirectPath(value: unknown): string {
   if (typeof value !== 'string') return '/'
-  if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return '/'
-  return value
+  if (!value.startsWith('/') || value.startsWith('//')) return '/'
+  const url = URL.parse(value, 'http://app.invalid')
+  if (url?.origin !== 'http://app.invalid') return '/'
+  const { pathname, search, hash } = url
+  if (pathname.startsWith('//')) return '/'
+  if (['/login', '/register'].includes(pathname.replace(/\/+$/, ''))) return '/'
+  return `${pathname}${search}${hash}`
 }
 ```
 
-A value like `//evil.example` or `https://evil.example` would otherwise send the freshly signed-in user to another site (open redirect).
+A value like `//evil.example` would otherwise send the freshly signed-in user to another site (open redirect). Check the resolved URL, not only the prefix: the browser drops tabs and dots, so `/<tab>/evil.example` and `/.//evil.example` also leave the app.
 
 ---
 
@@ -248,10 +208,11 @@ The hosting config (not the app code) sets the security headers. Keep the app co
 
 - `fetchWithAuth` against MSW (see **react-integration-testing**):
   - several requests that get a `401` at the same time cause exactly one refresh call
-  - a request that still gets a `401` after a refresh is not retried again
-  - a failed refresh ends the session
-  - requests without a token never trigger a refresh
-- `restoreSession` against MSW: a `200` from the refresh endpoint starts the session, a `401` makes the user anonymous without an error.
+  - a request that still gets a `401` after a refresh is not retried again, and ends the session only if its token is still the current one
+  - a rejected refresh ends the session, any other failed refresh keeps it
+  - requests while signed out never trigger a refresh
+- Several tabs: `createInMemoryAuthTabs()` from `src/core/auth/testing/` gives each `createSession` its own tab, with one shared lock and channel.
+- `ensureSession` against MSW: a `200` starts the session, a rejection signs out without an error, and a `503` stays signed in without a token.
 - The route guard: an anonymous user opening a protected URL lands on login, and is sent back to that URL after signing in.
 - Logout clears the Query cache. A test signs in as user A, logs out, signs in as user B, and doesn't see A's data.
 - `safeRedirectPath` and `safeUrl` get unit tests with every malicious form you can think of (see **react-unit-testing**).
@@ -261,7 +222,7 @@ The hosting config (not the app code) sets the security headers. Keep the app co
 ## Checklist: Changing Auth or Rendering Untrusted Content
 
 - [ ] Access token only in memory, refresh token only in the httpOnly cookie, never in browser storage or logs
-- [ ] 401 handling goes through `fetchWithAuth`, with one shared refresh and one retry
+- [ ] 401 handling goes through `fetchWithAuth`, with one shared refresh across tabs and one retry
 - [ ] Ending a session clears the token, the Query cache and user-scoped storage, and notifies other tabs
 - [ ] Protected pages are under the guard. The backend enforces access on its own
 - [ ] Post-login redirects go through `safeRedirectPath`

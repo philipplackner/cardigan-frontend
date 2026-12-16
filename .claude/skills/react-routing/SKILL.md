@@ -39,14 +39,15 @@ plugins: [
 // src/app/router.ts
 export type RouterContext = {
   queryClient: QueryClient
+  session: Session
 }
 
-/** Creates the app router. Tests pass a memory history and a fresh QueryClient. */
-export function createAppRouter(queryClient: QueryClient, history?: RouterHistory) {
+/** Creates the app router. Tests pass a memory history, a fresh QueryClient and their own session. */
+export function createAppRouter(queryClient: QueryClient, session: Session, history?: RouterHistory) {
   return createRouter({
     routeTree,
     history,
-    context: { queryClient },
+    context: { queryClient, session },
     defaultPreload: 'intent',
     // TanStack Query decides freshness, so the router must not cache loader results itself.
     defaultPreloadStaleTime: 0,
@@ -55,13 +56,11 @@ export function createAppRouter(queryClient: QueryClient, history?: RouterHistor
   })
 }
 
-export const router = createAppRouter(queryClient)
-
 declare module '@tanstack/react-router' {
   // Module augmentation only works with an interface.
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   interface Register {
-    router: typeof router
+    router: ReturnType<typeof createAppRouter>
   }
 }
 ```
@@ -69,10 +68,12 @@ declare module '@tanstack/react-router' {
 ```tsx
 // src/app/routes/__root.tsx
 export const Route = createRootRouteWithContext<RouterContext>()({
-  component: Outlet,
+  component: RootLayout,
   notFoundComponent: NotFoundPage,
 })
 ```
+
+- `App.tsx` creates the session and the router once at module level and connects them (see **react-security**).
 
 - `defaultPreload: 'intent'` starts the loader when the user hovers or focuses a link.
 - The `Register` augmentation makes every `<Link>`, `useNavigate` and `redirect` in the app type-checked against the route tree, including in feature code that never imports `src/app`.
@@ -222,34 +223,36 @@ src/app/routes/
 ```tsx
 // src/app/routes/_authenticated.tsx
 export const Route = createFileRoute('/_authenticated')({
-  beforeLoad: async ({ location }) => {
-    if (!(await ensureSession())) {
-      throw redirect({ to: '/login', search: { redirect: location.href } })
+  beforeLoad: async ({ context, location }) => {
+    const state = await context.session.ensureSession()
+    if (state.status === 'signedOut') {
+      throw redirect({ to: '/login', search: { redirect: redirectParam(location.href) } })
     }
   },
+  component: SignedInShell,
 })
 ```
 
-- `ensureSession()` comes from `core/auth`. It restores the session through the refresh endpoint and the httpOnly refresh cookie (see **react-security**).
+- The guard reads the session from the router context, not from a module. `ensureSession()` restores it through the refresh endpoint and the httpOnly refresh cookie (see **react-security**).
+- `SignedInShell` provides `useSession()` and renders the app shell with `key={sessionId}`, so nothing of one user's page stays for the next user.
+- `/login` and `/register` have the opposite guard: they send a signed-in user to `safeRedirectPath(search.redirect)`.
+- `redirectParam` leaves out `/` and targets that aren't allowed.
 - The guard is a UX feature, not security. The backend must reject every unauthorized request on its own.
-- After login, navigate to the `redirect` search param only after checking it is a path inside the app (see **react-security**).
+- The auth routes don't navigate after a log in. `connectSession` in `src/app/auth` does, also for a log in from another tab, and follows `redirect` only through `safeRedirectPath` (see **react-security**).
 
 ---
 
 ## Testing
 
-Route tests render the whole router at a URL with a memory history and a fresh QueryClient, and MSW for HTTP:
+Route tests render the whole router at a URL with a memory history, a fresh QueryClient and a new session, and MSW for HTTP:
 
 ```ts
-// src/app/renderAppAt.ts
-/** Renders the whole app router starting at [path]. */
-export function renderAppAt(path: string) {
-  const queryClient = createTestQueryClient()
-  const router = createAppRouter(queryClient, createMemoryHistory({ initialEntries: [path] }))
-  return { router, queryClient, ...renderWithProviders(<RouterProvider router={router} />, { queryClient }) }
-}
+const app = renderAppAt('/notes?filter=archived')
+await app.router.navigate({ to: '/notes' })
 ```
 
+- `renderAppAt(path, { tabs })` from `src/app/testing/renderAppAt.tsx` returns `router`, `queryClient`, `session` and the render result. Two calls are two browser tabs when their `tabs` come from one `createInMemoryAuthTabs()`.
+- A page under the guard needs a signed-in session. `openSignedIn(backend, path)` from `src/app/testing/authRouteUtils.ts` answers the refresh and waits for the email.
 - Use `findBy*` queries, because route loading is async.
 - Assert the URL with `router.state.location.pathname` and `router.state.location.search`.
 - See **react-integration-testing** for MSW and query conventions.
