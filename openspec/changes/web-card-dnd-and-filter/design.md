@@ -169,7 +169,7 @@ export type BoardFilterAction =
 ```
 
 - The hook keeps its own copy, so the text field never waits for the router. Each change is reported to the host at once.
-- The host's `filter` is compared by value. Two filters are equal when their texts are identical and they have the same set of label IDs, in any order. The host must not trim or otherwise change a reported filter. A value the hook reported and the host hasn't handed back yet is only a late echo, so it is ignored, also while the user types on. Once the host has handed back the newest reported value, every different value replaces the copy, also one that was reported earlier.
+- The host's `filter` is compared by value. Two filters are equal when their texts are identical and they have the same set of label IDs, in any order. The host must not trim or otherwise change a reported filter. A value the hook reported and the host hasn't handed back yet is only a late echo, so it is ignored, also while the user types on. Reported values that the host hasn't handed back yet are kept in order. A value from the host that equals one of them is an echo of the oldest equal one. It removes that one and all older ones from the list and changes nothing else. A value that equals none of them replaces the copy and empties the list.
 - `isSearchOpen` is true whenever the text isn't empty, so the compact controls never have a hidden active search. For an empty text the hook remembers an `open` flag. With compact controls (`useHasCompactFilter`, section 8), `searchToggle` opens, or closes and clears the text, and a text emptied by `searchChange`, `searchClear`, `filterClear` or a new filter from the host leaves the field as it was shown. With wide controls, emptying the text sets the flag to false. `labelsClear` never changes it.
 - When `labelList` is `ready` and `isConfirmed`, `dropGoneLabelIds` applies to the returned filter, and the reduced filter is reported to the host once.
 
@@ -296,6 +296,7 @@ New keys go into `src/features/boards/i18n/boardView.json`. The wording is in de
 - [Ending the session with `queryClient.clear()` is required for dropping waiting moves] → Listed as a dependency on web-auth-connect, together with closing open toasts. A test covers `clear()`. The toast can only be tested in web-auth-connect, which connects the session to the app.
 - [A board with thousands of cards and long descriptions] → Folded text is cached per card. The first search after a load folds everything once.
 - [Reload while a move of another board view change is running] → Unsaved moves are replayed on whatever the cache holds, so the order of responses doesn't matter.
+- [The host skips values and hands back only the newest, and that one equals an older one] → The skipped values stay in the list, so a later real change to one of them, for example with Back, is taken for an echo once. web-boards-connect has to know this.
 
 ## Migration Plan
 

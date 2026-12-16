@@ -70,7 +70,9 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 ## 12. Adversarial pass
 
-- [ ] 12.1 [adversary] Run mutation testing and the adversarial pass on `src/features/boards/boardView`, with a focus on `api/cardMoveQueue.ts`, `utils/cardMoves.ts` and `utils/filterBoard.ts`.
+- [x] 12.1 [adversary] Run mutation testing and the adversarial pass on `src/features/boards/boardView`, with a focus on `api/cardMoveQueue.ts`, `utils/cardMoves.ts` and `utils/filterBoard.ts`.
+- [ ] 12.2 [red] Write tests for the scenarios "Holding Space", "Nothing to search after a failure" and "The newest text equals an older one" as `components/SettledQuestions.test.tsx`, and the hook-level cases of the last one as `hooks/useBoardFilter.echo.test.tsx`.
+- [ ] 12.3 [green] Keep late filter values from overwriting the user's text, as design.md section 5 describes. Verify with the tests of 12.2 and all existing tests passing.
 
 ## 13. Integration
 
@@ -79,7 +81,7 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 ## Workflow follow-up
 
-- web-boards-connect adds the board route, stores the filter in the URL with history replacement, passes `useLabelList` as `labelList`, and adds route-level tests. It must hand a reported filter back unchanged (no trimming, sorting or removing of values), and may skip only values that a newer one has replaced.
+- web-boards-connect adds the board route, stores the filter in the URL with history replacement, passes `useLabelList` as `labelList`, and adds route-level tests. It must hand a reported filter back unchanged (no trimming, sorting or removing of values), and may skip only values that a newer one has replaced. When it skips values and hands back only the newest, and that one equals an older one, the skipped values stay in the board view's list, so a later real change to one of them, for example with Back, is taken for an echo once.
 - web-cards-connect implements `moveCard` and the card `description` against the real API.
 - web-auth-connect has to end a session with `queryClient.clear()`, so waiting moves are dropped. The clear has to happen synchronously, before the request that caused it rejects, so it must not wait for `cancelQueries()`. It also has to close an open toast through a new `dismiss` on `ToastApi`, and test it. Its plan doesn't include the toast yet.
 - Archive the change after review.

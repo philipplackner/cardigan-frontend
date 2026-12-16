@@ -325,6 +325,27 @@ Cards on the web board can be dragged within and across columns by mouse, touch 
 - **Why**: User decision.
 - **Depends on**: D30, D31, D32
 
+### D46 — Holding Space
+- **Question**: What happens when the user holds Space on a card, so that the key repeats?
+- **Decision**: The card stays lifted. Repeated key presses of a held Space do nothing.
+- **Alternatives**: Leave it unspecified.
+- **Why**: User decision on 2026-12-16. Otherwise the card drops right after the lift.
+- **Depends on**: D15
+
+### D47 — Failed label list
+- **Question**: Does "Find a label" show while the labels couldn't be loaded?
+- **Decision**: No. It is hidden while the popover shows "Couldn't load your labels".
+- **Alternatives**: Show it.
+- **Why**: User decision on 2026-12-16.
+- **Depends on**: D24
+
+### D48 — Late filter values
+- **Question**: What happens when the app hands back an older filter late, and the newest text equals an older one?
+- **Decision**: A late value never overwrites what the user typed, also when the newest text equals an older one.
+- **Alternatives**: Keep the old rule of design.md section 5.
+- **Why**: User decision on 2026-12-16.
+- **Depends on**: D27
+
 ## Facts
 
 - Figma page `9:6` has frames for dragging (desktop, phone), move failed, search with label filter, the label filter popover and sheet, and no results. Search and filter have no tablet frame, and the default tablet frame overlaps the search field and the label button — source: Figma `get_metadata` and screenshots.

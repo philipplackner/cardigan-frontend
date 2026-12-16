@@ -161,7 +161,7 @@ With compact controls, "Filter by label" SHALL open a bottom sheet with that tit
 - **THEN** `api` stays selected
 
 ### Requirement: Label list loading and failure
-The label list SHALL load with the board and again with a refresh, also when it was loaded before. A list loaded before SHALL show at once meanwhile. While the first load runs, the open list SHALL show skeleton rows. When it fails, the open list SHALL show "Couldn't load your labels" with "Try again", which loads again. When a later load fails, the earlier list SHALL stay and no message SHALL show.
+The label list SHALL load with the board and again with a refresh, also when it was loaded before. A list loaded before SHALL show at once meanwhile. While the first load runs, the open list SHALL show skeleton rows. When it fails, the open list SHALL show "Couldn't load your labels" with "Try again", which loads again. While this failure shows, the popover SHALL NOT show "Find a label". When a later load fails, the earlier list SHALL stay and no message SHALL show.
 
 #### Scenario: Still loading
 - **WHEN** the user opens the label list before the labels have loaded
@@ -178,6 +178,10 @@ The label list SHALL load with the board and again with a refresh, also when it 
 #### Scenario: Loaded before on another page
 - **WHEN** the label list was loaded on the Labels page, another device then created `bug`, and the user opens a board
 - **THEN** the earlier labels show at once, and `bug` shows once the list has loaded again
+
+#### Scenario: Nothing to search after a failure
+- **WHEN** the first load of the labels failed and the user opens the popover
+- **THEN** "Find a label" doesn't show, and it shows after "Try again" has loaded the labels
 
 ### Requirement: No labels
 When the label list loaded and the user has no labels, the label filter button SHALL NOT show at any size. While the list loads or after a failed first load, the button SHALL show.
@@ -296,3 +300,7 @@ A filter that the board view reported itself and that the app hands back late, a
 #### Scenario: App hands a change back late
 - **WHEN** the user has typed "tok" and the app then gives back the earlier reported text "t"
 - **THEN** the field still contains "tok" and the cards are filtered by "tok"
+
+#### Scenario: The newest text equals an older one
+- **WHEN** the user types "t", "to" and deletes back to "t", and the app then gives back "t", "to" and "t" in this order
+- **THEN** the field contains "t" and the cards are filtered by "t" the whole time

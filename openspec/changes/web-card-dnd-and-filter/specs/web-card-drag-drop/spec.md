@@ -130,7 +130,7 @@ While a filter is active, the card SHALL land directly after the visible card ab
 - **THEN** the order stays A, B, C and no move is sent
 
 ### Requirement: Moving a card with the keyboard
-Space on a focused card tile SHALL lift the card. Up and Down SHALL move the target by one place among the visible cards. Left and Right SHALL move it to the neighboring column at the same index, or to its end when it is shorter. Space or Enter SHALL drop, Escape SHALL cancel. At the first or last place or column, the key SHALL do nothing.
+Space on a focused card tile SHALL lift the card. Up and Down SHALL move the target by one place among the visible cards. Left and Right SHALL move it to the neighboring column at the same index, or to its end when it is shorter. Space or Enter SHALL drop, Escape SHALL cancel. At the first or last place or column, the key SHALL do nothing. Key repeats of a held Space SHALL do nothing.
 
 #### Scenario: Across columns
 - **WHEN** `CRD-115` is third in "In progress", "Review" has two cards, and the user presses Space, Right, Space
@@ -147,6 +147,10 @@ Space on a focused card tile SHALL lift the card. Up and Down SHALL move the tar
 #### Scenario: At the edge
 - **WHEN** a card in the first column is lifted and the user presses Left
 - **THEN** the target doesn't change
+
+#### Scenario: Holding Space
+- **WHEN** the user presses Space on `CRD-115` and holds it, so that the key repeats
+- **THEN** the card stays lifted at its place, and the next separate press of Space drops it
 
 ### Requirement: Keys handled by a screen reader
 The keys of *Moving a card with the keyboard* apply when the browser receives them. When a screen reader handles the keys itself (browse mode) and activates the tile with a click, the card SHALL open.
