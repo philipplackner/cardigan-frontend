@@ -44,7 +44,7 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 - [x] 8.1 [scaffold] Add `src/features/labels/hooks/useLabelList.ts` (design.md section 10) with a stub body and export it from `src/features/labels/index.ts`. Verify with `npm run typecheck`.
 - [x] 8.2 [red] Write C40 and C41 as `src/features/labels/hooks/useLabelList.test.tsx`.
-- [ ] 8.3 [green] Implement the hook, with a load on every mount and `isConfirmed`. Verify with the tests of 8.2 passing.
+- [x] 8.3 [green] Implement the hook, with a load on every mount and `isConfirmed`. Verify with the tests of 8.2 passing.
 
 ## 9. Search and filter on the board
 

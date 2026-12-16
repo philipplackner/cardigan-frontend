@@ -1,4 +1,9 @@
+import { useQuery } from '@tanstack/react-query'
+import { useLabelsDataAccess } from '../api/LabelsDataAccessContext'
+import { labelsQueryOptions } from '../api/labelsQueries'
 import type { Label } from '../types'
+
+const NO_LABELS: readonly Label[] = []
 
 export type LabelList = {
   /** `loading` and `error` only while nothing has loaded yet. */
@@ -12,5 +17,14 @@ export type LabelList = {
 
 /** The user's labels for other screens. Loads on every mount. A cached list shows at once while it loads again. */
 export function useLabelList(): LabelList {
-  throw new Error('not implemented')
+  const { data, isError, isFetching, isSuccess, refetch } = useQuery({
+    ...labelsQueryOptions(useLabelsDataAccess()),
+    refetchOnMount: 'always',
+  })
+  return {
+    status: data ? 'ready' : isError && !isFetching ? 'error' : 'loading',
+    labels: data ?? NO_LABELS,
+    isConfirmed: isSuccess && !isFetching,
+    onReload: () => void refetch(),
+  }
 }
