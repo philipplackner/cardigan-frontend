@@ -1,7 +1,11 @@
 /** Calls `reload` on `pageshow` with `persisted`. Returns the function that stops it. */
 export function reloadOnCacheRestore(
-  _target: EventTarget,
-  _reload: () => void,
+  target: EventTarget,
+  reload: () => void,
 ): () => void {
-  throw new Error('not implemented')
+  const onPageShow = (event: Event) => {
+    if ((event as PageTransitionEvent).persisted) reload()
+  }
+  target.addEventListener('pageshow', onPageShow)
+  return () => target.removeEventListener('pageshow', onPageShow)
 }

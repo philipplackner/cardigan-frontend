@@ -46,7 +46,7 @@
 
 - [x] 8.1 [scaffold] Add stubs for `safeRedirectPath` and `redirectParam` in `src/app/auth/redirectTarget.ts` and `reloadOnCacheRestore` in `src/app/auth/reloadOnCacheRestore.ts`, and `dismiss` in `ToastApi` with a stub in `ToastProvider`. Verify with `npm run typecheck`.
 - [x] 8.2 [red] Write C01–C08 from tests.md as `redirectTarget.test.ts` and `reloadOnCacheRestore.test.ts` in `src/app/auth`, and C73 in `src/core/ui/Toast.test.tsx`.
-- [ ] 8.3 [green] Implement the three functions and `dismiss` as design.md › Routes and wiring describes. Verify with the tests of 8.2 passing.
+- [x] 8.3 [green] Implement the three functions and `dismiss` as design.md › Routes and wiring describes. Verify with the tests of 8.2 passing.
 
 ## 9. Routes, guard and app wiring
 
