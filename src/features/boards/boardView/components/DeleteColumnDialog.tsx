@@ -16,6 +16,7 @@ type DeleteColumnDialogProps = {
 export function DeleteColumnDialog({
   column,
   isDeleting,
+  isDeleteBlocked,
   onConfirm,
   onCancel,
 }: DeleteColumnDialogProps) {
@@ -45,6 +46,7 @@ export function DeleteColumnDialog({
             variant="danger"
             className="phone:basis-full"
             isLoading={isDeleting}
+            disabled={isDeleteBlocked}
             onClick={onConfirm}
           >
             {t('deleteColumn.submit', { count: shown.cardCount })}

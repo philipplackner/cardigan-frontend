@@ -5,6 +5,7 @@ import { useToast } from '@/core/ui'
 import { CARD_TITLE_MAX, checkCardTitle } from '@/core/utils/cardText'
 import { useBoardsDataAccess } from '../../api/BoardsDataAccessContext'
 import { boardsQueryOptions } from '../../api/boardsQueries'
+import { dropCardMoves } from '../../api/cardMoves'
 import type { BoardDialogResult } from '../../hooks/boardDialogResult'
 import type { BoardSummary } from '../../types'
 import { nameErrorMessageKey } from '../../utils/boardName'
@@ -19,13 +20,20 @@ import {
   useMoveColumn,
   useRenameColumn,
 } from '../api/boardViewQueries'
+import { useMoveCard, usePendingCardMoves } from '../api/cardMoveQueue'
 import {
   type BoardColumn,
   type BoardDetail,
   type BoardLabelList,
   type CardLabel,
 } from '../types'
-import type { CardDrop } from '../utils/cardMoves'
+import {
+  planCardMove,
+  replayCardMoves,
+  type CardDrop,
+  type CardMove,
+} from '../utils/cardMoves'
+import { targetOfCard } from '../utils/dropTarget'
 import {
   filterColumns,
   isFilterActive,
@@ -122,6 +130,26 @@ export type BoardViewAction =
 type InlineForm = 'quickAdd' | 'addColumn'
 type InlineServerError = { form: InlineForm; message: string }
 
+type ShownBoard = {
+  board: BoardDetail | undefined
+  pendingMoves: readonly CardMove[]
+}
+
+const columnIdOf = (board: BoardDetail | undefined, cardId: string) =>
+  board && targetOfCard(board.columns, cardId)?.columnId
+
+function isMoveUndone(cardId: string, before: ShownBoard, after: ShownBoard) {
+  const countMoves = ({ pendingMoves }: ShownBoard) =>
+    pendingMoves.filter((move) => move.cardId === cardId).length
+  return (
+    countMoves(after) < countMoves(before) &&
+    columnIdOf(after.board, cardId) !== columnIdOf(before.board, cardId)
+  )
+}
+
+const focusedCardId = () =>
+  document.activeElement?.closest<HTMLElement>('[data-card-id]')?.dataset.cardId
+
 const countCards = (columns: readonly BoardColumn[]) =>
   columns.reduce((sum, column) => sum + column.cards.length, 0)
 
@@ -174,7 +202,21 @@ export function useBoardViewModel(
     }
   }, [])
 
-  const { data: board, error, isFetching, isPending, errorUpdatedAt } = query
+  const { data: saved, error, isFetching, isPending, errorUpdatedAt } = query
+  const pendingMoves = usePendingCardMoves(boardId)
+  const board = useMemo(
+    () => saved && replayCardMoves(saved, pendingMoves),
+    [saved, pendingMoves],
+  )
+  const [shown, setShown] = useState({ board, pendingMoves })
+  if (shown.board !== board || shown.pendingMoves !== pendingMoves) {
+    setShown({ board, pendingMoves })
+    // Read before the commit: the tile moves to another column, which drops its focus.
+    const cardId = focusedCardId()
+    if (cardId && isMoveUndone(cardId, shown, { board, pendingMoves })) {
+      dispatch({ type: 'cardFocus', cardId })
+    }
+  }
   const errorKind = error ? boardViewErrorOf(error).kind : null
 
   if (!isGone && !board && errorKind === 'notFound' && !isFetching) {
@@ -185,6 +227,7 @@ export function useBoardViewModel(
   const boardGone = ({ withToast = true } = {}) => {
     if (!isMounted.current) return
     setIsGone(true)
+    dropCardMoves(queryClient, boardId)
     queryClient.removeQueries({ queryKey: boardViewKeys.detail(boardId) })
     if (withToast) toast.show({ type: 'error', message: t('boardGone') })
     onBoardGone()
@@ -362,10 +405,32 @@ export function useBoardViewModel(
   const moveColumn = useMoveColumn()
   const renameColumn = useRenameColumn()
   const deleteColumn = useDeleteColumn()
+  const { moveCard } = useMoveCard(boardId, {
+    onFailed: ({ displayId }, column) =>
+      toast.show({
+        type: 'error',
+        message: t('moveCard.failed', { displayId, column }),
+      }),
+    onStale: ({ displayId }) =>
+      toast.show({
+        type: 'error',
+        message: t('moveCard.stale', { displayId }),
+      }),
+    onReloadFailed: () =>
+      toast.show({ type: 'error', message: t('refreshFailed') }),
+  })
+  const isDeleteBlocked = pendingMoves.length > 0
   const isMovingNow = useRef(false)
 
   const columnById = (columnId: string | undefined) =>
     board?.columns.find((column) => column.id === columnId)
+
+  const dropCard = ({ focus, ...drop }: CardDrop & { focus?: boolean }) => {
+    const move = board && planCardMove(board, visibleColumns, drop)
+    // Before the focus request, so that its render already shows the card at the new place.
+    if (move) moveCard(move)
+    if (focus) dispatch({ type: 'cardFocus', cardId: drop.cardId })
+  }
 
   const submitMove = async (columnId: string, direction: 'left' | 'right') => {
     if (!board || isMovingNow.current) return
@@ -436,9 +501,8 @@ export function useBoardViewModel(
 
   const submitDelete = async () => {
     const dialog = ui.dialog
-    if (!board || dialog?.kind !== 'deleteColumn' || deleteColumn.isPending) {
-      return
-    }
+    if (!board || dialog?.kind !== 'deleteColumn') return
+    if (deleteColumn.isPending || isDeleteBlocked) return
     const index = board.columns.findIndex(
       (column) => column.id === dialog.columnId,
     )
@@ -534,7 +598,8 @@ export function useBoardViewModel(
         boardFilter.onAction(action)
         break
       case 'moveCard':
-        throw new Error('not implemented')
+        dropCard(action)
+        break
       default:
         dispatch(action)
     }
@@ -561,7 +626,7 @@ export function useBoardViewModel(
     isInlineSaving,
     isRenamingColumn: renameColumn.isPending,
     isDeletingColumn: deleteColumn.isPending,
-    isDeleteBlocked: false,
+    isDeleteBlocked,
     filter: {
       text: filter.text,
       labelIds: filter.labelIds,

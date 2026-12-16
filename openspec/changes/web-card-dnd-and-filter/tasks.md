@@ -57,8 +57,8 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 - [x] 10.1 [scaffold] Add `components/CardDragArea.tsx`, `components/ScrollEdgeHint.tsx`, `hooks/useCardDrag.ts` and `hooks/useAutoScroll.ts` (design.md section 7) with stub bodies, the `moveCard` action, and `isDeleteBlocked` in the state and on `DeleteColumnDialog`. Verify with `npm run typecheck`.
 - [x] 10.2 [red] Write C25, C33, C34, C37, C46, C47 and C53 as `components/CardDrag.test.tsx`, through `renderBoardView` (C25 (c) and (d) with `renderHook`).
-- [ ] 10.3 [green] Connect the move queue to the view model: unsaved moves replayed on the shown board, `planCardMove`, the toasts, `dropCardMoves` in `boardGone`, the blocked column delete while moves are unsaved, and focus after a drop or an undone move. Verify with the C25, C34 and C47 tests of 10.2 passing once 10.4 is done, and with `npm run typecheck`.
-- [ ] 10.4 [green] Implement the drag area: sensors, collision detection, keyboard targets, announcements, gap, copy and drop line, the end of a drag whose card is gone, the target after a board change, auto-scroll and the phone edge hint, against the Figma frames `34:11343` and `36:8335`. Verify with all tests of 10.2 passing.
+- [x] 10.3 [green] Connect the move queue to the view model: unsaved moves replayed on the shown board, `planCardMove`, the toasts, `dropCardMoves` in `boardGone`, the blocked column delete while moves are unsaved, and focus after a drop or an undone move. Verify with the C25, C34 and C47 tests of 10.2 passing once 10.4 is done, and with `npm run typecheck`.
+- [x] 10.4 [green] Implement the drag area: sensors, collision detection, keyboard targets, announcements, gap, copy and drop line, the end of a drag whose card is gone, the target after a board change, auto-scroll and the phone edge hint, against the Figma frames `34:11343` and `36:8335`. Verify with all tests of 10.2 passing.
 - [ ] 10.5 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `npx vitest run src/features/boards` passing.
 
 ## 11. Preview and manual checks

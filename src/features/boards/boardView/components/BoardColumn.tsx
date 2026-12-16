@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AddCardButton, Column } from '@/core/ui'
+import { AddCardButton, Column, DropIndicator } from '@/core/ui'
+import { useDropColumn } from '../hooks/useCardDrag'
 import type { BoardColumn as BoardColumnData } from '../types'
 import { CardTile } from './CardTile'
 
@@ -21,7 +22,7 @@ type BoardColumnProps = {
   onOpenCard: (cardId: string) => void
 }
 
-/** A column with its cards. Takes its data as props and has no drag code, so drag & drop can wrap it. */
+/** A column with its cards, and the drop line while a dragged card would land in it. */
 export function BoardColumn({
   boardKey,
   column,
@@ -34,6 +35,11 @@ export function BoardColumn({
   onOpenCard,
 }: BoardColumnProps) {
   const { t } = useTranslation('boardView')
+  const { columnRef, dropLine } = useDropColumn(column.id)
+  // The drop index doesn't count the dragged card.
+  const others = column.cards.filter((card) => card.id !== dropLine?.cardId)
+  const cardBelowLine = dropLine ? others[dropLine.index] : undefined
+  const line = <DropIndicator data-testid="drop-indicator" />
   // An open quick add takes the place of "No matching cards".
   const isBoxShown = column.cards.length === 0 && !(isFiltered && footer)
   return (
@@ -48,6 +54,7 @@ export function BoardColumn({
           : totalCount
       }
       menu={menu}
+      ref={columnRef}
       data-column-id={column.id}
       footer={
         footer ??
@@ -62,19 +69,19 @@ export function BoardColumn({
         ))
       }
     >
+      {dropLine && column.cards.length === 0 && line}
       {isBoxShown && (
         <p className="flex items-center justify-center rounded-8 border border-dashed border-border-strong px-7 py-15 text-center type-sans-12.5-regular-145 text-text-faint">
           {isFiltered ? t('noMatchingCards') : t('noCards')}
         </p>
       )}
       {column.cards.map((card) => (
-        <CardTile
-          key={card.id}
-          boardKey={boardKey}
-          card={card}
-          onOpen={onOpenCard}
-        />
+        <Fragment key={card.id}>
+          {card === cardBelowLine && line}
+          <CardTile boardKey={boardKey} card={card} onOpen={onOpenCard} />
+        </Fragment>
       ))}
+      {dropLine && column.cards.length > 0 && !cardBelowLine && line}
     </Column>
   )
 }

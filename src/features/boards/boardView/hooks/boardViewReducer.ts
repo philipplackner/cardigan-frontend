@@ -52,6 +52,7 @@ export type BoardViewUiAction =
       dialog: Exclude<BoardViewDialog, { kind: 'discardInline' }>
     }
   | { type: 'dialogClose'; focus?: FocusTarget }
+  | { type: 'cardFocus'; cardId: string }
   | { type: 'moveStart'; columnId: string }
   | { type: 'moveEnd' }
   | { type: 'columnsChanged'; columnIds: readonly string[] }
@@ -212,6 +213,8 @@ export function boardViewReducer(
       const closed = { ...state, dialog: null }
       return action.focus ? withFocus(closed, action.focus) : closed
     }
+    case 'cardFocus':
+      return withFocus(state, { kind: 'card', cardId: action.cardId })
     case 'moveStart':
       return { ...state, movingColumnId: action.columnId }
     case 'moveEnd':

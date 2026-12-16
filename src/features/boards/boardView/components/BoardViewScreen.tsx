@@ -1,9 +1,11 @@
+import { useRef } from 'react'
 import { AppBarSlot } from '@/core/ui'
 import type {
   BoardViewAction,
   BoardViewState,
 } from '../hooks/useBoardViewModel'
 import type { BoardDetail } from '../types'
+import { CardDragArea } from './CardDragArea'
 import { DeleteColumnDialog } from './DeleteColumnDialog'
 import { DiscardInlineDialog } from './DiscardInlineDialog'
 import { RenameColumnDialog } from './RenameColumnDialog'
@@ -33,6 +35,7 @@ export function BoardViewScreen({
   const { status, header, filter } = state
   const board = status.type === 'ready' ? status.board : null
   const cardCount = board ? countCards(board) : null
+  const areaRef = useRef<HTMLDivElement>(null)
   useFocusRequest(state.ui.focusRequest)
   const dialogColumn = (kind: 'renameColumn' | 'deleteColumn') => {
     const dialog = state.ui.dialog
@@ -91,12 +94,22 @@ export function BoardViewScreen({
             <FilterBar filter={filter} onAction={onAction} />
           </>
         )}
-        <div
-          data-testid="board-content"
-          className="flex min-h-[0] flex-1 flex-col overflow-auto px-20 py-16 phone:px-12 phone:pt-8 phone:pb-12"
+        <CardDragArea
+          boardKey={header?.key ?? ''}
+          columns={state.visibleColumns}
+          areaRef={areaRef}
+          onDrop={(drop, isKeyboard) =>
+            onAction({ type: 'moveCard', ...drop, focus: isKeyboard })
+          }
         >
-          <BoardContent state={state} onAction={onAction} />
-        </div>
+          <div
+            ref={areaRef}
+            data-testid="board-content"
+            className="flex min-h-[0] flex-1 flex-col overflow-auto px-20 py-16 phone:px-12 phone:pt-8 phone:pb-12"
+          >
+            <BoardContent state={state} onAction={onAction} />
+          </div>
+        </CardDragArea>
       </div>
       <RenameColumnDialog
         column={dialogColumn('renameColumn')}
