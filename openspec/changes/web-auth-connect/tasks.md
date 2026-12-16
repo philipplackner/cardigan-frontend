@@ -13,44 +13,44 @@
 
 ## 3. Request code with a fetch function
 
-- [ ] 3.1 [scaffold] Add `src/core/api/requests.ts` with the types of design.md › Request code takes a fetch function and `createRequests` as a stub. Leave `httpClient.ts` unchanged. Verify with `npm run typecheck`.
+- [x] 3.1 [scaffold] Add `src/core/api/requests.ts` with the types of design.md › Request code takes a fetch function and `createRequests` as a stub. Leave `httpClient.ts` unchanged. Verify with `npm run typecheck`.
 - [ ] 3.2 [red] Write C16 from tests.md as `src/core/api/requests.test.ts` in `src/core/api`.
 - [ ] 3.3 [green] Move the request code from `httpClient.ts` to `requests.ts` without changing its behavior, and build `requestJson` and `requestVoid` with `createRequests((url, init) => fetch(url, init))` for now, so the global `fetch` is looked up on every call and MSW can replace it. `httpClient.ts` keeps its exports. Verify with the tests of 3.2 and all existing tests in `src/core/api` passing.
 
 ## 4. Auth calls
 
-- [ ] 4.1 [scaffold] Add `src/core/auth/authApi.ts` with `Credentials`, `SessionUser`, `StartedSession` and stubs for `logIn`, `register`, `refresh` and `logOut`. Verify with `npm run typecheck`.
+- [x] 4.1 [scaffold] Add `src/core/auth/authApi.ts` with `Credentials`, `SessionUser`, `StartedSession` and stubs for `logIn`, `register`, `refresh` and `logOut`. Verify with `npm run typecheck`.
 - [ ] 4.2 [red] Write C13 and C14 from tests.md as `src/core/auth/authApi.test.ts` in `src/core/auth`. Put the MSW auth handlers and DTO fixtures that the later groups share in `src/core/auth/testing/authHandlers.ts`.
 - [ ] 4.3 [green] Implement the four calls as design.md › Auth calls describes, with the `COOKIE` transport and `keepalive`. Verify with the tests of 4.2 passing.
 
 ## 5. Tabs
 
-- [ ] 5.1 [scaffold] Add `src/core/auth/authTabs.ts` with `AuthMessage`, `AuthTabs` and a stub for `createBrowserAuthTabs`. Verify with `npm run typecheck`.
+- [x] 5.1 [scaffold] Add `src/core/auth/authTabs.ts` with `AuthMessage`, `AuthTabs` and a stub for `createBrowserAuthTabs`. Verify with `npm run typecheck`.
 - [ ] 5.2 [red] Write C17–C21 from tests.md as `src/core/auth/authTabs.test.ts`, with the shared in-memory version in `src/core/auth/testing/createInMemoryAuthTabs.ts`.
 - [ ] 5.3 [green] Implement the browser version with the Web Lock, the `BroadcastChannel`, message validation and the fallback without `navigator.locks`, as design.md › Tabs describes. Verify with the tests of 5.2 passing.
 
 ## 6. Session
 
-- [ ] 6.1 [scaffold] Add `src/core/auth/createSession.ts` (`SessionState`, `Session`, `createSession`, `SHARED_RESULT_WAIT_MS`) and `src/core/auth/currentSession.ts` (`installSession`, `fetchWithAuth`) with stub bodies. Verify with `npm run typecheck`.
+- [x] 6.1 [scaffold] Add `src/core/auth/createSession.ts` (`SessionState`, `Session`, `createSession`, `SHARED_RESULT_WAIT_MS`) and `src/core/auth/currentSession.ts` (`installSession`, `fetchWithAuth`) with stub bodies. Verify with `npm run typecheck`.
 - [ ] 6.2 [red] Write C15, C22–C52, C63–C66, C70 and C75 from tests.md as `src/core/auth/createSession.test.ts` in `src/core/auth`. Split it by topic (`createSession.refresh.test.ts`, `createSession.tabs.test.ts`) when it gets long.
 - [ ] 6.3 [green] Implement the state, `ensureSession`, `logIn`, `register`, `logOut`, `forgetExpiry` and the message table as design.md › Session and › Tabs describe. The access token never appears in the state, in storage or in a log. Verify with the tests of 6.2 that don't call `fetchWithAuth` passing.
 - [ ] 6.4 [green] Implement `fetchWithAuth`, the shared refresh in the order design.md lists, loading the email, and `installSession`. Switch `httpClient.ts` to `createRequests(fetchWithAuth)`. Verify with the tests of 6.2 and all existing tests in `src/core/api` passing.
 
 ## 7. Form failures
 
-- [ ] 7.1 [scaffold] Add stubs for `authFailureFrom` in `src/features/auth/api/authFailure.ts` and `createAuthActions` in `src/features/auth/api/createAuthActions.ts`, and export `createAuthActions` from `src/features/auth/index.ts`. Verify with `npm run typecheck`.
+- [x] 7.1 [scaffold] Add stubs for `authFailureFrom` in `src/features/auth/api/authFailure.ts` and `createAuthActions` in `src/features/auth/api/createAuthActions.ts`, and export `createAuthActions` from `src/features/auth/index.ts`. Verify with `npm run typecheck`.
 - [ ] 7.2 [red] Write C09–C11 from tests.md as `authFailure.test.ts` and `createAuthActions.test.ts` in `src/features/auth/api`.
 - [ ] 7.3 [green] Implement the mapping table of design.md › Mapping failures to the forms. Verify with the tests of 7.2 passing.
 
 ## 8. Redirect target, page cache and toasts
 
-- [ ] 8.1 [scaffold] Add stubs for `safeRedirectPath` and `redirectParam` in `src/app/auth/redirectTarget.ts` and `reloadOnCacheRestore` in `src/app/auth/reloadOnCacheRestore.ts`, and `dismiss` in `ToastApi` with a stub in `ToastProvider`. Verify with `npm run typecheck`.
+- [x] 8.1 [scaffold] Add stubs for `safeRedirectPath` and `redirectParam` in `src/app/auth/redirectTarget.ts` and `reloadOnCacheRestore` in `src/app/auth/reloadOnCacheRestore.ts`, and `dismiss` in `ToastApi` with a stub in `ToastProvider`. Verify with `npm run typecheck`.
 - [ ] 8.2 [red] Write C01–C08 from tests.md as `redirectTarget.test.ts` and `reloadOnCacheRestore.test.ts` in `src/app/auth`, and C73 in `src/core/ui/Toast.test.tsx`.
 - [ ] 8.3 [green] Implement the three functions and `dismiss` as design.md › Routes and wiring describes. Verify with the tests of 8.2 passing.
 
 ## 9. Routes, guard and app wiring
 
-- [ ] 9.1 [scaffold] Add `session` to `RouterContext` and `createAppRouter`, stubs for `connectSession` in `src/app/auth/connectSession.ts` and `useCloseToastsOnSessionEnd` in `src/app/auth/useCloseToastsOnSessionEnd.ts` (not called yet), the optional `account` prop on `AppShell`, and `/login` and `/register` route files with stub components, and regenerate `routeTree.gen.ts`. Keep `App.tsx` compiling. Verify with `npm run typecheck`: the only errors left are in `src/app/testing/renderAppAt.tsx` and its callers, which 9.2 updates.
+- [x] 9.1 [scaffold] Add `session` to `RouterContext` and `createAppRouter`, stubs for `connectSession` in `src/app/auth/connectSession.ts` and `useCloseToastsOnSessionEnd` in `src/app/auth/useCloseToastsOnSessionEnd.ts` (not called yet), the optional `account` prop on `AppShell`, and `/login` and `/register` route files with stub components, and regenerate `routeTree.gen.ts`. Keep `App.tsx` compiling. Verify with `npm run typecheck`: the only errors left are in `src/app/testing/renderAppAt.tsx` and its callers, which 9.2 updates.
 - [ ] 9.2 [red] Write C12, C53–C62, C67–C69, C71, C72 and C74 from tests.md as `src/app/auth/connectSession.test.tsx`, `src/app/authRoutes.test.tsx` and `src/app/App.test.tsx`. Update `renderAppAt` and `renderRouteTreeAt` as design.md › Tests describes, and give the existing route tests that open `/` a signed-in session.
 - [ ] 9.3 [green] Add the guard to `_authenticated`, `SignedInShell` with the sidebar account and `key={sessionId}`, and the `/login` and `/register` routes with their redirect handling, links and expired banner. Verify with the tests of 9.2 that cover routes passing.
 - [ ] 9.4 [green] Implement `connectSession` and `useCloseToastsOnSessionEnd`, call the hook in the root route, and wire session, router, query cache and `reloadOnCacheRestore` in `App.tsx`. Verify with the tests of 9.2 and `npx vitest run src/app` passing.
