@@ -13,6 +13,7 @@ import {
   bob,
   LOG_IN,
   LOG_OUT,
+  REFRESH,
   REGISTER,
   settle,
   setupFakeBackend,
@@ -24,6 +25,7 @@ import { Route as realRoot } from './routes/__root'
 import { Route as realShell } from './routes/_authenticated'
 import {
   answerSignedInPageLoad,
+  expectAppShellShows,
   expectLogInShows,
   followLink,
   GENERAL_FAILURE,
@@ -38,7 +40,7 @@ import {
   waitForSignedIn,
   withRedirect,
 } from './testing/authRouteUtils'
-import { renderRouteTreeAt } from './testing/renderAppAt'
+import { renderAppAt, renderRouteTreeAt } from './testing/renderAppAt'
 
 const backend = setupFakeBackend()
 
@@ -168,16 +170,24 @@ describe('the signed-in shell', () => {
 describe('an open toast', () => {
   const MESSAGE = "Couldn't move the card to Review."
 
-  async function openWithToast(tabs?: AuthTabs) {
+  async function openWithToast(
+    tabs?: AuthTabs,
+    { withoutToken = false }: { withoutToken?: boolean } = {},
+  ) {
     let toast!: ReturnType<typeof useToast>
     function ToastAccess() {
       toast = useToast()
       return null
     }
-    const app = await openSignedIn(backend, '/', {
-      tabs,
-      children: <ToastAccess />,
-    })
+    const options = { tabs, children: <ToastAccess /> }
+    let app: ReturnType<typeof renderAppAt>
+    if (withoutToken) {
+      backend.next(REFRESH, answers.problem(503))
+      app = renderAppAt('/', options)
+      await expectAppShellShows(app)
+    } else {
+      app = await openSignedIn(backend, '/', options)
+    }
     act(() => toast.show({ type: 'error', message: MESSAGE }))
     expect(screen.getByText(MESSAGE)).toBeInTheDocument()
     return app
@@ -215,7 +225,7 @@ describe('an open toast', () => {
   })
 
   // tests.md: web-auth-connect C74
-  it.each<{ name: string; message: AuthMessage }>([
+  it.each<{ name: string; message: AuthMessage; withoutToken?: boolean }>([
     {
       name: 'the same user logs in again',
       message: { type: 'signedIn', accessToken: 'access-5', user: annUser },
@@ -224,13 +234,19 @@ describe('an open toast', () => {
       name: 'the token is refreshed',
       message: { type: 'refreshed', accessToken: 'access-5', user: null },
     },
-  ])('stays when $name', async ({ message }) => {
+    {
+      name: 'a refresh brings the missing token and the email',
+      message: { type: 'refreshed', accessToken: 'access-5', user: annUser },
+      withoutToken: true,
+    },
+  ])('stays when $name', async ({ message, withoutToken }) => {
     const { openTab } = createInMemoryAuthTabs()
     const rawTab = openTab()
-    const app = await openWithToast(openTab())
+    const app = await openWithToast(openTab(), { withoutToken })
     backend.next(BOARDS, answers.json([]))
 
     rawTab.post(message)
+    await viewOf(app).findByText(ann.email)
     await settle()
     await app.session.fetchWithAuth('http://api.test/api/v1/boards', {})
 

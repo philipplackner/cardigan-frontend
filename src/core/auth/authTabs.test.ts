@@ -182,6 +182,15 @@ describe('createBrowserAuthTabs only', () => {
     await secondCall
     third.finish()
     await thirdCall
+    const afterSuccess = await tab.runExclusive((waited) =>
+      Promise.resolve(waited),
+    )
+    await expect(tab.runExclusive(() => Promise.reject(failure))).rejects.toBe(
+      failure,
+    )
+    const afterFailure = await tab.runExclusive((waited) =>
+      Promise.resolve(waited),
+    )
 
     expect(log).toEqual([
       'first starts, waited false',
@@ -191,5 +200,7 @@ describe('createBrowserAuthTabs only', () => {
       'third starts, waited true',
       'third ends',
     ])
+    expect(afterSuccess).toBe(false)
+    expect(afterFailure).toBe(false)
   })
 })

@@ -76,6 +76,15 @@ describe('authFailureFrom', () => {
       register: { kind: 'other' },
     },
     {
+      name: '400 with email/ALREADY_USED',
+      error: new DataError('badRequest', {
+        status: 400,
+        code: 'SOMETHING_NEW',
+        fieldErrors: [used('email')],
+      }),
+      register: { kind: 'other' },
+    },
+    {
       name: '429 with a wait',
       error: new DataError('tooManyRequests', {
         status: 429,

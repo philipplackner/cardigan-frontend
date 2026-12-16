@@ -197,7 +197,10 @@ describe('state', () => {
   it('is stable between changes, tells listeners and holds no token', async () => {
     backend.next(LOG_IN, answers.loggedIn('access-9'))
     backend.next(LOG_OUT, answers.noContent())
-    const session = openSession()
+    backend.always(BOARDS, answers.json([]))
+    const { openTab } = createInMemoryAuthTabs()
+    const rawTab = openTab()
+    const session = openSession(openTab())
     const first = vi.fn()
     const second = vi.fn()
     session.subscribe(first)
@@ -211,6 +214,25 @@ describe('state', () => {
     expect(signedIn).not.toBe(initial)
     expect(session.getState()).toBe(signedIn)
     expect(JSON.stringify(signedIn)).not.toContain('access-9')
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(second).toHaveBeenCalledTimes(1)
+
+    rawTab.post({ type: 'refreshed', accessToken: 'access-10', user: null })
+    await settle()
+    await probe(session)
+    expect(session.getState()).toBe(signedIn)
+    rawTab.post({
+      type: 'signedIn',
+      accessToken: 'access-11',
+      user: { id: ann.id, email: ann.email },
+    })
+    await settle()
+    await probe(session)
+    expect(session.getState()).toBe(signedIn)
+    expect(backend.tokensOf(BOARDS)).toEqual([
+      'Bearer access-10',
+      'Bearer access-11',
+    ])
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).toHaveBeenCalledTimes(1)
 
@@ -323,5 +345,15 @@ describe('forgetExpiry', () => {
     expect(session.getState()).toBe(before)
     await probe(session)
     expect(backend.tokensOf(BOARDS)).toEqual(['Bearer access-1'])
+
+    backend.next(LOG_OUT, answers.noContent())
+    session.logOut()
+    const signedOut = session.getState()
+    expect(signedOut).toEqual({ status: 'signedOut', reason: 'none' })
+
+    session.forgetExpiry()
+
+    expect(session.getState()).toBe(signedOut)
+    await backend.arrived(LOG_OUT)
   })
 })

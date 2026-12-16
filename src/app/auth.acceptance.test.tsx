@@ -1,5 +1,5 @@
 import { inspect } from 'node:util'
-import { waitFor } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { requestJson, requestVoid } from '@/core/api/httpClient'
@@ -1122,8 +1122,10 @@ describe('log out', () => {
     const heldLogOut = heldAnswer()
     backend.next(LOG_OUT, heldLogOut.answer)
 
-    await pressLogOut(app)
+    // why: userEvent waits after the click, so log in could already be open.
+    act(() => viewOf(app).getByRole('button', { name: 'Log out' }).click())
 
+    expect(viewOf(app).navigation()).not.toBeInTheDocument()
     expect(viewOf(app).queryByRole('dialog')).not.toBeInTheDocument()
     await expectLogInShows(app)
     expect(urlOf(app)).toBe('/login')
@@ -1321,7 +1323,14 @@ describe('where the user lands', () => {
 
     await expectAppShellShows(app)
     await viewOf(app).findByText('ann@example.com')
+    expect(urlOf(app)).toBe('/')
+    expect(formAppeared).toBe(false)
+
+    await app.router.navigate({ href: '/login' })
+    await settle()
+
     observer.disconnect()
+    await expectAppShellShows(app)
     expect(urlOf(app)).toBe('/')
     expect(formAppeared).toBe(false)
   })
@@ -1334,6 +1343,12 @@ describe('where the user lands', () => {
 
     await waitFor(() => expect(urlOf(app)).toBe('/boards/1'))
     await settle()
+    expect(viewOf(app).anyForm()).not.toBeInTheDocument()
+
+    await app.router.navigate({ href: withRedirect('/register', '/boards/2') })
+    await settle()
+
+    expect(urlOf(app)).toBe('/boards/2')
     expect(viewOf(app).anyForm()).not.toBeInTheDocument()
   })
 
