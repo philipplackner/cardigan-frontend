@@ -20,13 +20,17 @@ import {
   useRenameColumn,
 } from '../api/boardViewQueries'
 import {
-  EMPTY_BOARD_FILTER,
   type BoardColumn,
   type BoardDetail,
   type BoardLabelList,
   type CardLabel,
 } from '../types'
 import type { CardDrop } from '../utils/cardMoves'
+import {
+  filterColumns,
+  isFilterActive,
+  selectedLabels,
+} from '../utils/filterBoard'
 import {
   handleBoardViewError,
   type BoardViewChange,
@@ -40,7 +44,11 @@ import {
   type FocusTarget,
   type BoardViewUiState,
 } from './boardViewReducer'
-import type { BoardFilterAction, BoardFilterParams } from './useBoardFilter'
+import {
+  useBoardFilter,
+  type BoardFilterAction,
+  type BoardFilterParams,
+} from './useBoardFilter'
 
 /** What the host does when the board view leaves or opens something. */
 export type BoardViewCallbacks = {
@@ -114,20 +122,8 @@ export type BoardViewAction =
 type InlineForm = 'quickAdd' | 'addColumn'
 type InlineServerError = { form: InlineForm; message: string }
 
-const PENDING_FILTER_STATE: BoardViewFilterState = {
-  ...EMPTY_BOARD_FILTER,
-  isActive: false,
-  isSearchOpen: false,
-  matchCount: 0,
-  totalCount: 0,
-  selectedLabels: [],
-  labelList: {
-    status: 'loading',
-    labels: [],
-    isConfirmed: false,
-    onReload: () => {},
-  },
-}
+const countCards = (columns: readonly BoardColumn[]) =>
+  columns.reduce((sum, column) => sum + column.cards.length, 0)
 
 function headerOf(source: { name: string; key: string } | undefined) {
   return source ? { name: source.name, key: source.key } : null
@@ -154,7 +150,7 @@ function inlineErrorOf(
 export function useBoardViewModel(
   boardId: string,
   { onOpenCard, onExport, onBack, onBoardGone, onNotFound }: BoardViewCallbacks,
-  _filterParams: BoardFilterParams,
+  filterParams: BoardFilterParams,
 ) {
   const { t } = useTranslation('boardView')
   const { t: tCommon } = useTranslation()
@@ -224,6 +220,17 @@ export function useBoardViewModel(
   useEffect(() => {
     if (!isFetching) isRefreshRequested.current = false
   }, [isFetching])
+
+  const { labelList } = filterParams
+  const boardFilter = useBoardFilter(filterParams)
+  const { filter } = boardFilter
+  const isFiltered = isFilterActive(filter)
+  const visibleColumns = board ? filterColumns(board, filter) : []
+  // For saves that end after the filter has changed.
+  const isFilteredNow = useRef(isFiltered)
+  useEffect(() => {
+    isFilteredNow.current = isFiltered
+  }, [isFiltered])
 
   const columnIds = board?.columns.map((column) => column.id).join(' ')
   useEffect(() => {
@@ -331,7 +338,7 @@ export function useBoardViewModel(
       dispatch({
         type: 'addColumnAdded',
         columnId: column.id,
-        isFiltered: false,
+        isFiltered: isFilteredNow.current,
       })
     } catch (failure) {
       const outcome = handleFailure(
@@ -416,10 +423,16 @@ export function useBoardViewModel(
     }
   }
 
-  const focusAfterDelete = (next: BoardColumn | undefined): FocusTarget =>
-    next
-      ? { kind: 'columnMenu', columnId: next.id }
+  // "Add column" is hidden while filtered, except on a board without columns.
+  const focusAfterDelete = (
+    next: BoardColumn | undefined,
+    previous: BoardColumn | undefined,
+  ): FocusTarget => {
+    const column = next ?? (isFilteredNow.current ? previous : undefined)
+    return column
+      ? { kind: 'columnMenu', columnId: column.id }
       : { kind: 'addColumnButton' }
+  }
 
   const submitDelete = async () => {
     const dialog = ui.dialog
@@ -431,10 +444,15 @@ export function useBoardViewModel(
     )
     const column = board.columns[index]
     if (!column) return
-    const focus = focusAfterDelete(board.columns[index + 1])
     try {
       await deleteColumn.mutateAsync({ boardId, columnId: column.id })
-      dispatch({ type: 'dialogClose', focus })
+      dispatch({
+        type: 'dialogClose',
+        focus: focusAfterDelete(
+          board.columns[index + 1],
+          board.columns[index - 1],
+        ),
+      })
     } catch (failure) {
       handleFailure(
         'deleteColumn',
@@ -468,6 +486,7 @@ export function useBoardViewModel(
       case 'refresh':
       case 'tryAgain':
         reload()
+        labelList.onReload()
         break
       case 'quickAddSubmit':
         void submitQuickAdd()
@@ -512,6 +531,8 @@ export function useBoardViewModel(
       case 'labelToggle':
       case 'labelsClear':
       case 'filterClear':
+        boardFilter.onAction(action)
+        break
       case 'moveCard':
         throw new Error('not implemented')
       default:
@@ -541,8 +562,19 @@ export function useBoardViewModel(
     isRenamingColumn: renameColumn.isPending,
     isDeletingColumn: deleteColumn.isPending,
     isDeleteBlocked: false,
-    filter: PENDING_FILTER_STATE,
-    visibleColumns: [],
+    filter: {
+      text: filter.text,
+      labelIds: filter.labelIds,
+      isActive: isFiltered,
+      isSearchOpen: boardFilter.isSearchOpen,
+      matchCount: countCards(visibleColumns),
+      totalCount: board ? countCards(board.columns) : 0,
+      selectedLabels: board
+        ? selectedLabels(filter, labelList.labels, board)
+        : [],
+      labelList,
+    },
+    visibleColumns,
   }
   // The dialogs keep their last board in state, so the object must stay the same between renders.
   const summaryUpdatedAt = summary?.updatedAt
@@ -553,10 +585,7 @@ export function useBoardViewModel(
             id: board.id,
             name: board.name,
             key: board.key,
-            cardCount: board.columns.reduce(
-              (sum, column) => sum + column.cards.length,
-              0,
-            ),
+            cardCount: countCards(board.columns),
             updatedAt: summaryUpdatedAt ?? new Date(0),
           }
         : null,

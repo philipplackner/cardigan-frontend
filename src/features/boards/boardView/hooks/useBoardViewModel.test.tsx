@@ -1,7 +1,8 @@
 import { act, renderHook, screen, waitFor } from '@testing-library/react'
 import { useSyncExternalStore, type ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createTestQueryClient } from '@/core/api/queryClient'
+import { installMatchMediaStub } from '@/core/testing/matchMediaStub'
 import {
   createInMemoryBoardsDataAccess,
   type InMemoryBoardsDataAccess,
@@ -87,6 +88,8 @@ async function setup({
   prepare,
   withBoardList = false,
 }: Options = {}) {
+  const media = installMatchMediaStub(false)
+  onTestFinished(() => media.restore())
   const boards = createInMemoryBoardsDataAccess()
   const boardView = createInMemoryBoardViewDataAccess(boards)
   const queryClient = createTestQueryClient()

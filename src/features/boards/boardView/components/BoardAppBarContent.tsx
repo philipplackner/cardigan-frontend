@@ -6,6 +6,8 @@ type BoardAppBarContentProps = {
   header: { name: string; key: string } | null
   cardCount: number | null
   onBack: () => void
+  /** Search and label filter buttons. Left out until the board has loaded and on wider layouts. */
+  filterControls?: ReactNode
   /** The board menu. Left out until the board has loaded. */
   menu?: ReactNode
 }
@@ -15,6 +17,7 @@ export function BoardAppBarContent({
   header,
   cardCount,
   onBack,
+  filterControls,
   menu,
 }: BoardAppBarContentProps) {
   const { t } = useTranslation('boardView')
@@ -38,7 +41,12 @@ export function BoardAppBarContent({
           onClick={onBack}
         />
       }
-      actions={menu}
+      actions={
+        <>
+          {filterControls}
+          {menu}
+        </>
+      }
     />
   )
 }

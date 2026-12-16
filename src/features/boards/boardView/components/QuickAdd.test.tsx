@@ -117,13 +117,13 @@ describe('quick add', () => {
     const { user, openQuickAdd, field, column } = await setup()
     await openQuickAdd('Review')
     await user.type(field(), 'Write docs{Escape}')
-    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Card title' })).toBeNull()
 
     await openQuickAdd('Review')
     expect(field()).toHaveValue('')
     await user.type(field(), 'Write docs')
     await user.click(column('Review').getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Card title' })).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -147,7 +147,7 @@ describe('quick add', () => {
 
     await user.click(content().getByRole('heading', { name: 'Done' }))
 
-    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Card title' })).toBeNull()
   })
 
   it('stays open with its text when tabbing out', async () => {
@@ -282,7 +282,7 @@ describe('quick add', () => {
       ),
     ).toBeInTheDocument()
     expect(content().queryByRole('region', { name: 'Review' })).toBeNull()
-    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Card title' })).toBeNull()
   })
 
   it('shows a server field error under the field', async () => {

@@ -151,6 +151,6 @@ describe('discarding started text', () => {
     await user.click(addCardTo('To do'))
     await user.type(titleField(), 'Write docs{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Card title' })).toBeNull()
   })
 })

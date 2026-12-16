@@ -50,8 +50,8 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 - [x] 9.1 [scaffold] Add all texts of design.md section 11 to `src/features/boards/i18n/boardView.json`. Add `hooks/useBoardFilter.ts` (section 5), the new props of `BoardViewRoot`, the new state, actions and focus targets (section 6), and the components `BoardSearchField`, `LabelFilter` and `FilterBar` (section 8) with stub bodies. Verify with `npm run typecheck`: the only errors left are missing props or fields in test files, test helpers and the preview page.
 - [x] 9.2 [red] Extend `testing/renderBoardView.tsx` as design.md section 12 describes, and give existing tests that build `BoardViewState` or render `BoardViewRoot` the new props and fields, without changing their assertions. Write C29–C32 as `hooks/useBoardFilter.test.tsx`, and C35, C36, C38 and C39 as `components/BoardFilter.test.tsx`.
-- [ ] 9.3 [green] Implement the filter hook and its part of the view model: `visibleColumns`, the counts, the selected labels, the label reload on refresh, and the focus rules while filtered. Verify with the C29–C32 tests of 9.2 passing.
-- [ ] 9.4 [green] Implement the search field, the label filter (popover and sheet), the result bar, the chip row, and the filtered columns against the Figma frames `37:8826`, `38:9613`, `37:9622`, `38:9948`, `38:10429` and `38:10850`. Verify with all tests of 9.2 and the existing board view tests passing.
+- [x] 9.3 [green] Implement the filter hook and its part of the view model: `visibleColumns`, the counts, the selected labels, the label reload on refresh, and the focus rules while filtered. Verify with the C29–C32 tests of 9.2 passing.
+- [x] 9.4 [green] Implement the search field, the label filter (popover and sheet), the result bar, the chip row, and the filtered columns against the Figma frames `37:8826`, `38:9613`, `37:9622`, `38:9948`, `38:10429` and `38:10850`. Verify with all tests of 9.2 and the existing board view tests passing.
 
 ## 10. Dragging on the board
 

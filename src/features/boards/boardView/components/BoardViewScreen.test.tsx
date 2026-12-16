@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { installMatchMediaStub } from '@/core/testing/matchMediaStub'
 import { AppBarSlotProvider, AppBarSlotTarget } from '@/core/ui'
 import { initialBoardViewUiState } from '../hooks/boardViewReducer'
 import type { BoardViewState } from '../hooks/useBoardViewModel'
@@ -68,6 +69,8 @@ function stateFor(
 }
 
 function renderScreen(state: BoardViewState) {
+  const media = installMatchMediaStub(false)
+  onTestFinished(() => media.restore())
   const onAction = vi.fn()
   render(
     <AppBarSlotProvider>

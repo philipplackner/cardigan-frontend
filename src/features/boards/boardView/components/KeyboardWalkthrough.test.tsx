@@ -40,7 +40,7 @@ describe('keyboard only', () => {
       expect(column('Review').getByText('Write docs')).toBeInTheDocument(),
     )
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Card title' })).toBeNull()
   })
 
   it('adds a column from the keyboard', async () => {

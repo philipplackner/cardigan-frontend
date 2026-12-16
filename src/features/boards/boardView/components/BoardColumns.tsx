@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 import type { BoardColumn } from '../types'
 
 type BoardColumnsProps = {
-  /** The columns to show. Search & filter can pass a filtered list. */
+  /** The columns to show, with only their matching cards while filtered. */
   columns: readonly BoardColumn[]
   renderColumn: (column: BoardColumn, index: number) => ReactNode
-  /** After the last column: the Add column button or form. */
+  /** After the last column: the Add column button or form. `null` hides it. */
   trailing: ReactNode
 }
 
@@ -19,7 +19,9 @@ export function BoardColumns({
     // The row carries the end padding itself, because a scroll container ignores its own padding at the inline end.
     <div className="flex w-max items-start gap-12 pr-20 phone:gap-10 phone:pr-12">
       {columns.map(renderColumn)}
-      <div className="shrink-0 [&>button]:w-[220px]">{trailing}</div>
+      {trailing && (
+        <div className="shrink-0 [&>button]:w-[220px]">{trailing}</div>
+      )}
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/core/api/queryClient'
+import { installMatchMediaStub } from '@/core/testing/matchMediaStub'
 import { BoardListRoot } from '../../components/BoardListScreen'
 import { ClockProvider } from '@/core/utils/ClockProvider'
 import { NewBoardDialogContext } from '../../hooks/NewBoardDialogContext'
@@ -19,11 +20,16 @@ import { EMPTY_BOARD_FILTER } from '../types'
 import { BoardViewRoot } from './BoardViewRoot'
 
 let observer: ReturnType<typeof installIntersectionObserverStub>
+let media: ReturnType<typeof installMatchMediaStub>
 beforeEach(() => {
   observer = installIntersectionObserverStub()
   installResizeObserverStub()
+  media = installMatchMediaStub(false)
 })
-afterEach(() => observer.restore())
+afterEach(() => {
+  observer.restore()
+  media.restore()
+})
 
 describe('board view and board list', () => {
   it('raises the board list tile’s card count after a quick add', async () => {

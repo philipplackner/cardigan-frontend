@@ -27,6 +27,7 @@ export function CardTile({ boardKey, card, onOpen }: CardTileProps) {
       displayId={displayId}
       title={card.title}
       labels={labels}
+      data-card-id={card.id}
       aria-label={name}
       onClick={() => onOpen(card.id)}
     />

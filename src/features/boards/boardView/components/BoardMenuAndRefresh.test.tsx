@@ -180,7 +180,10 @@ describe('refresh', () => {
     await user.click(
       content().getByRole('button', { name: 'Add card to “To do”' }),
     )
-    await user.type(screen.getByRole('textbox'), 'Write docs')
+    await user.type(
+      screen.getByRole('textbox', { name: 'Card title' }),
+      'Write docs',
+    )
     const loadBoard = vi.spyOn(boardView, 'loadBoard')
 
     await user.click(refreshButton())
@@ -189,7 +192,9 @@ describe('refresh', () => {
     await waitFor(() =>
       expect(refreshButton()).not.toHaveAttribute('aria-busy'),
     )
-    expect(screen.getByRole('textbox')).toHaveValue('Write docs')
+    expect(screen.getByRole('textbox', { name: 'Card title' })).toHaveValue(
+      'Write docs',
+    )
   })
 
   it('keeps the add column text', async () => {
@@ -210,7 +215,10 @@ describe('refresh', () => {
     await user.click(
       content().getByRole('button', { name: 'Add card to “Review”' }),
     )
-    await user.type(screen.getByRole('textbox'), 'Write docs')
+    await user.type(
+      screen.getByRole('textbox', { name: 'Card title' }),
+      'Write docs',
+    )
     act(() =>
       boardView.changeBoard(CARDIGAN_BOARD_ID, (columns) =>
         columns.filter((entry) => entry.name !== 'Review'),
@@ -222,7 +230,7 @@ describe('refresh', () => {
     await waitFor(() =>
       expect(content().queryByRole('region', { name: 'Review' })).toBeNull(),
     )
-    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Card title' })).toBeNull()
   })
 
   it('still shows a card added while a refresh runs', async () => {
@@ -233,7 +241,10 @@ describe('refresh', () => {
     await user.click(
       content().getByRole('button', { name: 'Add card to “Review”' }),
     )
-    await user.type(screen.getByRole('textbox'), 'Write docs{Enter}')
+    await user.type(
+      screen.getByRole('textbox', { name: 'Card title' }),
+      'Write docs{Enter}',
+    )
     await waitFor(() =>
       expect(column('Review').getByText('Write docs')).toBeInTheDocument(),
     )

@@ -125,7 +125,7 @@ describe('column menu', () => {
           'Blocked',
         ]),
       )
-      expect(screen.queryByRole('status')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
       expect(screen.queryByText(/Couldn't/)).toBeNull()
     })
 

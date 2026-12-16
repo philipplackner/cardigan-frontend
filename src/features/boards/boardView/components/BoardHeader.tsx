@@ -8,6 +8,8 @@ type BoardHeaderProps = {
   cardCount: number | null
   isRefreshing: boolean
   onRefresh: () => void
+  /** Search and label filter. Left out until the board has loaded and on phones. */
+  filterControls?: ReactNode
   /** The board menu. Left out until the board has loaded. */
   menu?: ReactNode
 }
@@ -18,6 +20,7 @@ export function BoardHeader({
   cardCount,
   isRefreshing,
   onRefresh,
+  filterControls,
   menu,
 }: BoardHeaderProps) {
   const { t } = useTranslation('boardView')
@@ -29,6 +32,7 @@ export function BoardHeader({
       meta={cardCount ? t('cardCount', { count: cardCount }) : undefined}
       actions={
         <>
+          {filterControls}
           <IconButton
             variant="boxed"
             icon={RefreshIcon}

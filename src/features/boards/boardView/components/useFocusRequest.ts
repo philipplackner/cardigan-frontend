@@ -14,7 +14,7 @@ function selectorFor(target: FocusTarget) {
     case 'addColumnButton':
       return '[data-add-column]'
     case 'card':
-      throw new Error('not implemented')
+      return `[data-card-id="${target.cardId}"]`
   }
 }
 
@@ -35,7 +35,10 @@ export function useFocusRequest(
         block: 'nearest',
         inline: 'nearest',
       })
-    } else if (target.kind === 'addCard' && target.scroll) {
+    } else if (
+      (target.kind === 'addCard' || target.kind === 'columnMenu') &&
+      target.scroll
+    ) {
       element
         .closest('[data-column-id]')
         ?.scrollIntoView?.({ inline: 'nearest' })

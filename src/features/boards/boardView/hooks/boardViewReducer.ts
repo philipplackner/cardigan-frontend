@@ -189,9 +189,14 @@ export function boardViewReducer(
     case 'addColumnSubmit':
       return updateAddColumn(state, { submitted: true })
     case 'addColumnAdded':
+      // "Add card" is hidden while filtered.
       return withFocus(
         { ...state, addColumn: null },
-        { kind: 'addCard', columnId: action.columnId, scroll: true },
+        {
+          kind: action.isFiltered ? 'columnMenu' : 'addCard',
+          columnId: action.columnId,
+          scroll: true,
+        },
       )
     case 'inlineClose':
       return { ...state, quickAdd: null, addColumn: null }
