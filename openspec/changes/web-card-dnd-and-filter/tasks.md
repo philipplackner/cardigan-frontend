@@ -4,7 +4,7 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 ## 1. Acceptance tests
 
-- [ ] 1.1 [acceptance-red] Write A01–A81 from tests.md as `cardDragAndFilter.acceptance.test.tsx`, through `renderBoardView` with the options and helpers of design.md section 12.
+- [ ] 1.1 [acceptance-red] Write A01–A90 from tests.md as `cardDragAndFilter.acceptance.test.tsx`, through `renderBoardView` with the options and helpers of design.md section 12.
 
 ## 2. Setup
 
@@ -24,9 +24,9 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 ## 5. Move queue
 
-- [ ] 5.1 [scaffold] Add `api/cardMoveQueue.ts` (`cardMoveKeys`, `CardMoveMessages`, `useMoveCard`, `usePendingCardMoves`, `dropCardMoves`) with stub bodies and `boardsKeys.delete` in `src/features/boards/api/boardsQueries.ts` (design.md section 3). Verify with `npm run typecheck`.
-- [ ] 5.2 [red] Write C21–C24, C26–C28, C44 and C48 as `api/cardMoveQueue.test.tsx`.
-- [ ] 5.3 [green] Implement the queue as design.md section 3 describes: scoped mutations, the position worked out when sending, the board kept cached, undo by leaving the pending list, one reload after the last move, the check for a missing board while others wait, the wait during a board delete, and silent forgotten moves. Call `dropCardMoves` in `removeBoard`, and give `useDeleteBoard` its mutation key. Verify with the tests of 5.2 and the existing `src/features/boards` tests passing.
+- [ ] 5.1 [scaffold] Add `src/features/boards/api/cardMoves.ts` (`cardMoveKeys`, `dropCardMoves`, `dropWaitingCardMoves`, the reload records) and `api/cardMoveQueue.ts` (`CardMoveMessages`, `useMoveCard`, `usePendingCardMoves`) with stub bodies, and `boardsKeys.delete` in `src/features/boards/api/boardsQueries.ts` (design.md section 3). Verify with `npm run typecheck`.
+- [ ] 5.2 [red] Write C21–C24, C26–C28, C44 and C48–C51 as `api/cardMoveQueue.test.tsx`, and C52 in `utils/applyChanges.test.ts`.
+- [ ] 5.3 [green] Implement the queue as design.md section 3 describes: scoped mutations, the position worked out when sending, the board kept cached, undo by leaving the pending list, one reload after the last move, the check for a missing board while others wait, the wait during a board delete, the check before every request that the move wasn't forgotten, silent forgotten moves and reloads, the reload after leaving when an older load runs, and the leave prompt. Let `addCard` in `utils/applyChanges.ts` replace a card with the same ID. Call `dropCardMoves` in `removeBoard`, export `removeBoard`, and give `useDeleteBoard` its mutation key. Verify with the tests of 5.2 and the existing `src/features/boards` tests passing.
 
 ## 6. Drop targets
 
@@ -44,7 +44,7 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 - [ ] 8.1 [scaffold] Add `src/features/labels/hooks/useLabelList.ts` (design.md section 10) with a stub body and export it from `src/features/labels/index.ts`. Verify with `npm run typecheck`.
 - [ ] 8.2 [red] Write C40 and C41 as `src/features/labels/hooks/useLabelList.test.tsx`.
-- [ ] 8.3 [green] Implement the hook. Verify with the tests of 8.2 passing.
+- [ ] 8.3 [green] Implement the hook, with a load on every mount and `isConfirmed`. Verify with the tests of 8.2 passing.
 
 ## 9. Search and filter on the board
 
@@ -55,16 +55,16 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 ## 10. Dragging on the board
 
-- [ ] 10.1 [scaffold] Add `components/CardDragArea.tsx`, `components/ScrollEdgeHint.tsx`, `hooks/useCardDrag.ts` and `hooks/useAutoScroll.ts` (design.md section 7) with stub bodies, and the `moveCard` action. Verify with `npm run typecheck`.
-- [ ] 10.2 [red] Write C25, C33, C34, C37, C46 and C47 as `components/CardDrag.test.tsx`, through `renderBoardView` (C25 (c) with `renderHook`).
-- [ ] 10.3 [green] Connect the move queue to the view model: unsaved moves replayed on the shown board, `planCardMove`, the toasts, `dropCardMoves` in `boardGone`, and focus after a drop or an undone move. Verify with the C25, C34 and C47 tests of 10.2 passing once 10.4 is done, and with `npm run typecheck`.
-- [ ] 10.4 [green] Implement the drag area: sensors, collision detection, keyboard targets, announcements, gap, copy and drop line, the end of a drag whose card is gone, auto-scroll and the phone edge hint, against the Figma frames `34:11343` and `36:8335`. Verify with all tests of 10.2 passing.
+- [ ] 10.1 [scaffold] Add `components/CardDragArea.tsx`, `components/ScrollEdgeHint.tsx`, `hooks/useCardDrag.ts` and `hooks/useAutoScroll.ts` (design.md section 7) with stub bodies, the `moveCard` action, and `isDeleteBlocked` in the state and on `DeleteColumnDialog`. Verify with `npm run typecheck`.
+- [ ] 10.2 [red] Write C25, C33, C34, C37, C46, C47 and C53 as `components/CardDrag.test.tsx`, through `renderBoardView` (C25 (c) and (d) with `renderHook`).
+- [ ] 10.3 [green] Connect the move queue to the view model: unsaved moves replayed on the shown board, `planCardMove`, the toasts, `dropCardMoves` in `boardGone`, the blocked column delete while moves are unsaved, and focus after a drop or an undone move. Verify with the C25, C34 and C47 tests of 10.2 passing once 10.4 is done, and with `npm run typecheck`.
+- [ ] 10.4 [green] Implement the drag area: sensors, collision detection, keyboard targets, announcements, gap, copy and drop line, the end of a drag whose card is gone, the target after a board change, auto-scroll and the phone edge hint, against the Figma frames `34:11343` and `36:8335`. Verify with all tests of 10.2 passing.
 - [ ] 10.5 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `npx vitest run src/features/boards` passing.
 
 ## 11. Preview and manual checks
 
 - [ ] 11.1 [plain] Extend `src/preview/BoardViewPlayground.tsx`: the filter in state, the label list through `useLabelList` over an in-memory labels data access, some cards with descriptions, `moveCard` in the fail, lose-response and hold controls, and a way to leave the board while moves are unsaved. Verify by opening the preview page with `npm run dev` and using every new control.
-- [ ] 11.2 [plain] Do the manual checks M1–M8 of tests.md on the preview page at 390, 640, 834 and 1440 px, in light and dark mode, in Chrome, Safari and Firefox and with touch emulation. Compare with the Figma frames of 9.4 and 10.4, plus `36:8832` and `36:9474`. Write the results to `manual-checks.md` in the change folder, name every browser or device that couldn't be checked, and fix differences or raise them with the user.
+- [ ] 11.2 [plain] Do the manual checks M1–M10 of tests.md on the preview page at 390, 640, 834 and 1440 px, in light and dark mode, in Chrome, Safari and Firefox and with touch emulation. Compare with the Figma frames of 9.4 and 10.4, plus `36:8832` and `36:9474`. Write the results to `manual-checks.md` in the change folder, name every browser or device that couldn't be checked, and fix differences or raise them with the user.
 
 ## 12. Adversarial pass
 
@@ -77,7 +77,7 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 ## Workflow follow-up
 
-- web-boards-connect adds the board route, stores the filter in the URL with history replacement, passes `useLabelList` as `labelList`, and adds route-level tests.
+- web-boards-connect adds the board route, stores the filter in the URL with history replacement, passes `useLabelList` as `labelList`, and adds route-level tests. It must hand a reported filter back unchanged (no trimming, sorting or removing of values), and may skip only values that a newer one has replaced.
 - web-cards-connect implements `moveCard` and the card `description` against the real API.
-- web-auth-connect has to end a session with `queryClient.clear()`, so waiting moves are dropped.
+- web-auth-connect has to end a session with `queryClient.clear()`, so waiting moves are dropped. The clear has to happen synchronously, before the request that caused it rejects, so it must not wait for `cancelQueries()`. It also has to close an open toast through a new `dismiss` on `ToastApi`, and test it. Its plan doesn't include the toast yet.
 - Archive the change after review.

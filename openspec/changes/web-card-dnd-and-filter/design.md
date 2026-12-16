@@ -45,6 +45,8 @@ export type BoardLabelList = {
   status: 'loading' | 'error' | 'ready'
   /** In server order. Empty unless `ready`. */
   labels: readonly CardLabel[]
+  /** True when the latest load succeeded and none is running. Only then may gone labels leave the filter. */
+  isConfirmed: boolean
   onReload: () => void
 }
 ```
@@ -89,13 +91,20 @@ export function applyMovedCards(board: BoardDetail, move: CardMove, cards: reado
 
 **Why anchors instead of a plain index:** an earlier waiting move can fail, or the server can return cards from another device. An index would then point to a different place, and an anchor still means "after this card". Replaying an already applied move also changes nothing, so a refresh that overlaps a save can't move the card twice.
 
-### 3. The move queue (`api/cardMoveQueue.ts`)
+### 3. The move queue (`api/cardMoveQueue.ts`, `src/features/boards/api/cardMoves.ts`)
 
 Moves are TanStack mutations with `mutationKey: cardMoveKeys.board(boardId)` and `scope: { id: 'moveCard:' + boardId }`. The library then runs them one at a time in order, and they survive an unmount. Pending mutations *are* the list of unsaved moves, so there is no second store.
 
 ```ts
+// src/features/boards/api/cardMoves.ts
 export const cardMoveKeys = { board: (boardId: string) => ['boardView', 'moveCard', boardId] as const }
 
+/** Forgets all moves of a board. Waiting ones are never sent, a running one reports nothing. */
+export function dropCardMoves(queryClient: QueryClient, boardId: string): void
+/** Forgets only the waiting moves of a board. The running one (the first pending) and the reload record stay. */
+export function dropWaitingCardMoves(queryClient: QueryClient, boardId: string): void
+
+// api/cardMoveQueue.ts
 /** What the host of a move shows. Called at most once per move or reload. */
 export type CardMoveMessages = {
   onFailed: (move: CardMove, columnName: string) => void
@@ -107,20 +116,21 @@ export type CardMoveMessages = {
 export function useMoveCard(boardId: string, messages: CardMoveMessages): { moveCard: (move: CardMove) => void }
 /** Unsaved moves of the board in drop order. */
 export function usePendingCardMoves(boardId: string): readonly CardMove[]
-/** Forgets all moves of a board. Waiting ones are never sent, a running one reports nothing. */
-export function dropCardMoves(queryClient: QueryClient, boardId: string): void
 ```
 
 - **Sending:** the mutation function reads the saved board from the cache when it starts and sends `positionOfMove`. If the card or column is missing there, it fails with `notFound` without a request. If the board isn't cached, it sends `index`.
 - **Keeping the board cached:** while a move runs, the mutation function holds a disabled `QueryObserver` on the board's query. One move of a board always runs while others wait, so the cached board isn't garbage-collected before its moves have ended, and toasts use the current column name also long after the user left (D43). `fromColumnName` is only the fallback for a board that was removed from the cache on purpose.
-- **Success:** `applyMovedCards` goes into the cache, then the existing `afterChange` runs (board list reload, restart of a running board load). `isStale` marks the board for a reload.
+- **Success:** `applyMovedCards` goes into the cache, then the existing `afterChange` runs (board list reload, restart of a running board load). `isStale` marks the board for a reload. `afterChange` restarts a running load only while the board view is mounted. If a load runs and the board's query isn't active, the queue marks the board for a reload, which cancels that load.
+- **Card in a response before its create response:** a move response or a reload can contain a card whose create response is still on its way. `addCard` in `utils/applyChanges.ts` therefore replaces a card with the same ID, in whatever column it is, instead of appending a second one. The card keeps its current column and position.
 - **Failure:** the mutation leaves the pending list, which undoes exactly that move. Every failure marks the board for a reload. If a later move of the same card is pending, nothing else happens. Otherwise `notFound` and `outOfRange` remember the move as the stale one to report (the last one wins), and everything else calls `onFailed` with the name of the column the card is in now.
-- **Reload:** when the last pending move of the board has ended and the board is marked, the queue cancels a running load and fetches the board once. If a stale move is remembered, it then calls `onStale` after a successful load, or `onReloadFailed` when the load failed with anything but `notFound`. Without a remembered stale move it calls nothing, also when the load fails. The mark is a small record per `QueryClient` and board (a `WeakMap`), because the view may be gone by then.
-- **Board gone while others wait:** after a `notFound` with other moves waiting, the mutation function first calls `loadBoard` and ignores the result unless that is also `notFound`. Then it calls `dropCardMoves` for the waiting ones before it fails, so they are never sent. The normal reload then reports the missing board once.
+- **Reload:** when the last pending move of the board has ended and the board is marked, the queue cancels a running load and fetches the board once. If a stale move is remembered, it then calls `onStale` after a successful load, or `onReloadFailed` when the load failed with anything but `notFound`. Without a remembered stale move it calls nothing, also when the load fails. A reload whose board was forgotten reports nothing and writes nothing. If another load replaces the reload while the board is still there, the message comes after that load. After the load, and before it calls any message, the queue checks that the board's reload record still exists and that the query cache still holds the same query as at the start of the load. It doesn't rely on the result of the load, because `cancelQueries()` makes a running `fetchQuery` resolve with the old data. The mark is a small record per `QueryClient` and board (a `WeakMap`), because the view may be gone by then.
+- **Board gone while others wait:** after a `notFound` with other moves waiting, the mutation function first calls `loadBoard` and ignores the result unless that is also `notFound`. Then it calls `dropWaitingCardMoves` before it fails, so they are never sent. The normal reload then reports the missing board once.
 - **Reload finds no board:** if the board's query is active (`query.isActive()`, so an enabled observer is mounted), nothing is reported here. The view model's existing "board gone" handling shows its toast and leaves. If it isn't active, the queue removes the cached board, removes the board from the board list, and calls `onStale` only if a stale move is remembered.
-- **Forgotten moves are silent:** `dropCardMoves` removes the mutations from the mutation cache. A running move checks at the end whether it is still in the cache. If not, it writes nothing, marks nothing and calls nothing. `queryClient.clear()` empties the same cache, so the end of a session needs no extra code.
-- **Running board delete:** `useDeleteBoard` gets the mutation key `boardsKeys.delete` (`['boards', 'delete']`). Before it sends, the mutation function waits until no delete of its board is pending. After a successful delete the move is no longer in the cache, so nothing is sent. After a failed one it goes on.
-- `removeBoard` in `src/features/boards/api/boardsQueries.ts` (used by delete, and by a rename that finds no board) and the view model's `boardGone` call `dropCardMoves`.
+- **Forgotten moves are silent:** `dropCardMoves` removes the mutations from the mutation cache. A running move checks at the end whether it is still in the cache. If not, it writes nothing, marks nothing and calls nothing. `queryClient.clear()` empties the same cache but not the reload records. The queue therefore also deletes a board's record when the board's running move is removed from the mutation cache while pending, and `dropCardMoves` deletes it directly.
+- **Leave prompt:** while the mutation cache holds a pending card move of any board, a `beforeunload` listener on the window calls `preventDefault()`, as the card detail does for unsaved changes. The queue adds and removes it by watching the mutation cache, not in the board view, so it also works after the user left the board and ends with dropped moves.
+- **Running board delete:** `useDeleteBoard` gets the mutation key `boardsKeys.delete` (`['boards', 'delete']`). Before it sends, the mutation function waits until no delete of its board is pending. After the wait, and directly before every request it makes, the mutation function checks that its mutation is still in the mutation cache. If not, it sends nothing and ends silently. This covers a successful delete and the end of the session, because `queryClient.clear()` removes the delete mutation too and so also ends the wait. After a failed delete the move is still in the cache and goes on. A running move that fails before the delete has succeeded is reported as usual.
+- **Column delete:** the view model sets `isDeleteBlocked` for the delete column dialog while `usePendingCardMoves` isn't empty. `DeleteColumnDialog` then disables its delete button, and `submitDelete` does nothing. Column deletes aren't in the queue's scope, so without this the server could delete a card whose move out of the column is still waiting. The dialog reads its card count from `status.board`, so it changes when a move is undone.
+- **Where the shared parts live:** `cardMoveKeys`, `dropCardMoves` and the reload records live in `src/features/boards/api/cardMoves.ts`, which imports nothing from `boardView`. `boardsQueries.ts` and `cardMoveQueue.ts` both import it, so `boards/api` never depends on `boardView`. `removeBoard` in `boardsQueries.ts` (used by delete, and by a rename that finds no board) calls `dropCardMoves` and is exported, so the queue uses it for a missing board. The view model's `boardGone` also calls `dropCardMoves`.
 - `useMoveCard` builds its messages with `useToast` and `t` from the view model. Both stay valid after the unmount, because the toast provider sits above the router.
 
 **Alternatives:** optimistic writes with a snapshot per move (rejected: restoring a snapshot would also undo later moves, against D6). A hand-written queue class (rejected: it would repeat what scoped mutations do).
@@ -159,9 +169,9 @@ export type BoardFilterAction =
 ```
 
 - The hook keeps its own copy, so the text field never waits for the router. Each change is reported to the host at once.
-- The host's `filter` is compared by value. A value the hook reported and the host hasn't handed back yet is only a late echo, so it is ignored, also while the user types on. Once the host has handed back the newest reported value, every different value replaces the copy, also one that was reported earlier.
+- The host's `filter` is compared by value. Two filters are equal when their texts are identical and they have the same set of label IDs, in any order. The host must not trim or otherwise change a reported filter. A value the hook reported and the host hasn't handed back yet is only a late echo, so it is ignored, also while the user types on. Once the host has handed back the newest reported value, every different value replaces the copy, also one that was reported earlier.
 - `isSearchOpen` is true whenever the text isn't empty, so a phone never has a hidden active search. For an empty text the hook remembers an `open` flag. On a phone (`useIsPhoneLayout`), `searchToggle` opens, or closes and clears the text, and a text emptied by `searchChange`, `searchClear`, `filterClear` or a new filter from the host leaves the field as it was shown. On wider layouts, emptying the text sets the flag to false. `labelsClear` never changes it.
-- When `labelList` is `ready`, `dropGoneLabelIds` applies to the returned filter, and the reduced filter is reported to the host once.
+- When `labelList` is `ready` and `isConfirmed`, `dropGoneLabelIds` applies to the returned filter, and the reduced filter is reported to the host once.
 
 ### 6. View model and screen state (`hooks/useBoardViewModel.ts`, `hooks/boardViewReducer.ts`)
 
@@ -186,7 +196,7 @@ visibleColumns: readonly BoardColumn[]
 ```
 
 - `status.board` has the unsaved moves applied and holds all cards. Counts in the header and in the delete dialog keep using it.
-- New actions: all of `BoardFilterAction`, and `{ type: 'moveCard' } & CardDrop`. `moveCard` runs `planCardMove` and starts a move unless the plan is `null`. It also asks for focus on the card when the action has `focus: true` (keyboard drops).
+- New actions: all of `BoardFilterAction`, and `{ type: 'moveCard'; focus?: boolean } & CardDrop`. `moveCard` runs `planCardMove` and starts a move unless the plan is `null`. It also asks for focus on the card when the action has `focus: true` (keyboard drops).
 - `refresh` and `tryAgain` also call `labelList.onReload()`. Background reloads after a failure don't.
 - `FocusTarget` gets `{ kind: 'card'; cardId: string }`, and `columnMenu` gets an optional `scroll: boolean`. Tiles carry `data-card-id`.
 - `addColumnAdded` gets `isFiltered: boolean` and then focuses the new column's menu button with scrolling, because "Add card" isn't there. After a filtered delete of the last column, focus goes to the previous column's menu button. Otherwise the request would wait and take focus as soon as the filter is cleared.
@@ -199,23 +209,24 @@ visibleColumns: readonly BoardColumn[]
 export type DropTarget = { columnId: string; index: number }
 
 export type ColumnBox = { id: string; left: number; right: number; top: number; cards: { id: string; top: number; bottom: number }[] }
-/** `null` outside all columns. `bottom` is the lower edge of the board area. Edges count as inside. */
-export function targetAtPoint(columns: readonly ColumnBox[], bottom: number, point: { x: number; y: number }, draggedId: string): DropTarget | null
+/** `null` outside the board area or outside all columns. `area` is the visible board area. A column reaches down to `area.bottom`. Edges count as inside. */
+export function targetAtPoint(columns: readonly ColumnBox[], area: { left: number; right: number; top: number; bottom: number }, point: { x: number; y: number }, draggedId: string): DropTarget | null
 export function targetForKey(columns: readonly BoardColumn[], cardId: string, target: DropTarget, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): DropTarget
 /** The card's current place, or `null` when it isn't visible. */
 export function targetOfCard(columns: readonly BoardColumn[], cardId: string): DropTarget | null
-/** Pixels per frame: 0 in the middle, rising to ±12 from 20 % of the length before an edge up to the edge, and ±12 past it. */
+/** Pixels per 1/60 second: 0 in the middle, rising to ±12 from 20 % of the length before an edge up to the edge, and ±12 past it. */
 export function autoScrollSpeed(pointer: number, start: number, end: number): number
 export function scrollableSides(scroll: { left: number; clientWidth: number; scrollWidth: number }): { left: boolean; right: boolean }   // 1 px tolerance
 ```
 
 - **Library:** `@dnd-kit/core` with `MouseSensor` (5 px distance), `TouchSensor` (250 ms delay, 8 px tolerance) and `KeyboardSensor` (Space starts, Space or Enter ends, Escape cancels). Only core is needed, because `targetAtPoint` replaces the sortable package.
-- **Pointer drags:** columns and tiles register as droppables. A custom collision detection turns their rectangles into `ColumnBox`es and calls `targetAtPoint` with the pointer position. dnd-kit's auto-scroll is off, because it gets faster the further the pointer is past the edge. `hooks/useAutoScroll.ts` scrolls the board area once per animation frame by `autoScrollSpeed` per axis while a pointer drag runs.
+- **Pointer drags:** columns and tiles register as droppables. A custom collision detection turns their rectangles into `ColumnBox`es and calls `targetAtPoint` with the visible rectangle of the board area and the pointer position. dnd-kit's auto-scroll is off, because it gets faster the further the pointer is past the edge. `hooks/useAutoScroll.ts` scrolls the board area once per animation frame by `autoScrollSpeed` per axis while a pointer drag runs. It multiplies the speed by the time since the last frame in units of 1/60 s, limited to 3 units after a pause, so the speed is the same at every refresh rate.
 - **Keyboard drags:** dnd-kit's keyboard sensor works with coordinates, which is unreliable across columns of different heights and can't be tested in jsdom. So the sensor only starts, ends and cancels the drag. Its `coordinateGetter` calls `targetForKey`, scrolls the target column into view with `scrollIntoView({ block: 'nearest', inline: 'nearest' })`, prevents the default of arrow keys and Tab, and returns nothing. The tilted copy therefore stays at the old place and the drop line shows the target.
 - **Space and the tile:** the tile prevents the default of Space on key up, so browsers that click a button on key up don't open the card.
 - **Announcements:** dnd-kit's own live region and role texts are off. `CardDragArea` renders a visually hidden `role="status"` with `aria-live="assertive"` and `data-testid="card-move-announcer"`, which gets the texts of D16. Announcements are made for keyboard drags only; a press of a key that changes nothing announces nothing. Each tile has `aria-describedby` pointing to one hidden instruction element. The tile's role and name don't change. `restoreFocus` is off; focus goes through `FocusTarget`.
 - **During a drag:** the original tile stays mounted as `isPlaceholder`, so it keeps keyboard focus. `DragOverlay` shows `Card` with `isDragging` and no drop animation. The placeholder tile has `data-testid="card-gap"`. The copy is `aria-hidden` and has `data-testid="drag-copy"`. `DropIndicator` gets `data-testid="drop-indicator"` and renders in the target column at `index`, unless the target equals `targetOfCard`.
 - **Card removed during a drag:** when the lifted card leaves the visible columns, the hook ends the drag by dispatching an Escape key press on the document, which every dnd-kit sensor treats as cancel. It drops the result without an announcement. Remounting `DndContext` would also work, but would remount an open quick add.
+- **Board changes during a drag:** when `visibleColumns` change and the card is still visible, the hook checks the keyboard target again. An index past the column's new end becomes the end, and a missing target column is replaced by `targetOfCard`. A target with another column or index is announced with the text for a moved card. If only the number of cards changed, nothing is announced. Drop and cancel read the place and the column names from the current columns. Pointer drags get their target from the new rectangles.
 - **Edge hint (`components/ScrollEdgeHint.tsx`):** 56 px wide gradient with a chevron, on phones only (`useIsPhoneLayout`), over the board area, `pointer-events-none`, `aria-hidden`, `data-testid="scroll-hint-left"` and `"scroll-hint-right"`. It follows the scroll position of the board area during a drag.
 - Tiles set `touch-action: manipulation` and no iOS callout or text selection, so a long-press lifts the card and a swipe still scrolls.
 
@@ -254,11 +265,11 @@ Roles and names the tests use, on top of the existing ones:
 `hooks/useLabelList.ts`, exported from `index.ts`:
 
 ```ts
-/** The user's labels for other screens. Loads on mount when nothing is cached. */
-export function useLabelList(): { status: 'loading' | 'error' | 'ready'; labels: readonly Label[]; onReload: () => void }
+/** The user's labels for other screens. Loads on every mount. A cached list shows at once while it loads again. */
+export function useLabelList(): { status: 'loading' | 'error' | 'ready'; labels: readonly Label[]; isConfirmed: boolean; onReload: () => void }
 ```
 
-It reads the shared `['labels']` entry, so labels changed on the Labels page show up without a request. `status` is `ready` as soon as data exists, `error` when the last load failed without data and none is running, and `loading` otherwise. The app layer calls it and passes the result as `labelList`. `Label` and `CardLabel` have the same fields.
+It reads the shared `['labels']` entry with `refetchOnMount: 'always'`, because data otherwise stays fresh for the whole session. Labels changed on the Labels page while the board is open show up without a request. `isConfirmed` is true when the latest load succeeded and none is running, so selected labels are dropped only after a successful load. `status` is `ready` as soon as data exists, `error` when the last load failed without data and none is running, and `loading` otherwise. The app layer calls it and passes the result as `labelList`. `Label` and `CardLabel` have the same fields.
 
 ### 11. Texts
 
@@ -268,17 +279,19 @@ New keys go into `src/features/boards/i18n/boardView.json`. The wording is in de
 
 - `createInMemoryBoardViewDataAccess` gets `moveCard` (dense positions, `outOfRange`, `notFound`, the response of both columns), descriptions on cards, and `calls(method)`, which returns the argument lists of all calls so far. `failNext`, `applyThenFailNext` and `holdNext` work for `moveCard`, and can be called several times to prepare several calls in a row.
 - `sampleBoardContent.ts`: cards get `description: ''`, except `CRD-112`, whose description contains "keyboard" so that the search by description has one hit.
-- `renderBoardView` gets options `filter`, `labelList` and `isPhone` (installs the `matchMedia` stub, default false). It keeps the filter in state like a host, records `onFilterChange`, uses the seven Figma labels as a `ready` list by default, and returns `setFilter`, `setLabelList` and `leaveBoard()`, which replaces the board view with another page under the same providers.
+- `renderBoardView` gets options `filter`, `labelList` and `isPhone` (installs the `matchMedia` stub, default false). It keeps the filter in state like a host, records `onFilterChange`, uses the seven Figma labels as a `ready` and confirmed list by default, and returns `setFilter`, `setLabelList`, `leaveBoard()`, which replaces the board view with another page under the same providers, and `returnToBoard()`, which mounts it again.
 - **Acceptance level:** feature level through `renderBoardView`, in `boardView/cardDragAndFilter.acceptance.test.tsx`, as there is no route (same approach as the labels change). They use only roles, names and the test IDs above. Route-level tests come with web-boards-connect.
 - Keyboard drags are tested with `user-event`. The sensor starts listening one timer tick after the lift, so a test has to let that tick pass before the next key.
-- Pointer drags, auto-scroll and touch aren't reliable in jsdom. `targetAtPoint`, `autoScrollSpeed` and `scrollableSides` are unit-tested, and the rest is checked by hand on the preview page in a browser.
+- The scrollable board area has `data-testid="board-content"`. Tests use it to fire `scroll` events and to stub its rectangle.
+- Auto-scroll and touch aren't reliable in jsdom. `targetAtPoint`, `autoScrollSpeed` and `scrollableSides` are unit-tested, and the rest is checked by hand on the preview page in a browser. The wiring of a mouse drag is tested at the feature level with `fireEvent` mouse events and a stubbed `getBoundingClientRect` for columns, tiles and the board area.
 
 ## Risks / Trade-offs
 
 - [`@dnd-kit/core` has had no release since December 2024] → It is used in `CardDragArea` and `useCardDrag` only. Targets, announcements and saving are our own code, so a switch to `@dnd-kit/react` stays local.
-- [Mouse, touch and auto-scroll have no automated tests] → Manual check on the preview page in Chrome, Safari and Firefox and with touch emulation. E2E tests can cover it once the route and the real API exist.
+- [Touch and auto-scroll have no automated tests, and a mouse drag only with stubbed rectangles] → Manual check on the preview page in Chrome, Safari and Firefox and with touch emulation. E2E tests can cover it once the route and the real API exist.
 - [After a lost response the toast says the card is back, and the reload then shows it at the new place] → Accepted in D7.
-- [Ending the session with `queryClient.clear()` is required for dropping waiting moves] → Listed as a dependency on web-auth-connect. A test covers `clear()`.
+- [A move into a column is saved but its response is lost, and the user deletes that column before the reload ends: the card is deleted too, without being counted in the dialog] → Accepted by the user on 2026-12-16. The delete button is disabled only while moves are unsaved.
+- [Ending the session with `queryClient.clear()` is required for dropping waiting moves] → Listed as a dependency on web-auth-connect, together with closing open toasts. A test covers `clear()`. The toast can only be tested in web-auth-connect, which connects the session to the app.
 - [Between 640 px and about 750 px, the wide header leaves little room for the board name] → Accepted with D33. Checked by hand at 640 px and raised with the user if the name becomes unreadable.
 - [A board with thousands of cards and long descriptions] → Folded text is cached per card. The first search after a load folds everything once.
 - [Reload while a move of another board view change is running] → Unsaved moves are replayed on whatever the cache holds, so the order of responses doesn't matter.

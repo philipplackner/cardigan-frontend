@@ -45,6 +45,22 @@ Conventions for every test below:
 - **Apostrophes** follow the artifacts exactly: the move-failed toast uses ’, the
   stale-move toast uses ' (design.md › 11).
 - Announcements are the text of `card-move-announcer`, read after every key.
+- A `ready` label list is also confirmed (`isConfirmed: true`) unless the test says
+  otherwise. `loading` and `error` lists are not confirmed.
+- **"The session ends"** means `queryClient.cancelQueries()` and right after it, in
+  the same tick and without waiting for it, `queryClient.clear()` (proposal.md ›
+  Impact). The toast that already shows is not part of it here, see the Coverage
+  table.
+- **"The leave prompt"** shows when a cancelable `beforeunload` event dispatched on
+  `window` is `defaultPrevented` afterwards.
+- **Mouse tests** use `fireEvent` (`mouseDown` on the tile, `mouseMove` and
+  `mouseUp` on the document, main button) and a stubbed `getBoundingClientRect`
+  (design.md › 12). The stub finds columns by their region, tiles by their button and
+  the board area by `board-content`. The rectangles: the board area is x 240–1440, y 100–900. The
+  columns are 300 px wide with their left edges at 240, 556, 872 and 1188, and their
+  top at 100. The tiles of a column are 100 px high with a 10 px gap, the first one
+  at y 150. A test can shift the columns and tiles, which stands for a scrolled
+  board; the board area stays. Let one timer tick pass after the lift.
 
 Existing tests that render `BoardViewRoot` or build a `BoardViewState` or
 `BoardCard` by hand need the new required props and fields. That is an update of
@@ -52,18 +68,21 @@ their setup only; their assertions stay.
 
 ## Not automated
 
-Mouse and touch sensors, auto-scroll and layout aren't reliable in jsdom, so
-design.md › 12 has them checked by hand on the preview page (Chrome, Safari,
-Firefox, touch emulation). The Coverage table refers to these checks:
+Touch, auto-scroll and layout aren't reliable in jsdom, and a mouse drag is tested
+only with stubbed rectangles (A89, A90). So design.md › 12 has them checked by hand
+on the preview page (Chrome, Safari, Firefox, touch emulation). The Coverage table
+refers to these checks:
 
 - **M1** Mouse: drag 115 between 104 and 106. It lands there and no card opens.
 - **M2** Touch: a 250 ms hold lifts and moves the card. An earlier swipe scrolls and lifts nothing.
 - **M3** Visuals: the copy is tilted and follows the pointer, the gap is dashed and the size of the card. In a keyboard move the copy stays at the old place. (That both render is tested in A02.)
-- **M4** Drops far below a short column, on the header, and at the old place.
+- **M4** Drops far below a short column, on the header, and at the old place. Repeat the drops on the header and on the sidebar with the board scrolled right and down, so that a column lies behind them: the card returns to its old place.
 - **M5** Auto-scroll near each edge at 390, 834 and 1440 px. With the pointer over the sidebar or outside the window it goes on at full speed, and it stops when the pointer returns, the drag ends or the end is reached.
-- **M6** Header at 834 px and 640 px: nothing overlaps, the search field shrinks before the name is cut off.
+- **M6** Header at 834 px and 640 px: nothing overlaps, the search field shrinks before the name is cut off. Where the name is cut off, the search field measures 140 px.
 - **M7** The "Labels" button is highlighted with a selection, and a long chip row scrolls sideways.
 - **M8** On a phone, columns are 300 px wide and scroll without snapping.
+- **M9** Screen readers: NVDA in Chrome or Firefox (focus mode) and VoiceOver in Safari. Lift, move, drop and cancel a card: every text is read. In browse mode, note what Space does on a tile. When the screen reader turns it into a click, the card opens and isn't lifted.
+- **M10** Auto-scroll takes the same time from one end of the board to the other on a 60 Hz and on a 120 Hz display, with the pointer past the edge.
 
 ## Coverage
 
@@ -72,21 +91,26 @@ test in the repo already covers.
 
 | Spec > Requirement > Scenario | Tests |
 |---|---|
-| `web-card-drag-drop` > Dragging with a mouse > Move to another column | C01, C12, M1 |
+| `web-card-drag-drop` > Dragging with a mouse > Move to another column | A89, C12, M1 |
 | `web-card-drag-drop` > Dragging with a mouse > Plain click | A01 |
 | `web-card-drag-drop` > Dragging by touch > Long-press | M2 |
 | `web-card-drag-drop` > Dragging by touch > Swipe | M2 |
-| `web-card-drag-drop` > What shows during a drag > Over another column | A02, M3 |
+| `web-card-drag-drop` > What shows during a drag > Over another column | A02, A89, M3 |
 | `web-card-drag-drop` > What shows during a drag > Keyboard move | A02, M3 |
 | `web-card-drag-drop` > What shows during a drag > Over the old place | A03 |
 | `web-card-drag-drop` > Drop line in a column without visible cards > Empty column | A04 |
 | `web-card-drag-drop` > Drop target > Below a short column | C12, C13, M4 |
-| `web-card-drag-drop` > Drop target > Outside all columns | C13, M4 |
+| `web-card-drag-drop` > Drop target > Outside all columns | A90, C13, M4 |
+| `web-card-drag-drop` > Drop target > Column scrolled behind the header or sidebar | A90, C13, M4 |
 | `web-card-drag-drop` > Drop target > Same place | A03, C02 |
 | `web-card-drag-drop` > Drop target > Within a column | A05, C12 |
 | `web-card-drag-drop` > Auto-scroll > Reaching a hidden column | C45, M5 |
 | `web-card-drag-drop` > Auto-scroll > Pointer past the edge | C45, M5 |
+| `web-card-drag-drop` > Auto-scroll speed > Faster towards the edge | C45, M5 |
+| `web-card-drag-drop` > Auto-scroll speed > Far past the edge | C45, M5 |
+| `web-card-drag-drop` > Auto-scroll speed (same at every refresh rate) | M10 |
 | `web-card-drag-drop` > Edge hint on phones > At the start of the board | A06, C16 |
+| `web-card-drag-drop` > Edge hint on phones > Scrolled to the end during a drag | A06, C16 |
 | `web-card-drag-drop` > Edge hint on phones > Desktop | A07 |
 | `web-card-drag-drop` > Dropping while filtered > Visible card above | A08, C01 |
 | `web-card-drag-drop` > Dropping while filtered > No visible card above | A08, C01 |
@@ -96,22 +120,29 @@ test in the repo already covers.
 | `web-card-drag-drop` > Moving a card with the keyboard > Within a column | A11 |
 | `web-card-drag-drop` > Moving a card with the keyboard > Cancel | A12 |
 | `web-card-drag-drop` > Moving a card with the keyboard > At the edge | A13, C14 |
+| `web-card-drag-drop` > Keys handled by a screen reader > Space in browse mode | A01, M9 |
 | `web-card-drag-drop` > Focus after a keyboard drop > Dropped in another column | A10 |
 | `web-card-drag-drop` > Focus after a keyboard drop (after a cancel) | A12 |
-| `web-card-drag-drop` > Announcements > Full keyboard move | A14 |
+| `web-card-drag-drop` > Announcements > Full keyboard move | A14, M9 |
 | `web-card-drag-drop` > Announcements > Canceled | A12 |
 | `web-card-drag-drop` > Announcements > Dropped at the old place | A03 |
 | `web-card-drag-drop` > Announcements > While filtered | A15 |
 | `web-card-drag-drop` > Announcements (description of each tile) | A16 |
+| `web-card-drag-drop` > Drags without announcements > Key at the edge | A13 |
+| `web-card-drag-drop` > Drags without announcements > Mouse drag | A89 |
 | `web-card-drag-drop` > Dragged card disappears > Deleted on another device | A17, C33 |
+| `web-card-drag-drop` > Board changes during a drag > Target column deleted on another device | A88, C53 |
 | `web-card-drag-drop` > Moves show at once > Slow network | A18 |
 | `web-card-drag-drop` > Moves show at once > Drag during a save | A19 |
 | `web-card-drag-drop` > Moves are sent in order > Two quick moves | A19 |
 | `web-card-drag-drop` > Moves are sent in order > Earlier move failed | A20, C04 |
 | `web-card-drag-drop` > Moves are sent in order (position from the saved board, no repeat) | A21, A25 |
+| `web-card-drag-drop` > Place of a waiting move > Column changed while the move waited | A21, C03 |
+| `web-card-drag-drop` > Place of a waiting move > Card above is gone | A20, C04 |
 | `web-card-drag-drop` > Saved moves apply the response > Normal move | A22, C08 |
 | `web-card-drag-drop` > Saved moves apply the response > Card added on another device | A23, C08 |
-| `web-card-drag-drop` > Saved moves apply the response > Save during a refresh | A24 |
+| `web-card-drag-drop` > Saved moves apply the response > Order changed on another device | A22, C08 |
+| `web-card-drag-drop` > Saved moves apply the response > Save during a refresh | A24, C23 |
 | `web-card-drag-drop` > Failed move > Network failure | A26 |
 | `web-card-drag-drop` > Failed move > Later move stays | A27 |
 | `web-card-drag-drop` > Failed move > Response was lost | A25 |
@@ -123,15 +154,25 @@ test in the repo already covers.
 | `web-card-drag-drop` > Stale card move > Reload fails too | A75, C22 |
 | `web-card-drag-drop` > Stale card move > Card deleted elsewhere | A31 |
 | `web-card-drag-drop` > Stale card move (`OUT_OF_RANGE`, one toast for the last) | A32, C22 |
+| `web-card-drag-drop` > Other moves after a stale move > Other moves go on after a 404 | A82 |
 | `web-card-drag-drop` > Board gone during a move > Open board deleted elsewhere | A33, C44 |
 | `web-card-drag-drop` > Board gone during a move > Move failed before the board was found missing | A76, C44 |
 | `web-card-drag-drop` > Leaving the board with waiting moves > Move fails after leaving | A34 |
 | `web-card-drag-drop` > Leaving the board with waiting moves > Waiting move is sent after leaving | A35 |
+| `web-card-drag-drop` > Leaving the board with waiting moves > Coming back before the move is saved | A83 |
+| `web-card-drag-drop` > Leaving the board with waiting moves > Stale move after leaving | A84 |
+| `web-card-drag-drop` > Leaving the board with waiting moves > Closing the tab | A85, C49 |
+| `web-card-drag-drop` > Leaving the board with waiting moves > Closing the tab after the save | A85, C49 |
 | `web-card-drag-drop` > Board gone after leaving > Two moves on a deleted board | A36 |
 | `web-card-drag-drop` > Board gone after leaving > Move failed before the board was found missing | A77, C44 |
 | `web-card-drag-drop` > Board deleted on this device > Delete with unsaved moves | A37, C25 |
 | `web-card-drag-drop` > Board deleted on this device > Delete fails | A79 |
-| `web-card-drag-drop` > Session end drops moves > Logout | A38, C24 |
+| `web-card-drag-drop` > Board deleted on this device > Running move fails while the delete runs | C25 |
+| `web-card-drag-drop` > Deleting a column while moves are unsaved > Card moved out of the column | A86 |
+| `web-card-drag-drop` > Deleting a column while moves are unsaved > The move out fails | A87 |
+| `web-card-drag-drop` > Session end drops moves > Logout | A38, C24, C50, C51 |
+| `web-card-drag-drop` > Session end drops moves > Session ends during a board delete | C25 |
+| `web-card-drag-drop` > Session end drops moves > Toast showing at logout | Not testable in this change: tested by web-auth-connect, which connects the session to the app (design.md › Risks, proposal.md › Impact) |
 | `web-board-view` > Board header on tablet and desktop > Board with cards | A39 |
 | `web-board-view` > Board header on tablet and desktop > One card | Existing: `BoardViewScreen.test.tsx` |
 | `web-board-view` > Board header on tablet and desktop > No cards | Existing: `BoardViewScreen.test.tsx` |
@@ -145,6 +186,10 @@ test in the repo already covers.
 | `web-board-view` > Loading state > Board known from the list | A42 |
 | `web-board-view` > Loading state > Deep link before the list loads | Existing: `BoardViewScreen.test.tsx` |
 | `web-board-view` > Empty column > New board | Existing: `BoardViewScreen.test.tsx` |
+| `web-board-view` > Adding a card > Add two cards in a row | Existing: `QuickAdd.test.tsx` |
+| `web-board-view` > Adding a card > Whitespace only | Existing: `QuickAdd.test.tsx` |
+| `web-board-view` > Adding a card > Empty title with the button | Existing: `QuickAdd.test.tsx` |
+| `web-board-view` > Adding a card (unless a filter hides it) | A70 |
 | `web-board-view` > Adding a column > Add a column | Existing: `AddColumn.test.tsx` |
 | `web-board-view` > Adding a column > Duplicate name | Existing: `AddColumn.test.tsx` |
 | `web-board-view` > Adding a column > Add a column while filtered | A43 |
@@ -154,6 +199,9 @@ test in the repo already covers.
 | `web-board-view` > Refresh > Column of the open quick add was deleted elsewhere | Existing: `BoardMenuAndRefresh.test.tsx` |
 | `web-board-view` > Refresh > Refresh fails | Existing: `BoardMenuAndRefresh.test.tsx` |
 | `web-board-view` > Refresh > Refresh reloads the labels | A44, C41 |
+| `web-board-view` > Stale data recovery > Card added to a deleted column | Existing: `QuickAdd.test.tsx` |
+| `web-board-view` > Stale data recovery > Stale column move | Existing: `ColumnMenu.test.tsx` |
+| `web-board-view` > Stale data recovery > Board gone during recovery | Existing: `ColumnMenu.test.tsx`, `useBoardViewModel.test.tsx` |
 | `web-board-filter` > Text search > Title | A45 |
 | `web-board-filter` > Text search > Description | A45 |
 | `web-board-filter` > Text search > Card ID | A45 |
@@ -167,6 +215,7 @@ test in the repo already covers.
 | `web-board-filter` > Filter controls on tablet and desktop > Clear the text | A50 |
 | `web-board-filter` > Filter controls on tablet and desktop > One label selected | A51, M7 |
 | `web-board-filter` > Header on narrow widths > Tablet | M6 |
+| `web-board-filter` > Header on narrow widths > Name cut off last | M6 |
 | `web-board-filter` > Filter controls on phones > Nothing selected | A40 |
 | `web-board-filter` > Filter controls on phones > Two labels selected | A51 |
 | `web-board-filter` > Phone search field > X on an empty field | A52 |
@@ -185,10 +234,11 @@ test in the repo already covers.
 | `web-board-filter` > Label list loading and failure > Still loading | A60 |
 | `web-board-filter` > Label list loading and failure > First load failed | A60, C40 |
 | `web-board-filter` > Label list loading and failure > Reload failed | C40 |
+| `web-board-filter` > Label list loading and failure > Loaded before on another page | C41 |
 | `web-board-filter` > No labels > User without labels | A61 |
 | `web-board-filter` > No labels > Loading | A60 |
-| `web-board-filter` > Selected label was deleted > Deleted on another device | A44 |
-| `web-board-filter` > Selected label was deleted > List not loaded yet | A62 |
+| `web-board-filter` > Selected label was deleted > Deleted on another device | A44, C32 |
+| `web-board-filter` > Selected label was deleted > List not loaded yet | A62, C32 |
 | `web-board-filter` > Result bar > One match | A64 |
 | `web-board-filter` > Result bar > No match for a text on desktop | A64 |
 | `web-board-filter` > Result bar > No match for labels on desktop | A64 |
@@ -207,13 +257,14 @@ test in the repo already covers.
 | `web-board-filter` > Filter lifetime > Started with a filter | A72 |
 | `web-board-filter` > Filter lifetime > Reported changes | A73 |
 | `web-board-filter` > Filter lifetime > Opened again without a filter | A74, C29 |
+| `web-board-filter` > Filter handed back by the app > App hands a change back late | C29 |
 | design.md › 2 Card moves | C01 – C08 |
 | decisions.md › D41 Only one toast at a time | C47 |
-| design.md › 3 The move queue | C21 – C28, C44, C48 |
+| design.md › 3 The move queue | C21 – C28, C44, C48 – C52 |
 | design.md › 4 Filter functions | C17 – C20 |
 | design.md › 5 Filter state | C29 – C32 |
 | design.md › 6 View model and screen state (focus, label reloads) | C34, C35, C36 |
-| design.md › 7 Dragging | C12 – C16, C33, C37, C45 |
+| design.md › 7 Dragging | C12 – C16, C33, C37, C45, C53 |
 | design.md › 8 Filter components (single copy, focus, drop line with an open quick add) | A40, C39, C46 |
 | design.md › 9 `core/ui` additions | C42, C43 |
 | design.md › 10 The label list | C40, C41 |
@@ -222,12 +273,12 @@ test in the repo already covers.
 ## Acceptance tests
 
 ### A01: A click opens the card and moves nothing
-- Source: specs/web-card-drag-drop > Dragging with a mouse > Plain click
+- Source: specs/web-card-drag-drop > Dragging with a mouse > Plain click; Keys handled by a screen reader > Space in browse mode
 - Level: feature
 - Arrange: board loaded.
-- Act: click the tile of 115.
-- Expect: `onOpenCard` is called once with that card's identifier; nothing is sent.
-- Must fail when: the drag sensor swallows the click, or a press without movement counts as a drop.
+- Act: parameterized on the tile of 115: (a) press the mouse button, move by 2 px, release, and fire the `click` that a browser sends then. (b) Only a `click` event, without any mouse or key event before it, as a screen reader in browse mode sends it.
+- Expect: `onOpenCard` is called once with that card's identifier; there is no `card-gap`, the announcer is empty and nothing is sent.
+- Must fail when: the sensor lifts the card with the first pixel and swallows the click, or the tile opens only for real pointer and key presses.
 
 ### A02: The gap, the copy and the drop line show during a drag
 - Source: specs/web-card-drag-drop > What shows during a drag > Over another column, Keyboard move; decisions.md D39; design.md › 7
@@ -262,12 +313,12 @@ test in the repo already covers.
 - Must fail when: the position still counts the moved card itself, which sends 3.
 
 ### A06: On a phone, the hint shows on each side that can still scroll
-- Source: specs/web-card-drag-drop > Edge hint on phones > At the start of the board; design.md › 7
+- Source: specs/web-card-drag-drop > Edge hint on phones > At the start of the board, Scrolled to the end during a drag; design.md › 7
 - Level: feature
 - Arrange: `isPhone: true`. For the test, stub `clientWidth` 390 and `scrollWidth` 1240 on `Element.prototype`, and `scrollLeft` per case.
-- Act: check before the lift, then lift 118 with Space. Parameterized: `scrollLeft` 0, 400, 850.
-- Expect: before the lift no hint. Lifted: 0 → only `scroll-hint-right`; 400 → both; 850 → only `scroll-hint-left`. After Escape no hint.
-- Must fail when: both hints always show during a drag, the sides are swapped, or a hint stays after the drag.
+- Act: check before the lift, then lift 118 with Space. Parameterized: `scrollLeft` 0, 400, 850. One more case: lift at 0, then set `scrollLeft` to 850 and fire a `scroll` event on the board area (test ID `board-content`).
+- Expect: before the lift no hint. Lifted: 0 → only `scroll-hint-right`; 400 → both; 850 → only `scroll-hint-left`. In the last case the right hint goes and the left one shows after the event, without a new lift. After Escape no hint.
+- Must fail when: both hints always show during a drag, the sides are swapped, the scroll position is read only at the lift, or a hint stays after the drag.
 
 ### A07: No hint on desktop
 - Source: specs/web-card-drag-drop > Edge hint on phones > Desktop
@@ -376,16 +427,16 @@ test in the repo already covers.
 - Expect: before any release both cards show at their new places and only 115's move is sent. After the first release 118's move is sent. At the end both stay and no toast shows.
 - Must fail when: moves run in parallel, or dragging is blocked while saving.
 
-### A20: A move anchored to a failed one is still sent with a valid position
-- Source: specs/web-card-drag-drop > Moves are sent in order > Earlier move failed
+### A20: A move anchored to a failed one is sent with the index of the drop
+- Source: specs/web-card-drag-drop > Moves are sent in order > Earlier move failed; Place of a waiting move > Card above is gone
 - Level: feature
 - Arrange: hold the next `moveCard` and make it fail without a response.
 - Act: 115: Space, Right, Up, Up, Space (top of "Review"). 118: Space, Right, Right, Down, Space (directly after 115). Release.
-- Expect: 115 is back in "In progress". The second call names "Review" with a position from 0 to 2, and 118 shows in "Review" after it succeeds.
-- Must fail when: a move whose neighbor is gone is dropped, or sent with -1.
+- Expect: 115 is back in "In progress". 118's move is sent with "Review" and position 1, and "Review" shows 104, 118, 106.
+- Must fail when: a move whose neighbor is gone is dropped, sent with -1, or put at the top or the end of the column.
 
 ### A21: The position is worked out when the move is sent
-- Source: specs/web-card-drag-drop > Moves are sent in order
+- Source: specs/web-card-drag-drop > Moves are sent in order; Place of a waiting move > Column changed while the move waited
 - Level: feature
 - Arrange: hold the next `moveCard` and make it fail without a response.
 - Act: 104: Space, Right, Space (to "Done"). 118: Space, Right, Right, Down, Space (after 106, now the only card of "Review"). Release.
@@ -393,7 +444,7 @@ test in the repo already covers.
 - Must fail when: the index from the time of the drop (1) is sent, which puts 118 before 106.
 
 ### A22: A saved move shows the server's order without another load
-- Source: specs/web-card-drag-drop > Saved moves apply the response > Normal move; design.md › 2
+- Source: specs/web-card-drag-drop > Saved moves apply the response > Normal move, Order changed on another device; design.md › 2
 - Level: feature
 - Arrange: after the load, `changeBoard` reverses the two cards of "Review".
 - Act: 115→Review.
@@ -404,9 +455,9 @@ test in the repo already covers.
 - Source: specs/web-card-drag-drop > Saved moves apply the response > Card added on another device
 - Level: feature
 - Arrange: after the load, `changeBoard` adds card 200 at the end of "Review". Hold the next `loadBoard`.
-- Act: 115→Review.
-- Expect: with the reload still held, "Review" shows 104, 106, 115, 200. Loads are 2. No toast shows.
-- Must fail when: only the moved card is taken from the response, or the mismatch isn't followed by a load.
+- Act: 115→Review. Check, then release the load.
+- Expect: with the reload still held, "Review" shows 104, 106, 115, 200. Loads are 2, also after the release. No toast shows.
+- Must fail when: only the moved card is taken from the response, or the mismatch isn't followed by exactly one load.
 
 ### A24: A refresh that started earlier doesn't take a saved move back
 - Source: specs/web-card-drag-drop > Saved moves apply the response > Save during a refresh
@@ -516,15 +567,15 @@ test in the repo already covers.
 - Source: specs/web-card-drag-drop > Board deleted on this device > Delete with unsaved moves
 - Level: feature
 - Arrange: hold the next `moveCard`, which fails without a response.
-- Act: 115→Review, 118→down. Delete the board through "Board actions" and its dialog. Release.
+- Act: 115→Review, 118→down. Delete the board through "Board actions" and its dialog, and wait until the delete has succeeded. Only then release the move.
 - Expect: only one move is sent, and no toast shows.
 - Must fail when: the queue goes on after the delete, or the running move reports its failure.
 
 ### A38: The end of the session drops moves silently
-- Source: specs/web-card-drag-drop > Session end drops moves > Logout; proposal.md > Impact (the session end clears the whole query client)
+- Source: specs/web-card-drag-drop > Session end drops moves > Logout; proposal.md > Impact (the clear is synchronous and doesn't wait for `cancelQueries()`)
 - Level: feature
 - Arrange: hold the next `moveCard`, which fails without a response.
-- Act: 115→Review, 118→down, `queryClient.clear()`, `leaveBoard()`. Release.
+- Act: 115→Review, 118→down. The session ends: `queryClient.cancelQueries()` without waiting for it, then `queryClient.clear()`. Then `leaveBoard()`. Release.
 - Expect: only one move is sent, and no toast shows.
 - Must fail when: the waiting moves live outside the query client and survive `clear()`.
 
@@ -572,7 +623,7 @@ test in the repo already covers.
 - Source: specs/web-board-view > Refresh > Refresh reloads the labels; specs/web-board-filter > Selected label was deleted > Deleted on another device
 - Level: feature
 - Arrange: the labels `api` and `bug` selected, a label list with an `onReload` spy.
-- Act: press "Refresh". Then `setLabelList` to a ready list without `bug` and with a new label `ops`.
+- Act: press "Refresh". Then `setLabelList` to a ready, confirmed list without `bug` and with a new label `ops`.
 - Expect: `onReload` was called once. The button is named "Labels, 1 label selected", `onFilterChange` was called last with only `api`, and the open list has `ops`. Only cards with `api` show.
 - Must fail when: refresh loads only the board, or the deleted label keeps counting in the filter.
 
@@ -712,13 +763,13 @@ test in the repo already covers.
 - Expect: no button "Labels" or "Filter by label", but "Search cards" is there.
 - Must fail when: the button opens an empty list.
 
-### A62: A given label filters before the label list has loaded
-- Source: specs/web-board-filter > Selected label was deleted > List not loaded yet, and its sentence on failed loads
+### A62: A given label filters before the label list is confirmed
+- Source: specs/web-board-filter > Selected label was deleted > List not loaded yet, and its sentence on failed and unfinished loads; design.md › 5
 - Level: feature
-- Arrange: started with `bug`. Parameterized: label list `loading`; `error`.
+- Arrange: started with `bug`. Parameterized: label list `loading`; `error`; `ready` without `bug` and with `isConfirmed: false` (a cached list that loads again, or whose load failed).
 - Act: none.
 - Expect: only 104 shows, and `onFilterChange` isn't called.
-- Must fail when: the empty list of an unfinished load drops the label.
+- Must fail when: the empty list of an unfinished load, or an old cached list, drops the label.
 
 ### A63: Filtered columns show matches of total
 - Source: specs/web-board-filter > Columns while filtered > Some match, Empty column; specs/web-board-view > Columns layout
@@ -872,6 +923,80 @@ test in the repo already covers.
 - Expect: "To do" shows the form with "Write docs" and no "No matching cards", while "Review" shows it. After Escape the form is gone and "To do" shows "No matching cards".
 - Must fail when: the box and the form show together, or the box is hidden in every column while a form is open.
 
+### A82: A 404 for one card doesn't drop the other moves
+- Source: specs/web-card-drag-drop > Other moves after a stale move > Other moves go on after a 404
+- Level: feature
+- Arrange: hold the next `moveCard`. After the load, `changeBoard` removes 115.
+- Act: 115→Review, 118→down. Release.
+- Expect: 118's move is sent, and "To do" shows 121, 118, 124, 127, also after the board has loaded again. No tile of 115 remains. The stale toast for `CRD-115` shows, and `onBoardGone` isn't called.
+- Must fail when: every 404 is taken for a missing board, so the waiting moves are dropped.
+
+### A83: An unsaved move still shows after leaving and coming back
+- Source: specs/web-card-drag-drop > Leaving the board with waiting moves > Coming back before the move is saved; Failed move
+- Level: feature
+- Arrange: hold the next `moveCard`, which fails without a response.
+- Act: 115→Review, `leaveBoard()`, `returnToBoard()`. Check, then release.
+- Expect: while held, "Review" shows 104, 106, 115 and "In progress" shows 109, 112. After the release "In progress" shows 109, 112, 115, "Review" shows 104, 106, and "Couldn’t move CRD-115. It’s back in In progress." shows.
+- Must fail when: the list of unsaved moves lives in the board view, so a new mount shows the old places or misses the undo.
+
+### A84: A stale move after leaving reloads the board and shows its toast
+- Source: specs/web-card-drag-drop > Leaving the board with waiting moves > Stale move after leaving
+- Level: feature
+- Arrange: hold the next `moveCard`, which fails with `outOfRange`.
+- Act: 115→Review, `leaveBoard()`, release.
+- Expect: loads are 2, the stale toast for `CRD-115` shows, the other page is still shown, and `onBoardGone` isn't called.
+- Must fail when: the reload depends on a mounted board view, so no load runs and the stale toast never shows.
+
+### A85: The browser asks before the tab closes while a move is unsaved
+- Source: specs/web-card-drag-drop > Leaving the board with waiting moves > Closing the tab, Closing the tab after the save
+- Level: feature
+- Arrange: hold two `moveCard` calls.
+- Act: check the leave prompt after the load. 115→Review, 118→down, and check. `leaveBoard()`, and check. Release the first, and check. Release the second, wait until it has ended, and check.
+- Expect: no prompt after the load; a prompt at the next three checks; no prompt at the end.
+- Must fail when: the listener belongs to the board view and goes with it, goes after the first saved move, or is never removed.
+
+### A86: A column can't be deleted while a move is unsaved
+- Source: specs/web-card-drag-drop > Deleting a column while moves are unsaved > Card moved out of the column; openspec/specs/web-board-view (delete column dialog)
+- Level: feature
+- Arrange: hold the next `moveCard`.
+- Act: on 104: Space, Right, Space (to "Done"). Choose "Delete column" in the menu of "To do", check, press "Cancel". Choose "Delete column" on "Review", press its delete button, check. Release the move. Press the delete button again.
+- Expect: in both dialogs the delete button is disabled. "Cancel" closes the first one. For "Review" the dialog stays open and the column is still there, also in the stored board, until the move is saved. Then "Delete column and 1 card" is enabled, and pressing it removes "Review" and leaves 104 in "Done".
+- Must fail when: the delete is sent while the move out of the column waits, only the column of the moved card is blocked, "Cancel" is disabled too, or the button stays disabled after the save.
+
+### A87: The delete dialog follows an undone move
+- Source: specs/web-card-drag-drop > Deleting a column while moves are unsaved > The move out fails; openspec/specs/web-board-view (delete column dialog)
+- Level: feature
+- Arrange: hold the next `moveCard`, which fails without a response.
+- Act: on 104: Space, Right, Space (to "Done"). Choose "Delete column" on "Review", check, release.
+- Expect: first "Its 1 card will be deleted too. This can’t be undone." Then, in the same open dialog, "Its 2 cards will be deleted too. This can’t be undone." and an enabled button "Delete column and 2 cards".
+- Must fail when: the dialog keeps the count from when it opened and warns about too few cards.
+
+### A88: The target column disappears during a keyboard move
+- Source: specs/web-card-drag-drop > Board changes during a drag > Target column deleted on another device
+- Level: feature
+- Arrange: hold the next `loadBoard`, press "Refresh", then keys on 115: Space, Right. Remove "Review" with `changeBoard`.
+- Act: release the load, check, press Space.
+- Expect: after the load there is no `drop-indicator`, 115 is still lifted (`card-gap` shows), and "CRD-115, position 3 of 3 in In progress." is announced. After Space nothing is sent and "In progress" shows 109, 112, 115.
+- Must fail when: the target still names the missing column, the target jumps to another column, or the drag ends.
+
+### A89: A mouse drag moves the card and opens nothing
+- Source: specs/web-card-drag-drop > Dragging with a mouse > Move to another column; What shows during a drag > Over another column; Drags without announcements > Mouse drag; design.md › 12
+- Level: feature
+- Arrange: the rectangles of the mouse tests.
+- Act: parameterized, starting with a press on 115 at (700, 420):
+  - (a) move to (1000, 255), between 104 and 106, check, release
+  - (b) move to (1000, 255), back to (700, 420), release there, and fire the `click` that a browser sends then
+- Expect: (a) before the release `drop-indicator` is in "Review" between 104 and 106. Afterwards "Review" shows 104, 115, 106 and "In progress" 109, 112. Sent once, with "Review" and position 1. (b) Nothing is sent and the order is unchanged. In both cases `onOpenCard` isn't called, and the announcer is empty during and after the drag.
+- Must fail when: the collision detection isn't connected to the rectangles or the pointer, the click after a drag opens the card, or pointer drags are announced.
+
+### A90: A mouse drop outside the visible board area does nothing
+- Source: specs/web-card-drag-drop > Drop target > Outside all columns, Column scrolled behind the header or sidebar; design.md › 7
+- Level: feature
+- Arrange: the rectangles of the mouse tests, with the columns and tiles shifted: (a) up by 200, so "Review" also lies behind the header; (b) left by 400, so "To do" also lies behind the sidebar.
+- Act: press on 115 at (a) (700, 220), (b) (300, 420). Move to (a) (1000, 50), (b) (100, 255). Check, then release.
+- Expect: before the release `card-gap` shows and there is no `drop-indicator`. Afterwards all columns are unchanged, nothing is sent and no toast shows.
+- Must fail when: only the columns' own rectangles count, so a column hidden behind the header or the sidebar takes the card.
+
 ## Component tests
 
 ### C01: A drop is anchored to its visible neighbor
@@ -996,20 +1121,22 @@ test in the repo already covers.
 - Level: unit (`utils/dropTarget.test.ts`)
 - Unit under test: `targetAtPoint`
 - Technique: boundary values
-- Arrange: a column with cards at 100–200, 210–310 and 320–420, lower edge 900.
+- Arrange: an area x 0–300, y 50–900, and a column x 0–300, top 50, with cards at 100–200, 210–310 and 320–420.
 - Act: y = 149, 150, 151, 261, 371 and 900, with a dragged card from another column. Then y = 371 with the second card dragged. Also a point above the first card but inside the column.
 - Expect: index 0, 1, 1, 2, 3, 3; then 2; and 0. (A middle exactly at the pointer isn't below it.)
 - Must fail when: the dragged card is counted, the top edge is used instead of the middle, or the space below the last card has no target.
 
-### C13: The area of a column
-- Source: specs/web-card-drag-drop > Drop target; design.md › 7 ("Edges count as inside")
+### C13: The area of a column and of the board
+- Source: specs/web-card-drag-drop > Drop target > Outside all columns, Column scrolled behind the header or sidebar; design.md › 7 ("Edges count as inside")
 - Level: unit
 - Unit under test: `targetAtPoint`
 - Technique: boundary values
-- Arrange: two columns, x 0–300 and 316–616, top 50, lower edge 900. The second is empty.
-- Act: x = 0, 300, 308 and 316; y = 49, 50, 900 and 901; no columns at all.
-- Expect: x: first, first, `null`, second with index 0. y: `null`, inside, inside, `null`. No columns: `null`.
-- Must fail when: the space below a short column is outside, or the gap between columns snaps to a neighbor.
+- Arrange:
+  - (a) An area x 0–616, y 50–900. Two columns, x 0–300 and 316–616, top 50. The second is empty.
+  - (b) An area x 0–900, y 50–900. Two scrolled, empty columns: x -200–100, top -300; and x 800–1100, top 50.
+- Act: (a) x = 0, 300, 308 and 316; y = 49, 50, 900 and 901; no columns at all. (b) The points (-10, 100), (50, 40), (50, 100), (900, 100) and (950, 100).
+- Expect: (a) x: first, first, `null`, second with index 0. y: `null`, inside, inside, `null`. No columns: `null`. (b) `null`, `null`, first, second, `null`.
+- Must fail when: the space below a short column is outside, the gap between columns snaps to a neighbor, or the part of a column outside the board area takes drops.
 
 ### C14: Arrow keys move the target
 - Source: specs/web-card-drag-drop > Moving a card with the keyboard; decisions.md D15
@@ -1104,15 +1231,17 @@ test in the repo already covers.
   - other, and the reload fails with other → `onFailed` only
 - Must fail when: one failure hides the other kind, a toast names the place of the first drop instead of the last saved one, or every failed background load is reported.
 
-### C23: The board reloads once, and only after a failure
-- Source: design.md › 3 (Reload); specs/web-card-drag-drop > Failed move, Saved moves apply the response
+### C23: The board reloads once, after a failure or when an old load could undo a move
+- Source: design.md › 3 (Reload, Success); specs/web-card-drag-drop > Failed move, Saved moves apply the response
 - Level: feature
 - Unit under test: `useMoveCard`
 - Technique: state transition
-- Arrange: the board loaded.
-- Act: two failing moves in a row (`other`), then, after the reload, a successful move.
-- Expect: exactly one more load after both failures, and none after the success.
-- Must fail when: the mark isn't cleared after a reload, so every later save loads the board again.
+- Arrange:
+  - (a) The board loaded.
+  - (b) The board loaded and no mounted view. A load started before the move is held. As in A24, it answers with the board as it was before the move.
+- Act: (a) two failing moves in a row (`other`), then, after the reload, a successful move. (b) A successful move, then release the old load.
+- Expect: (a) exactly one more load after both failures, and none after the success. (b) The cached board has the move, also when nothing is loading anymore, and no message is called.
+- Must fail when: the mark isn't cleared after a reload, so every later save loads the board again; or nobody cancels the old load without a mounted view, so it takes the saved move back.
 
 ### C24: Forgotten moves are silent
 - Source: design.md › 3 (`dropCardMoves`, "Forgotten moves are silent")
@@ -1120,13 +1249,13 @@ test in the repo already covers.
 - Unit under test: `dropCardMoves`
 - Technique: decision table
 - Arrange: one move running and one waiting on board 1, one waiting on board 2 behind a running one.
-- Act: forget the moves with `dropCardMoves(queryClient, board 1)`; in a second case with `queryClient.clear()`. Then the running one succeeds, or fails with `other`, or with `notFound`.
-- Expect: no message and no further move of board 1 is sent; the cached board 1 isn't written and isn't loaded again. With `dropCardMoves`, board 2's moves are still sent. After `clear()`, board 1 is not in the cache.
+- Act: forget the moves with `dropCardMoves(queryClient, board 1)`; in a second case the session ends. Then the running one succeeds, or fails with `other`, or with `notFound`.
+- Expect: no message and no further move of board 1 is sent; the cached board 1 isn't written and isn't loaded again. With `dropCardMoves`, board 2's moves are still sent. After the end of the session, board 1 is not in the cache and no move of board 2 is sent either.
 - Must fail when: a late success writes a board back into the cleared cache, or the moves of other boards are dropped too.
 
 ### C25: How a delete affects waiting moves
-- Source: design.md › 3 (Running board delete, `removeBoard`); specs/web-card-drag-drop > Board deleted on this device
-- Level: feature ((a) and (b) through `renderBoardView`, (c) with `renderHook`)
+- Source: design.md › 3 (Running board delete, `removeBoard`); specs/web-card-drag-drop > Board deleted on this device; Session end drops moves > Session ends during a board delete
+- Level: feature ((a), (b) and (e) through `renderBoardView`, (c) and (d) with `renderHook` and no mounted board view)
 - Unit under test: `useMoveCard` with `useDeleteBoard` and the rename dialog
 - Technique: decision table
 - Arrange: one move held, one waiting.
@@ -1134,7 +1263,9 @@ test in the repo already covers.
   - (a) the delete is held, the running move ends, then the delete succeeds → the waiting move is never sent, and no toast shows
   - (b) the board was deleted elsewhere and a rename finds no board, then the running move is released → the waiting move isn't sent, and only the rename dialog's own toast shows
   - (c) a delete of another board is held, and the running move ends → the waiting move is sent at once
-- Must fail when: a move that already waits for the delete is sent after its success, only the delete path drops moves, or any running delete blocks every board.
+  - (d) the delete is held, the running move ends, then `queryClient.clear()`, then the delete fails, or succeeds → the waiting move is never sent, the board isn't loaded, and no message is called
+  - (e) the delete is held, and the running move of 115 fails with `other` → "Couldn’t move CRD-115. It’s back in In progress." shows while the delete is still held
+- Must fail when: a move that already waits for the delete is sent after its success or after the end of the session, only the delete path drops moves, any running delete blocks every board, or failures are silent as soon as a delete has started.
 
 ### C26: A card or column that is gone is not sent
 - Source: design.md › 3 (Sending)
@@ -1167,7 +1298,7 @@ test in the repo already covers.
 - Must fail when: the move skips the shared follow-up of every change.
 
 ### C29: The host's filter wins unless it is only an echo
-- Source: specs/web-board-filter > Filter lifetime; design.md › 5
+- Source: specs/web-board-filter > Filter lifetime, Filter handed back by the app; design.md › 5
 - Level: feature (`hooks/useBoardFilter.test.tsx`, `renderHook`)
 - Unit under test: `useBoardFilter`
 - Technique: state transition
@@ -1178,7 +1309,9 @@ test in the repo already covers.
   - after the host has caught up with "tok", it gives the older "t" → "t"
   - change the text to "a"; before that is handed back, the host gives "xyz", which was never reported → "xyz"
   - the host gives a new object with equal values → no change and no report
-- Must fail when: a late echo overwrites what the user typed on, or every value ever reported is ignored forever, so Back to an earlier filter does nothing.
+  - select `api`, then `bug`, then type "t"; the host then gives `bug`, `api` without a text → the text stays "t" (the order of the labels doesn't count, so this is still the late echo)
+  - the host has "tok" and gives "tok " → "tok " (texts must be identical)
+- Must fail when: a late echo overwrites what the user typed on, labels are compared in order, or every value ever reported is ignored forever, so Back to an earlier filter does nothing.
 
 ### C30: Opening and closing the search
 - Source: design.md › 5 (`isSearchOpen`); specs/web-board-filter > Phone search field; decisions.md D31, D44 (d)
@@ -1207,15 +1340,15 @@ test in the repo already covers.
 - Expect: [`api`], [`api`, `bug`], [`bug`], []. "token" stays throughout, and there is one report per action.
 - Must fail when: toggling a selected label adds it again.
 
-### C32: Gone labels are dropped and reported once
+### C32: Gone labels are dropped and reported once, after a confirmed load
 - Source: design.md › 5; specs/web-board-filter > Selected label was deleted
 - Level: feature
 - Unit under test: `useBoardFilter`
 - Technique: state transition
 - Arrange: start with "token", a known label and an unknown one, label list `loading`.
-- Act: the list becomes `error`, then `ready`. Rerender twice.
-- Expect: no report until `ready`. Then the returned filter has "token" and the known label, and exactly one report was made.
-- Must fail when: the reduced filter is reported on every render, or a failed load clears the filter.
+- Act: the list becomes `error`, then `ready` but not confirmed (a background load runs or failed), then `ready` and confirmed. Rerender twice.
+- Expect: until the list is confirmed, both labels stay in the returned filter and nothing is reported. Then the returned filter has "token" and the known label, and exactly one report was made.
+- Must fail when: the reduced filter is reported on every render, or a failed load or an old cached list clears the filter.
 
 ### C33: A lifted card that a filter hides ends the drag
 - Source: design.md › 7 (Card removed during a drag)
@@ -1294,21 +1427,21 @@ test in the repo already covers.
 - Technique: state transition
 - Arrange: the in-memory labels.
 - Act / Expect:
-  - first load held → `loading` without labels; released → `ready` with the labels in server order
-  - first load fails → `error`; `onReload`, held → `loading`; released → `ready`
-  - ready, then `onReload` fails → stays `ready` with the earlier labels
+  - first load held → `loading` without labels, not confirmed; released → `ready` with the labels in server order, confirmed
+  - first load fails → `error`, not confirmed; `onReload`, held → `loading`; released → `ready`, confirmed
+  - ready, then `onReload`, held → stays `ready`, not confirmed; it fails → stays `ready` with the earlier labels, not confirmed; the next `onReload` succeeds → confirmed
   - the load returns no labels → `ready` without labels
-- Must fail when: a failed reload turns `ready` into `error`, or an empty list counts as not loaded.
+- Must fail when: a failed reload turns `ready` into `error` or counts as confirmed, or an empty list counts as not loaded.
 
-### C41: The label list shares the cache of the Labels page
-- Source: design.md › 10; specs/web-board-view > Refresh > Refresh reloads the labels
+### C41: The label list shares the cache of the Labels page and loads on every mount
+- Source: design.md › 10; specs/web-board-filter > Label list loading and failure > Loaded before on another page; specs/web-board-view > Refresh > Refresh reloads the labels
 - Level: feature
 - Unit under test: `useLabelList`
 - Technique: equivalence classes
-- Arrange: the `['labels']` entry already loaded.
-- Act: mount the hook. Change the cached entry. Add `infra` in the fake, then `onReload`.
-- Expect: `ready` at once without a request; the changed entry shows without a request; after `onReload`, `infra` is in the list and exactly one request was made.
-- Must fail when: the hook has its own query key.
+- Arrange: the `['labels']` entry already loaded. Then add `infra` in the fake, as another device would, and hold the next load.
+- Act: mount the hook, check, release. Change the cached entry, as the Labels page does. Then `onReload`. Unmount and mount again.
+- Expect: on mount it is `ready` at once with the earlier labels and not confirmed, and exactly one request runs. After the release `infra` is in the list and it is confirmed. The changed entry shows without a request. `onReload` and the second mount make one request each.
+- Must fail when: the hook has its own query key, a cached list is taken as fresh on mount, or the earlier labels are hidden while it loads.
 
 ### C42: Count badges don't change the names
 - Source: design.md › 9 (`FilterButton`, `IconButton`)
@@ -1347,12 +1480,12 @@ test in the repo already covers.
 - Must fail when: the queue reports a missing board that the open view already handles, calls `onStale` without a stale move, or takes its own disabled observer for an open view, which silences the `onStale` case without an observer.
 
 ### C45: Auto-scroll speed
-- Source: design.md › 7 (`autoScrollSpeed`); specs/web-card-drag-drop > Auto-scroll; decisions.md D42
+- Source: design.md › 7 (`autoScrollSpeed`); specs/web-card-drag-drop > Auto-scroll, Auto-scroll speed; decisions.md D42
 - Level: unit (`utils/dropTarget.test.ts`)
 - Unit under test: `autoScrollSpeed`
 - Technique: boundary values
 - Arrange: an area from 300 to 1300, so the zones end at 500 and start at 1100.
-- Act / Expect: 500, 800 and 1100 → 0. 400 → between -12 and 0, 350 → faster than 400. 300, 299 and -5000 → -12. 1200 → between 0 and 12, 1250 → faster than 1200. 1300, 1301 and 9000 → 12. (Treat -0 as 0. The design doesn't fix the curve, so no exact value inside a zone.)
+- Act / Expect: 500, 800 and 1100 → 0. 400 → between -12 and 0, 350 → faster than 400. 300, 299 and -5000 → -12. 1200 → between 0 and 12, 1250 → faster than 1200. 1300, 1301 and 9000 → 12. The values are pixels per 1/60 second. (Treat -0 as 0. The design doesn't fix the curve, so no exact value inside a zone. `useAutoScroll` scales the speed with the time between two frames; M10 checks that.)
 - Must fail when: the speed grows past the edge or drops to 0 there, the start of the area is ignored, or the two directions are swapped.
 
 ### C46: The drop line in a column with an open quick add and no match
@@ -1384,3 +1517,59 @@ test in the repo already covers.
 - Act: advance the time past `gcTime`. Release the first move, which succeeds. Advance past `gcTime` again. Release the second move, which in case (a) fails with `other` and in case (b) succeeds. Case (c): only 115's move, which fails with `other` after the wait.
 - Expect: the board is still cached at each wait. (a) `onFailed` gets "To do". (c) `onFailed` gets "Doing", not "In progress". In (b), advancing past `gcTime` once more after the last move removes the board from the cache.
 - Must fail when: nothing holds the board after the user has left, so the toast falls back to the name from the drop; or the observer is never released and the board stays cached forever.
+
+### C49: The leave prompt follows the unsaved moves of all boards
+- Source: design.md › 3 (Leave prompt); specs/web-card-drag-drop > Leaving the board with waiting moves
+- Level: feature (`api/cardMoveQueue.test.tsx`, `renderHook`, no mounted board view after the start)
+- Unit under test: `useMoveCard`, `dropCardMoves`
+- Technique: state transition
+- Arrange: one move of board 1 and one of board 2, both held.
+- Act / Expect (the leave prompt after each step):
+  - board 1's move fails with `other`, with its reload held → prompt, because of board 2; then board 2's move succeeds → none, although the reload still runs
+  - `dropCardMoves` for board 1 → prompt; then for board 2 → none, while both requests are still held
+  - the session ends → none, while both requests are still held
+  - after each of these, a new move → prompt again
+- Must fail when: the listener is counted per board or per hook, stays after dropped moves because only the end of a request removes it, or is not added a second time.
+
+### C50: A reload that runs when the moves are forgotten is silent
+- Source: design.md › 3 (Reload, Forgotten moves are silent); specs/web-card-drag-drop > Session end drops moves
+- Level: feature (`api/cardMoveQueue.test.tsx`)
+- Unit under test: `useMoveCard`, `dropCardMoves`
+- Technique: break vector: the session or the board ends between a request and its follow-up
+- Arrange: no mounted board view. A move has failed with `outOfRange`, and the reload after it is held.
+- Act: parameterized: (a) the session ends, (b) `queryClient.clear()` alone, (c) `dropCardMoves` together with `removeQueries` of the board. Then release the reload, which succeeds, or fails with `other`.
+- Expect: none of the three messages is called, and the board isn't back in the cache.
+- Must fail when: the queue trusts the result of the load. In (a) it resolves with the old data, which shows the stale toast after the logout.
+
+### C51: A forgotten stale move isn't reported later
+- Source: design.md › 3 (Forgotten moves are silent: the reload record)
+- Level: feature (`api/cardMoveQueue.test.tsx`)
+- Unit under test: `useMoveCard`, `dropCardMoves`
+- Technique: state transition
+- Arrange: the same query client throughout. A first move has failed with `outOfRange` while a second one is held.
+- Act: parameterized: forget the moves with `dropCardMoves`, or end the session. Release the second move. Load the board again, then make a successful move.
+- Expect: no message is called, and there is no load besides the explicit one.
+- Must fail when: the reload record outlives the moves, so the next session's first move loads the board and reports a card of the last session.
+
+### C52: A created card that is already on the board isn't added twice
+- Source: design.md › 3 (Card in a response before its create response)
+- Level: unit (`utils/applyChanges.test.ts`)
+- Unit under test: `addCard`
+- Technique: equivalence classes
+- Arrange: a board that already has card N (a) in the column it was created in, with another card after it; (b) in another column. N has an older title there than in the create response.
+- Act: `addCard` with the create response of N.
+- Expect: N is on the board exactly once, in the column it was in, with the title of the response. No other card is lost or changes its column.
+- Must fail when: the card is always appended, or only the column of the create response is searched for it.
+
+### C53: A keyboard move follows changes of the board
+- Source: specs/web-card-drag-drop > Board changes during a drag; design.md › 7 (Board changes during a drag)
+- Level: feature (`components/CardDrag.test.tsx`, through `renderBoardView`)
+- Unit under test: `useCardDrag`
+- Technique: decision table
+- Arrange: hold the next `loadBoard`, press "Refresh", then lift 115 with Space. In (a), (b) and (d) also press Right, which targets the third place in "Review".
+- Act / Expect: change the board with `changeBoard`, release the load, then:
+  - (a) 106 is gone → "CRD-115, position 2 of 2 in Review." is announced, and `drop-indicator` is after 104. Space sends "Review" and position 1
+  - (b) "Review" is now named "QA" → nothing new is announced. Space announces "CRD-115 dropped in QA, position 3 of 3."
+  - (c) "In progress" is now named "Doing" → nothing new is announced. Escape announces "Move canceled. CRD-115 is back in Doing."
+  - (d) "Done" has one more card → nothing new is announced, the drag goes on, and Space sends "Review" and position 2
+- Must fail when: the target index stays past the end of the column, the names are kept from the lift, or every change of the board ends the drag or is announced.

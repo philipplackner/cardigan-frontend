@@ -7,7 +7,7 @@ The web board shows cards, but users can't reorder them, move them between colum
 ## What Changes
 
 - **Drag & drop of cards** within and across columns, by mouse, long-press on touch, and keyboard with screen reader announcements. With a dashed gap at the old place, a drop line at the target, auto-scroll, and an edge hint on phones.
-- **Moves show at once** and are saved one after another. A failed move is undone alone with a toast. Moves are still sent after the user leaves the board, and dropped when the board is deleted or the session ends.
+- **Moves show at once** and are saved one after another. A failed move is undone alone with a toast. Moves are still sent after the user leaves the board, and dropped when the board is deleted or the session ends. Closing the tab with unsaved moves asks first, and a column can't be deleted while moves are unsaved.
 - **Text search** over title, description and card ID, and a **label filter** with all of the user's labels. Both apply at once and without backend calls.
 - **Filtered board**: result bar, "1/4" column counts, "No matching cards", hidden add buttons, and rules for dropping a card between hidden ones.
 - **Changed key**: Space no longer opens a card, it picks the card up. Enter still opens it.
@@ -24,7 +24,7 @@ Not included: the real move request (web-cards-connect), and the board route, UR
 - `web-board-filter`: text search and label filter on the web board, their controls per screen size, the label list states, and what the board shows while filtered.
 
 ### Modified Capabilities
-- `web-board-view`: the header and phone app bar get the search and filter controls, the loading state hides them, Space no longer opens a card, column counts, the empty column text and the add buttons depend on the filter, adding a column moves focus differently while filtered, and refresh also reloads the label list.
+- `web-board-view`: the header and phone app bar get the search and filter controls, the loading state hides them, Space no longer opens a card, column counts, the empty column text and the add buttons depend on the filter, *Adding a card* allows for a filter that hides the new card, adding a column moves focus differently while filtered, *Stale data recovery* leaves card moves to `web-card-drag-drop`, and refresh also reloads the label list.
 
 ## Impact
 
@@ -39,7 +39,7 @@ Not included: the real move request (web-cards-connect), and the board route, UR
 
 **Dependencies on other changes:**
 - backend-cards: every card in the board response has `description` and full labels. The move endpoint takes `columnId` and `position` and returns all cards of both columns.
-- web-auth-connect: ending the session must clear the whole query client, including its mutations. That is what drops waiting moves.
-- web-boards-connect: adds the board route, stores the filter in the URL with history replacement, and passes in the label list.
+- web-auth-connect: ending the session must clear the whole query client, including its mutations. That is what drops waiting moves. The clear has to happen synchronously when the session ends, before the request that caused it rejects, so `clear()` must not wait for `cancelQueries()`. It also has to close an open toast when a session ends, through a new `dismiss` on `ToastApi`, because error toasts stay until closed and can name a column. The web-auth-connect plan doesn't include the toast yet.
+- web-boards-connect: adds the board route, stores the filter in the URL with history replacement and hands it back unchanged, and passes in the label list.
 - web-cards-connect: implements the card move against the real API.
 - mobile-card-drag-drop: same behavior for all decisions marked (shared).

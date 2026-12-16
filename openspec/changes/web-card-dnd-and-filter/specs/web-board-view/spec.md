@@ -68,6 +68,21 @@ A column without cards SHALL show the placeholder "No cards yet" above its "Add 
 - **WHEN** a new board with the default columns "To do", "In progress" and "Done" is shown
 - **THEN** each column shows "No cards yet" and "Add card"
 
+### Requirement: Adding a card
+Pressing Enter in the title field or the form's "Add card" button SHALL create a card with the normalized title at the end of the column. When the card is created, it SHALL appear at the end of the column, unless a filter hides it as in `web-board-filter` *Adding while filtered*, and the field SHALL stay open, empty and focused. Enter or the form's "Add card" button on an empty or whitespace-only title SHALL do nothing and show no error. "Enter a name." applies to column names only.
+
+#### Scenario: Add two cards in a row
+- **WHEN** the user types "Write docs", presses Enter, then types "Fix login" and presses Enter
+- **THEN** both cards appear at the end of the column in that order, and the field is open and empty
+
+#### Scenario: Whitespace only
+- **WHEN** the title field contains only spaces and the user presses Enter
+- **THEN** no card is created and no error shows
+
+#### Scenario: Empty title with the button
+- **WHEN** the title field is empty and the user presses the form's "Add card" button
+- **THEN** no card is created and no error shows
+
 ### Requirement: Adding a column
 "Add column" after the last column SHALL open an inline form with a "Name" field, an "Add column" button and "Cancel". Submitting a valid name SHALL create the column at the end. The form SHALL then close, the new column SHALL scroll into view and focus SHALL move to its "Add card", or to its column menu button while a filter is active. Escape and "Cancel" SHALL close the form.
 
@@ -109,3 +124,18 @@ On tablet and desktop, the refresh button SHALL load the board and the label lis
 #### Scenario: Refresh reloads the labels
 - **WHEN** another device created the label `infra` and the user presses refresh
 - **THEN** `infra` shows in the label filter's list
+
+### Requirement: Stale data recovery
+When a change other than a card move returns 404 for a column, or a column move returns `OUT_OF_RANGE`, the web app SHALL load the board again and show an error toast. A missing column SHALL show "“{name}” no longer exists. The board was reloaded." A stale column move SHALL show "Couldn't move “{name}”. The board changed on another device, so it was reloaded." Card moves follow `web-card-drag-drop` *Stale card move*.
+
+#### Scenario: Card added to a deleted column
+- **WHEN** the user adds a card to "Review", which another device deleted, and the request returns 404
+- **THEN** the board loads again without "Review" and the toast "“Review” no longer exists. The board was reloaded." shows
+
+#### Scenario: Stale column move
+- **WHEN** the board shows "To do", "In progress", "Review", "Done", another device deleted "To do", and the user chooses "Move right" on "Review", which returns `OUT_OF_RANGE`
+- **THEN** the board loads again without "To do" and the toast "Couldn't move “Review”. The board changed on another device, so it was reloaded." shows
+
+#### Scenario: Board gone during recovery
+- **WHEN** the reload after a stale change returns 404 for the board
+- **THEN** the board list opens, the toast "This board no longer exists." shows, and the "no longer exists. The board was reloaded." toast does not show

@@ -63,11 +63,15 @@ When the viewport is not a phone and the board has loaded, the header SHALL show
 - **THEN** the "Labels" button is highlighted and shows 1
 
 ### Requirement: Header on narrow widths
-When the header is too narrow, the search field SHALL shrink first, down to a minimum width. Only then SHALL the board name be cut off with an ellipsis. The controls SHALL NOT overlap.
+When the header is too narrow, the search field SHALL shrink first, from 240 px down to 140 px. Only then SHALL the board name be cut off with an ellipsis. The controls SHALL NOT overlap.
 
 #### Scenario: Tablet
 - **WHEN** the board is shown at 834 px
 - **THEN** the search field, "Labels", refresh and the board menu show side by side without overlapping
+
+#### Scenario: Name cut off last
+- **WHEN** the header is so narrow that the board name is cut off with an ellipsis
+- **THEN** the search field is 140 px wide, and no controls overlap
 
 ### Requirement: Filter controls on phones
 On a phone, once the board has loaded, the app bar SHALL show a "Search cards" button and a "Filter by label" button before the board menu. The filter button's name SHALL add "1 label selected" or "{n} labels selected" and it SHALL show the count when labels are selected.
@@ -134,7 +138,7 @@ On a phone, "Filter by label" SHALL open a bottom sheet with that title, the tex
 - **THEN** `api` stays selected
 
 ### Requirement: Label list loading and failure
-The label list SHALL load with the board and again with a refresh. While the first load runs, the open list SHALL show skeleton rows. When it fails, the open list SHALL show "Couldn't load your labels" with "Try again", which loads again. When a later load fails, the earlier list SHALL stay and no message SHALL show.
+The label list SHALL load with the board and again with a refresh, also when it was loaded before. A list loaded before SHALL show at once meanwhile. While the first load runs, the open list SHALL show skeleton rows. When it fails, the open list SHALL show "Couldn't load your labels" with "Try again", which loads again. When a later load fails, the earlier list SHALL stay and no message SHALL show.
 
 #### Scenario: Still loading
 - **WHEN** the user opens the label list before the labels have loaded
@@ -147,6 +151,10 @@ The label list SHALL load with the board and again with a refresh. While the fir
 #### Scenario: Reload failed
 - **WHEN** labels are loaded, the user refreshes and only the label load fails
 - **THEN** the earlier labels stay in the list and no error shows
+
+#### Scenario: Loaded before on another page
+- **WHEN** the label list was loaded on the Labels page, another device then created `bug`, and the user opens a board
+- **THEN** the earlier labels show at once, and `bug` shows once the list has loaded again
 
 ### Requirement: No labels
 When the label list loaded and the user has no labels, the label filter button SHALL NOT show at any size. While the list loads or after a failed first load, the button SHALL show.
@@ -245,7 +253,7 @@ A board without columns SHALL show its empty state with "Add column" from `web-b
 - **THEN** "This board has no columns" shows with "Add column"
 
 ### Requirement: Filter lifetime
-The board view SHALL start with the filter the app gives it and SHALL report every change of the text or the labels to the app, so the app can keep it in the page's address. A different filter given later SHALL replace the current one. Without a given filter, the board SHALL start unfiltered.
+The board view SHALL start with the filter the app gives it and SHALL report every change of the text or the labels to the app, so the app can keep it in the page's address. A different filter given later SHALL replace the current one. The exception is in *Filter handed back by the app*. Without a given filter, the board SHALL start unfiltered.
 
 #### Scenario: Started with a filter
 - **WHEN** the app opens the board with the text "token" and the label `api`
@@ -258,3 +266,10 @@ The board view SHALL start with the filter the app gives it and SHALL report eve
 #### Scenario: Opened again without a filter
 - **WHEN** the user filtered the board and the app then gives it an empty filter
 - **THEN** the board shows all cards
+
+### Requirement: Filter handed back by the app
+A filter that the board view reported itself and that the app hands back late, after a newer change, SHALL NOT change the filter. The app SHALL give a reported filter back unchanged, including spaces in the text and the order of the labels. It MAY skip values that a newer one has replaced, but SHALL give back the newest.
+
+#### Scenario: App hands a change back late
+- **WHEN** the user has typed "tok" and the app then gives back the earlier reported text "t"
+- **THEN** the field still contains "tok" and the cards are filtered by "tok"
