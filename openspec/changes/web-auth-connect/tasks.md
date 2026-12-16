@@ -67,7 +67,7 @@
 
 ## 12. Integration
 
-- [ ] 12.1 [plain] Run `openspec validate web-auth-connect --strict`, `npm run lint`, `npm run typecheck`, `npm run duplication`, `npm test`, `npm run api:check` and `npm run build`. Verify all pass.
+- [x] 12.1 [plain] Run `openspec validate web-auth-connect --strict`, `npm run lint`, `npm run typecheck`, `npm run duplication`, `npm test`, `npm run api:check` and `npm run build`. Verify all pass.
 - [ ] 12.2 [plain] Ask the user to start the local backend and to allow an E2E run. Then run `npx playwright install chromium` if needed and `npm run e2e`. Verify A58–A63 pass. If the user doesn't want a run now, leave this task open and say so.
 
 ## Workflow follow-up
