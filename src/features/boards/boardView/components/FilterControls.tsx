@@ -1,5 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { IconButton, SearchIcon, useIsPhoneLayout } from '@/core/ui'
+import {
+  IconButton,
+  SearchIcon,
+  useHasCompactFilter,
+  useIsPhoneLayout,
+} from '@/core/ui'
 import type { BoardFilterAction } from '../hooks/useBoardFilter'
 import type { BoardViewState } from '../hooks/useBoardViewModel'
 import { BoardSearchField } from './BoardSearchField'
@@ -11,8 +16,9 @@ type FilterControlsProps = {
 }
 
 /**
- * Search and label filter for the board header, or their buttons for the phone app bar. Renders only
- * in the place that the current layout shows, so there is never a second, hidden copy.
+ * Search and label filter for the page header, or their compact buttons for a narrow page header and
+ * the phone app bar. Renders only in the place that the current layout shows, so there is never a
+ * second, hidden copy.
  */
 export function FilterControls({
   placement,
@@ -21,12 +27,14 @@ export function FilterControls({
 }: FilterControlsProps & { placement: 'header' | 'appBar' }) {
   const { t } = useTranslation('boardView')
   const isPhone = useIsPhoneLayout()
+  const isCompact = useHasCompactFilter()
   if (isPhone !== (placement === 'appBar')) return null
   return (
     <>
-      {isPhone ? (
+      {isCompact ? (
         <IconButton
-          size="large"
+          variant={isPhone ? 'ghost' : 'boxed'}
+          size={isPhone ? 'large' : 'medium'}
           icon={SearchIcon}
           label={t('search.label')}
           isSelected={filter.isSearchOpen}
@@ -53,12 +61,12 @@ export function FilterControls({
   )
 }
 
-/** The search field below the phone app bar, while it is open. Takes focus unless it starts with a text. */
-export function PhoneSearch({ filter, onAction }: FilterControlsProps) {
-  const isPhone = useIsPhoneLayout()
-  if (!isPhone || !filter.isSearchOpen) return null
+/** The search field of the compact controls, while it is open. Takes focus unless it starts with a text. */
+export function CompactSearch({ filter, onAction }: FilterControlsProps) {
+  const isCompact = useHasCompactFilter()
+  if (!isCompact || !filter.isSearchOpen) return null
   return (
-    <div className="shrink-0 px-12 pt-2 pb-8">
+    <div className="shrink-0 px-20 py-8 phone:px-12 phone:pt-2">
       <BoardSearchField
         text={filter.text}
         onChange={(text) => onAction({ type: 'searchChange', text })}

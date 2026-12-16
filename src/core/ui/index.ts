@@ -53,5 +53,9 @@ export { ToastProvider } from './Toast'
 export { cn } from './cn'
 export { useFieldControl, type FieldControlProps } from './FieldContext'
 export { useToast, type ToastOptions } from './ToastContext'
-export { PHONE_MEDIA_QUERY, useIsPhoneLayout } from './useIsPhoneLayout'
+export {
+  PHONE_MEDIA_QUERY,
+  useHasCompactFilter,
+  useIsPhoneLayout,
+} from './useIsPhoneLayout'
 export * as icons from './icons'

@@ -1,29 +1,75 @@
-import { PHONE_MEDIA_QUERY } from '@/core/ui'
-
 type ChangeListener = (event: MediaQueryListEvent) => void
 
 export type MatchMediaStub = {
   /** Every query passed to `matchMedia`, in call order. */
   queries: string[]
-  /** Switches between phone and not phone and notifies every listener of `PHONE_MEDIA_QUERY`. */
+  /** Switches between a phone (390 px) and a wide window (1440 px) and notifies every listener. */
   setPhone(isPhone: boolean): void
+  /** Sets the window width in px, with a height that isn't a phone's, and notifies every listener. */
+  setWidth(width: number): void
   /** The number of change listeners currently subscribed. */
   listenerCount(): number
   /** Puts back the `matchMedia` that was there before. */
   restore(): void
 }
 
+type Viewport = { width: number; height: number }
+
+const PHONE: Viewport = { width: 390, height: 844 }
+const WIDE: Viewport = { width: 1440, height: 900 }
+
+const COMPARE: Record<string, (a: number, b: number) => boolean> = {
+  '<': (a, b) => a < b,
+  '<=': (a, b) => a <= b,
+  '>': (a, b) => a > b,
+  '>=': (a, b) => a >= b,
+}
+
+function matchesFeature(feature: string, viewport: Viewport): boolean {
+  const range = /^\((width|height) *(<=|>=|<|>) *([\d.]+)px\)$/.exec(feature)
+  if (range) {
+    const [, side, operator, limit] = range
+    return COMPARE[operator!]!(viewport[side as keyof Viewport], Number(limit))
+  }
+  const bound = /^\((min|max)-(width|height): *([\d.]+)px\)$/.exec(feature)
+  if (bound) {
+    const [, kind, side, limit] = bound
+    const compare = COMPARE[kind === 'min' ? '>=' : '<=']!
+    return compare(viewport[side as keyof Viewport], Number(limit))
+  }
+  throw new Error(`The matchMedia stub doesn't understand "${feature}"`)
+}
+
+function matchesQuery(media: string, viewport: Viewport): boolean {
+  if (!/width|height/.test(media)) return false
+  return media.split(',').some((part) => {
+    const [, negation, features] = /^(not +)?(.*)$/.exec(part.trim())!
+    const isMatch = features!
+      .split(/ +and +/)
+      .every((feature) => matchesFeature(feature, viewport))
+    return negation ? !isMatch : isMatch
+  })
+}
+
 /**
- * jsdom lacks `matchMedia`. Installs a stub that answers `PHONE_MEDIA_QUERY` with `isPhone` and every
- * other query with `false`. `setPhone` changes the answer and fires `change` like a resize does.
+ * jsdom lacks `matchMedia`. Installs a stub that answers width and height queries for a phone or a wide
+ * window, and every other query with `false`. `setPhone` and `setWidth` change the window and fire
+ * `change` like a resize does.
  */
 export function installMatchMediaStub(isPhone: boolean): MatchMediaStub {
   const previous = Object.getOwnPropertyDescriptor(window, 'matchMedia')
   const queries: string[] = []
   const listeners = new Set<{ media: string; listener: ChangeListener }>()
-  let phone = isPhone
+  let viewport = isPhone ? PHONE : WIDE
 
-  const matches = (media: string) => media === PHONE_MEDIA_QUERY && phone
+  const matches = (media: string) => matchesQuery(media, viewport)
+
+  function resize(next: Viewport) {
+    viewport = next
+    for (const { media, listener } of [...listeners]) {
+      listener({ matches: matches(media), media } as MediaQueryListEvent)
+    }
+  }
 
   function createList(media: string): MediaQueryList {
     const entries = new Map<
@@ -80,12 +126,8 @@ export function installMatchMediaStub(isPhone: boolean): MatchMediaStub {
 
   return {
     queries,
-    setPhone(isPhoneNow) {
-      phone = isPhoneNow
-      for (const { media, listener } of [...listeners]) {
-        listener({ matches: matches(media), media } as MediaQueryListEvent)
-      }
-    },
+    setPhone: (isPhoneNow) => resize(isPhoneNow ? PHONE : WIDE),
+    setWidth: (width) => resize({ width, height: WIDE.height }),
     listenerCount: () => listeners.size,
     restore() {
       if (previous) {

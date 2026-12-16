@@ -15,6 +15,7 @@ import {
   Popover,
   RefreshIcon,
   SearchIcon,
+  useHasCompactFilter,
   useIsPhoneLayout,
 } from '@/core/ui'
 import { containsFolded } from '@/core/utils/foldCase'
@@ -31,14 +32,14 @@ type LabelFilterProps = {
 }
 
 /**
- * The label filter button with its popover, or on phone the app bar icon with its sheet. Renders
+ * The label filter button with its popover, or the compact icon button with its sheet. Renders
  * nothing when the labels have loaded and there are none.
  */
 export function LabelFilter(props: LabelFilterProps) {
-  const isPhone = useIsPhoneLayout()
+  const isCompact = useHasCompactFilter()
   const { labelList } = props
   if (labelList.status === 'ready' && labelList.labels.length === 0) return null
-  return isPhone ? <LabelSheet {...props} /> : <LabelPopover {...props} />
+  return isCompact ? <LabelSheet {...props} /> : <LabelPopover {...props} />
 }
 
 function LabelPopover({
@@ -131,12 +132,14 @@ function LabelSheet({
   onClear,
 }: LabelFilterProps) {
   const { t } = useTranslation('boardView')
+  const isPhone = useIsPhoneLayout()
   const [isOpen, setIsOpen] = useState(false)
   const count = selectedIds.length
   return (
     <>
       <IconButton
-        size="large"
+        variant={isPhone ? 'ghost' : 'boxed'}
+        size={isPhone ? 'large' : 'medium'}
         icon={FilterIcon}
         label={
           count > 0

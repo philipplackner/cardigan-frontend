@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { cn, LabelChip, useIsPhoneLayout } from '@/core/ui'
+import { cn, LabelChip, useHasCompactFilter } from '@/core/ui'
 import { normalizeText } from '@/core/utils/text'
 import type { BoardFilterAction } from '../hooks/useBoardFilter'
 import type { BoardViewState } from '../hooks/useBoardViewModel'
@@ -11,10 +11,10 @@ type FilterBarProps = {
 
 const CHIP_ROW = 'flex min-w-[0] overflow-x-auto [scrollbar-width:none]'
 
-/** The result bar, with the selected labels above it on phone. */
+/** The result bar, with the selected labels above it in the compact controls. */
 export function FilterBar({ filter, onAction }: FilterBarProps) {
   const { t } = useTranslation('boardView')
-  const isPhone = useIsPhoneLayout()
+  const isCompact = useHasCompactFilter()
   const { isActive, matchCount, totalCount, selectedLabels } = filter
   const searchText = normalizeText(filter.text, 'singleLine')
   const hasLabels = selectedLabels.length > 0
@@ -24,19 +24,19 @@ export function FilterBar({ filter, onAction }: FilterBarProps) {
     if (matchCount > 0) {
       return t('filterBar.result', { matches: matchCount, total: totalCount })
     }
-    return !isPhone && searchText !== ''
+    return !isCompact && searchText !== ''
       ? t('filterBar.noSearchMatch')
       : t('filterBar.noMatch')
   }
 
   return (
     <>
-      {isPhone && hasLabels && (
+      {isCompact && hasLabels && (
         <div
           className={cn(
             CHIP_ROW,
-            'shrink-0 gap-8 px-12 pb-8',
-            !filter.isSearchOpen && 'pt-2',
+            'shrink-0 gap-8 px-20 pb-8 phone:px-12',
+            !filter.isSearchOpen && 'pt-8 phone:pt-2',
           )}
         >
           {selectedLabels.map((label) => (
@@ -56,7 +56,8 @@ export function FilterBar({ filter, onAction }: FilterBarProps) {
       <div
         className={cn(
           isActive &&
-            'flex shrink-0 items-center gap-10 border-b border-border bg-background-app px-20 pt-8 pb-9 phone:justify-between phone:border-t phone:px-16 phone:pt-9',
+            'flex shrink-0 items-center gap-10 border-b border-border bg-background-app px-20 pt-8 pb-9 phone:px-16 phone:pt-9',
+          isActive && isCompact && 'justify-between border-t',
         )}
       >
         {/* Always mounted: screen readers don't announce a status that appears with its text. */}
@@ -67,12 +68,12 @@ export function FilterBar({ filter, onAction }: FilterBarProps) {
         >
           {result()}
         </p>
-        {!isPhone && searchText !== '' && (
+        {!isCompact && searchText !== '' && (
           <span className="max-w-[240px] min-w-[0] truncate type-mono-12-regular-145 text-text-muted">
             {t('filterBar.searchText', { text: searchText })}
           </span>
         )}
-        {!isPhone && hasLabels && (
+        {!isCompact && hasLabels && (
           <div className={cn(CHIP_ROW, 'gap-10')}>
             {selectedLabels.map((label) => (
               <LabelChip

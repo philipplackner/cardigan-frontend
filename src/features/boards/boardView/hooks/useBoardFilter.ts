@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { useIsPhoneLayout } from '@/core/ui'
+import { useHasCompactFilter } from '@/core/ui'
 import {
   EMPTY_BOARD_FILTER,
   type BoardFilter,
@@ -11,7 +11,7 @@ export type BoardFilterAction =
   | { type: 'searchChange'; text: string }
   /** The X in the search field. */
   | { type: 'searchClear' }
-  /** The search button in the phone app bar. */
+  /** The search button of the compact controls. */
   | { type: 'searchToggle' }
   | { type: 'labelToggle'; labelId: string }
   | { type: 'labelsClear' }
@@ -47,20 +47,20 @@ function isSameFilter(a: BoardFilter, b: BoardFilter) {
 function withFilter(
   state: FilterState,
   filter: BoardFilter,
-  isPhone: boolean,
+  isCompact: boolean,
 ): FilterState {
   const isTextEmptied = state.filter.text !== '' && filter.text === ''
   return {
     ...state,
     filter,
-    isEmptySearchOpen: isTextEmptied ? isPhone : state.isEmptySearchOpen,
+    isEmptySearchOpen: isTextEmptied ? isCompact : state.isEmptySearchOpen,
   }
 }
 
 function withGivenFilter(
   previous: FilterState,
   given: BoardFilter,
-  isPhone: boolean,
+  isCompact: boolean,
 ): FilterState {
   const state = { ...previous, given }
   const newest = state.reported.at(-1)
@@ -70,7 +70,7 @@ function withGivenFilter(
     return { ...state, reported: state.reported.slice(echo + 1) }
   }
   if (isSameFilter(given, previous.given)) return state
-  return withFilter({ ...state, reported: [] }, given, isPhone)
+  return withFilter({ ...state, reported: [] }, given, isCompact)
 }
 
 /**
@@ -86,14 +86,14 @@ export function useBoardFilter({
   isSearchOpen: boolean
   onAction: (action: BoardFilterAction) => void
 } {
-  const isPhone = useIsPhoneLayout()
+  const isCompact = useHasCompactFilter()
   const [state, setState] = useState<FilterState>({
     filter: given,
     given,
     reported: [],
     isEmptySearchOpen: false,
   })
-  if (given !== state.given) setState(withGivenFilter(state, given, isPhone))
+  if (given !== state.given) setState(withGivenFilter(state, given, isCompact))
 
   const filter =
     labelList.status === 'ready' && labelList.isConfirmed
@@ -104,7 +104,7 @@ export function useBoardFilter({
   const change = (next: BoardFilter) => {
     if (isSameFilter(next, state.filter)) return
     setState((current) => ({
-      ...withFilter(current, next, isPhone),
+      ...withFilter(current, next, isCompact),
       reported: [...current.reported, next],
     }))
     onFilterChange(next)

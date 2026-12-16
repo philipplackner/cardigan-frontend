@@ -107,6 +107,8 @@ type Options = {
   /** The user's labels. The seven Figma labels by default. */
   labelList?: BoardLabelList
   isPhone?: boolean
+  /** The window width in px at the start, with a height that isn't a phone's. Replaces `isPhone`. */
+  width?: number
 }
 
 /**
@@ -120,10 +122,12 @@ export async function renderBoardView({
   filter,
   labelList = labelListWith(),
   isPhone = false,
+  width,
 }: Options = {}) {
   installResizeObserverStub()
   const scrollCalls = installScrollIntoViewStub()
   const media = installMatchMediaStub(isPhone)
+  if (width !== undefined) media.setWidth(width)
   onTestFinished(() => media.restore())
   const boards = createInMemoryBoardsDataAccess()
   const boardView = createInMemoryBoardViewDataAccess(boards)
@@ -206,6 +210,8 @@ export async function renderBoardView({
     setLabelList: (next: BoardLabelList) => updateHost({ labelList: next }),
     /** Switches between the phone and the wide layout, like a window resize. */
     setPhone: (isPhoneNow: boolean) => act(() => media.setPhone(isPhoneNow)),
+    /** Resizes the window to a width in px, with a height that isn't a phone's. */
+    setWidth: (next: number) => act(() => media.setWidth(next)),
     /** Opens another page of the app. The providers stay. */
     leaveBoard: () => updateHost({ isBoardOpen: false }),
     returnToBoard: () => updateHost({ isBoardOpen: true }),

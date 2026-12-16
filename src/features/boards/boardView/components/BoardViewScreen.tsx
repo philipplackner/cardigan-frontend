@@ -14,7 +14,7 @@ import { BoardContent } from './BoardContent'
 import { BoardHeader } from './BoardHeader'
 import { BoardViewMenu } from './BoardViewMenu'
 import { FilterBar } from './FilterBar'
-import { FilterControls, PhoneSearch } from './FilterControls'
+import { FilterControls, CompactSearch } from './FilterControls'
 import { useFocusRequest } from './useFocusRequest'
 
 type BoardViewScreenProps = {
@@ -90,7 +90,7 @@ export function BoardViewScreen({
         />
         {board && (
           <>
-            <PhoneSearch filter={filter} onAction={onAction} />
+            <CompactSearch filter={filter} onAction={onAction} />
             <FilterBar filter={filter} onAction={onAction} />
           </>
         )}

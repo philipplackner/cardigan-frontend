@@ -13,7 +13,7 @@ type BottomSheetProps = {
 }
 
 /**
- * Phone only. Closes on scrim tap, Escape or a close action in its content.
+ * For phones and the board's compact filter controls. Closes on scrim tap, Escape or a close action in its content.
  * The handle is decorative; there is no drag.
  */
 export function BottomSheet({
