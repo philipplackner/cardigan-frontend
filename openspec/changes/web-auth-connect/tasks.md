@@ -54,7 +54,7 @@
 - [x] 9.2 [red] Write C12, C53–C62, C67–C69, C71, C72 and C74 from tests.md as `src/app/auth/connectSession.test.tsx`, `src/app/authRoutes.test.tsx` and `src/app/App.test.tsx`. Update `renderAppAt` and `renderRouteTreeAt` as design.md › Tests describes, and give the existing route tests that open `/` a signed-in session.
 - [x] 9.3 [green] Add the guard to `_authenticated`, `SignedInShell` with the sidebar account and `key={sessionId}`, and the `/login` and `/register` routes with their redirect handling, links and expired banner. Verify with the tests of 9.2 that cover routes passing.
 - [x] 9.4 [green] Implement `connectSession` and `useCloseToastsOnSessionEnd`, call the hook in the root route, and wire session, router, query cache and `reloadOnCacheRestore` in `App.tsx`. Verify with the tests of 9.2 and `npx vitest run src/app` passing.
-- [ ] 9.5 [acceptance-green] Activate the acceptance bundle and make its route tests pass. Verify with `npx vitest run src/app` passing, and for `e2e/` with `npm run typecheck`, `npm run lint` and `npx playwright test --list` showing A58–A63. Verify that `API_PROXY_TARGET=https://example.com npx playwright test --list` fails with a clear message. Don't run the E2E suite here.
+- [x] 9.5 [acceptance-green] Activate the acceptance bundle and make its route tests pass. Verify with `npx vitest run src/app` passing, and for `e2e/` with `npm run typecheck`, `npm run lint` and `npx playwright test --list` showing A58–A63. Verify that `API_PROXY_TARGET=https://example.com npx playwright test --list` fails with a clear message. Don't run the E2E suite here.
 
 ## 10. Docs and skills
 
