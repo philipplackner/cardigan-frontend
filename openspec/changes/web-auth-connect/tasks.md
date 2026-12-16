@@ -21,7 +21,7 @@
 
 - [x] 4.1 [scaffold] Add `src/core/auth/authApi.ts` with `Credentials`, `SessionUser`, `StartedSession` and stubs for `logIn`, `register`, `refresh` and `logOut`. Verify with `npm run typecheck`.
 - [x] 4.2 [red] Write C13 and C14 from tests.md as `src/core/auth/authApi.test.ts` in `src/core/auth`. Put the MSW auth handlers and DTO fixtures that the later groups share in `src/core/auth/testing/authHandlers.ts`.
-- [ ] 4.3 [green] Implement the four calls as design.md › Auth calls describes, with the `COOKIE` transport and `keepalive`. Verify with the tests of 4.2 passing.
+- [x] 4.3 [green] Implement the four calls as design.md › Auth calls describes, with the `COOKIE` transport and `keepalive`. Verify with the tests of 4.2 passing.
 
 ## 5. Tabs
 
