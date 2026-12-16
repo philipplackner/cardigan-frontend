@@ -126,6 +126,41 @@ describe('applyChanges', () => {
     expect(after.columns[1]?.cards).toEqual([])
   })
 
+  // tests.md: web-card-dnd-and-filter C52
+  it.each([
+    [
+      'in the column it was created in',
+      () => [column('a', 0, [card('n', 0), card('a2', 1)]), column('b', 1)],
+      { a: ['n', 'a2'], b: [] },
+    ],
+    [
+      'in another column',
+      () => [
+        column('a', 0, [card('a1', 0)]),
+        column('b', 1, [card('b1', 0), card('n', 1)]),
+      ],
+      { a: ['a1'], b: ['b1', 'n'] },
+    ],
+  ])('replaces a created card that is already %s', (_, columns, expected) => {
+    const before: BoardDetail = { ...board(), columns: columns() }
+
+    const after = addCard(before, 'a', { ...card('n', 1), title: 'New title' })
+
+    expect(
+      Object.fromEntries(
+        after.columns.map((entry) => [
+          entry.id,
+          entry.cards.map((each) => each.id),
+        ]),
+      ),
+    ).toEqual(expected)
+    expect(
+      after.columns
+        .flatMap((entry) => entry.cards)
+        .find((entry) => entry.id === 'n')?.title,
+    ).toBe('New title')
+  })
+
   it('sorts columns and cards by position', () => {
     const shuffled: BoardDetail = {
       ...board(),

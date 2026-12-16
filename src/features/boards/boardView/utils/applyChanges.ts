@@ -72,12 +72,31 @@ export function removeColumn(
   }
 }
 
-/** Appends the card to its column. */
+const replaceCard = (board: BoardDetail, card: BoardCard): BoardDetail => ({
+  ...board,
+  columns: board.columns.map((column) => ({
+    ...column,
+    cards: column.cards.map((candidate) =>
+      candidate.id === card.id
+        ? { ...card, position: candidate.position }
+        : candidate,
+    ),
+  })),
+})
+
+/**
+ * Appends the card to its column. A card that is already on the board keeps its place and takes the
+ * new content: another response or a reload can bring a card before its own create response.
+ */
 export function addCard(
   board: BoardDetail,
   columnId: string,
   card: BoardCard,
 ): BoardDetail {
+  const isOnBoard = board.columns.some((column) =>
+    column.cards.some((candidate) => candidate.id === card.id),
+  )
+  if (isOnBoard) return replaceCard(board, card)
   return {
     ...board,
     columns: board.columns.map((column) =>

@@ -11,6 +11,7 @@ import {
   type BoardsErrorKind,
   type BoardSummary,
 } from '../types'
+import { dropCardMoves } from './cardMoves'
 import { useBoardsDataAccess } from './BoardsDataAccessContext'
 
 export const boardsKeys = {
@@ -38,10 +39,12 @@ export function boardsErrorOf(error: unknown): BoardsErrorKind {
 const invalidateBoards = (queryClient: QueryClient) =>
   queryClient.invalidateQueries({ queryKey: boardsKeys.all })
 
-function removeBoard(queryClient: QueryClient, boardId: string) {
+/** Removes a board that no longer exists from the cached list and forgets its card moves. */
+export function removeBoard(queryClient: QueryClient, boardId: string) {
   queryClient.setQueryData<BoardSummary[]>(boardsKeys.all, (boards) =>
     boards?.filter((board) => board.id !== boardId),
   )
+  dropCardMoves(queryClient, boardId)
 }
 
 /**
@@ -100,6 +103,7 @@ export function useDeleteBoard() {
   const dataAccess = useBoardsDataAccess()
   const queryClient = useQueryClient()
   return useMutation({
+    mutationKey: boardsKeys.delete,
     mutationFn: async (id: string) => {
       try {
         await dataAccess.deleteBoard(id)
