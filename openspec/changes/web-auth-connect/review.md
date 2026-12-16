@@ -1,6 +1,6 @@
 # Artifact review: web-auth-connect
 
-**Verdict:** Ready. No blocker was found, but 8 major findings are open and should be decided before implementation.
+**Verdict:** Ready. All findings are decided: 18 applied, 1 rejected with the risk accepted (S1). Closing toasts (decision D30) was added on top.
 **Reviewed:** 2026-12-16, schema `careful-planning-tdd`, repo kind `code`
 
 | Reviewer | Blocker | Major | Minor |
@@ -19,20 +19,20 @@ These are the counts as reported: 22 findings. After merging duplicates, 19 rema
 - S3 proposes one logout request, so a reload doesn't restore the session.
 - A3 proposes no logout request, so the cookie stays and a reload may restore the session.
 - They can't both apply, because one requires the request and the other forbids it. `decisions.md` D3 covers only a logout request that failed.
-- User's decision: open
+- User's decision: A3, no logout request. Recorded as decision D27.
 
 ### T7 and A1: what a waiting tab can expect when the refreshing tab closes
 
 - T7 proposes that the waiting tab refreshes within 2 seconds "and its request succeeds".
 - A1 proposes to state that the old request may still be running then, so the backend can reject the new refresh as reused and the session ends.
 - They can't both apply as written, because T7 promises success in a case where A1 allows the session to end. The time limit in T7 doesn't conflict.
-- User's decision: open
+- User's decision: A1, with the 2 second limit from T7 but without the promise of success. Recorded as decision D28.
 
 ## Findings
 
 ### S1: A refresh can put another user's access token into a running session
 
-**Status:** open
+**Status:** rejected, risk accepted by the user (decision D29). The alternative was applied.
 
 - Severity: major - one user's requests and writes can go to another user's account. It needs an unusual sequence, so it isn't a blocker.
 - Location: design.md > Risks / Trade-offs; also design.md > Session (shared refresh, step 6) and the Tabs message table
@@ -56,7 +56,7 @@ These are the counts as reported: 22 findings. After merging duplicates, 19 rema
 
 ### S2 / A2 / D2: Clearing the query cache leaves the previous user's data on a page that stays mounted
 
-**Status:** open
+**Status:** applied
 
 Reported independently by three reviewers, all as major.
 
@@ -84,7 +84,7 @@ Reported independently by three reviewers, all as major.
 
 ### T1: The only real-browser test of the cross-tab lock can pass with no lock
 
-**Status:** open
+**Status:** applied
 
 - Severity: major - A60 is the only proof that two real tabs don't reuse a rotated refresh token. D10 added Playwright for exactly this.
 - Location: tests.md > A60
@@ -106,7 +106,7 @@ Reported independently by three reviewers, all as major.
 
 ### T2: Register in one tab never has to reach the others, and no test would notice
 
-**Status:** open
+**Status:** applied
 
 - Severity: major - a tab would stay on one user's page while the browser's shared cookie belongs to another user.
 - Location: specs/web-session/spec.md > Session changes reach every tab; tests.md > A40, C42
@@ -146,7 +146,7 @@ Reported independently by three reviewers, all as major.
 
 ### T3: A retry that hangs or is cancelled has no scenario and no test
 
-**Status:** open
+**Status:** applied
 
 - Severity: major - the requirement promises that the timeout covers the retry, but only the refresh phase is tested.
 - Location: specs/web-session/spec.md > Cancelling and timeouts with a refresh
@@ -185,7 +185,7 @@ Reported independently by three reviewers, all as major.
 
 ### A1: "Auth requests never overlap" only holds while the sending tab stays open
 
-**Status:** open
+**Status:** applied
 
 - Severity: major - it can log a user out who only pressed reload, and the spec promises the opposite without a limit. The shared spec accepts part of this risk.
 - Location: specs/web-session/spec.md > Auth requests never overlap; also Tabs share one refresh > Refreshing tab closes, and design.md > Auth calls and Risks / Trade-offs
@@ -202,7 +202,7 @@ Reported independently by three reviewers, all as major.
 
 ### D1: The change breaks two `web-app-shell` requirements that its delta doesn't modify
 
-**Status:** open
+**Status:** applied
 
 - Severity: major - after archiving, two main specs would state opposite behavior for the same situation.
 - Location: specs/web-app-shell/spec.md > MODIFIED Requirements (missing entries); also specs/web-session/spec.md > Session changes reach every tab, Pages that need a session, and Blank page while the session is checked
@@ -243,7 +243,7 @@ Once the session is known, while a page inside the shell is still loading, and w
 
 ### D3: The Playwright files aren't in the PRISM gates, and the list of protected files is incomplete
 
-**Status:** open
+**Status:** applied
 
 - Severity: major - type errors in the only tests that cover real cookies and tabs can be committed without any gate running.
 - Location: tasks.md > introduction and 2.2; proposal.md > Impact
@@ -262,7 +262,7 @@ Once the session is known, while a page inside the shell is still loading, and w
 
 ### S3 / A3: A session that ends because the retry answers 401 leaves a valid refresh cookie
 
-**Status:** open, conflict between reviewers
+**Status:** applied, option 2 (decision D27)
 
 - Severity: minor - it needs a backend that rejects a token it has just issued. The outcome is undefined, so implementers could differ.
 - Location: design.md > Session > `fetchWithAuth`, steps 2 and 7; specs/web-session/spec.md > The session ends when it can't be kept
@@ -282,7 +282,7 @@ Once the session is known, while a page inside the shell is still loading, and w
 
 ### S4: `npm run e2e` can run against a deployed backend
 
-**Status:** open
+**Status:** applied
 
 - Severity: minor - it needs a local override, but it breaks a hard project rule and creates accounts in a real environment.
 - Location: design.md > Playwright (D10)
@@ -296,7 +296,7 @@ Once the session is known, while a page inside the shell is still loading, and w
 
 ### T4: "Signed in" is ambiguous for a tab whose session couldn't be checked
 
-**Status:** open
+**Status:** applied
 
 - Severity: minor - design.md settles the behavior, but the specs allow two contradicting tests and no planned test covers the collision.
 - Location: specs/web-session/spec.md > Log in and register while signed in; Session changes reach every tab
@@ -318,7 +318,7 @@ Once the session is known, while a page inside the shell is still loading, and w
 
 ### T5: The avatar wording contradicts the existing spec and the planned test
 
-**Status:** open
+**Status:** applied
 
 - Severity: minor - the existing helper already does the right thing, but the new spec text makes a correct test wrong.
 - Location: specs/web-session/spec.md > Account in the sidebar
@@ -340,7 +340,7 @@ Once the session is known, while a page inside the shell is still loading, and w
 
 ### T6: The page cache scenario can pass without the feature, and its wiring has no gated test
 
-**Status:** open
+**Status:** applied
 
 - Severity: minor - small feature, but a regression would go unnoticed until someone asks for an E2E run.
 - Location: specs/web-session/spec.md > Restored pages are reloaded; tests.md > A63
@@ -385,7 +385,7 @@ Once the session is known, while a page inside the shell is still loading, and w
 
 ### T7: A waiting tab's own refresh has no time limit in the spec
 
-**Status:** open
+**Status:** applied with edits: without "and its request succeeds" (decision D28)
 
 - Severity: minor - C34 pins the 1 second from the design, but tests.md isn't part of the main spec after archiving.
 - Location: specs/web-session/spec.md > Tabs share one refresh > Refreshing tab closes
@@ -404,7 +404,7 @@ Once the session is known, while a page inside the shell is still loading, and w
 
 ### A4: A queued logout is assumed to hit the session the user logged out of
 
-**Status:** open
+**Status:** applied, with the new test C75
 
 - Severity: minor - it needs a log in form in one tab while another tab is signed in. D14 and D22 allow that, but it is rare.
 - Location: specs/web-session/spec.md > Log out; design.md > Session, `logOut`
@@ -419,7 +419,7 @@ Once the session is known, while a page inside the shell is still loading, and w
 
 ### A5: Local setups are assumed to run one origin per browser profile
 
-**Status:** open
+**Status:** applied
 
 - Severity: minor - development only, but it looks like a bug in the refresh code.
 - Location: design.md > Docs and skills (D21); tasks.md > 10.1
@@ -434,7 +434,7 @@ Once the session is known, while a page inside the shell is still loading, and w
 
 ### D4: `createRequests(fetch)` in task 3.3 bypasses MSW
 
-**Status:** open
+**Status:** applied
 
 - Severity: minor - the existing tests catch it at once, but following the task as written can't meet its own verify step.
 - Location: tasks.md > 3.3
@@ -448,7 +448,7 @@ Once the session is known, while a page inside the shell is still loading, and w
 
 ### D5: design.md doesn't explain how the new `Session` relates to `AuthSession` and why `AppShell` gets the account twice
 
-**Status:** open
+**Status:** applied
 
 - Severity: minor - it is easy to pick the wrong type or path, but the result still works.
 - Location: design.md > Decisions > Session, and Routes and wiring (`AppShell` bullet)
@@ -464,7 +464,7 @@ Once the session is known, while a page inside the shell is still loading, and w
 
 ### D6: design.md and tests.md use different protected requests after a restore
 
-**Status:** open
+**Status:** applied
 
 - Severity: minor - the test writer has two instructions, and the design's choice makes request counts ambiguous.
 - Location: design.md > Tests, second bullet

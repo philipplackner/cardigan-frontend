@@ -11,7 +11,7 @@ The log in and register screens exist but aren't mounted, and no request carries
 - Share one refresh across all open tabs, and share login and logout between them.
 - Restore the session on page load. Protected pages stay blank until the answer is known.
 - Add `/login` and `/register`. Signed-out users who open a protected page go to log in and return afterwards.
-- End the session on logout and on a rejected refresh: drop the token, clear the query cache, go to log in.
+- End the session on logout and on a rejected refresh: drop the token, clear the query cache, close an open toast, go to log in.
 - Show the user's email and "Log out" in the sidebar.
 - Add Playwright with a small auth suite that runs against the local backend on request.
 - Update AGENTS.md and three skills that this change makes outdated.
@@ -23,7 +23,8 @@ The log in and register screens exist but aren't mounted, and no request carries
 - `web-session`: how the web app starts, restores, keeps and ends a session, in one tab and across tabs, which pages need one, and where users land after login and logout.
 
 ### Modified Capabilities
-- `web-app-shell`: *Failed requests are not retried automatically* allows the one retry after a 401 and a successful refresh.
+- `web-app-shell`: *Failed requests are not retried automatically* allows the one retry after a 401 and a successful refresh. *Unknown URLs show a blank page* allows leaving the page when a session ends or changes. *Loading and failed pages show a blank main area* applies once the session is known.
+- `web-design-system`: *Toast behavior* lets an open toast close when the session ends or changes.
 
 ## Shared-spec requirements
 
@@ -48,8 +49,8 @@ Depended on:
 
 ## Impact
 
-- Code: `src/core/auth/` (session, tabs, auth calls), `src/core/api/` (request code takes a fetch function), `src/features/auth/api/` (error mapping), `src/app/` (routes, guard, redirect, shell, wiring), test helpers.
+- Code: `src/core/auth/` (session, tabs, auth calls), `src/core/api/` (request code takes a fetch function), `src/features/auth/api/` (error mapping), `src/core/ui/` (`dismiss` for toasts), `src/app/` (routes, guard, redirect, shell, wiring), test helpers.
 - Depends on the change `web-api-client`, which is implemented but not archived. Archive it first.
 - Dependencies: `@playwright/test` (dev, approved in D10).
-- Tooling: `npm run e2e`, `playwright.config.ts`, type checking and linting for `e2e/`. This touches protected files (`package.json`, `tsconfig*.json`).
+- Tooling: `npm run e2e`, `playwright.config.ts`, type checking and linting for `e2e/`. This touches protected files (`package.json`, `tsconfig*.json`, `eslint.config.mjs`, `.gitignore`, `.prettierignore`, `.prism/prism.yml`).
 - Other repos: none. The auth endpoints already exist. `web-boards-connect` no longer has to mount the sidebar account footer.

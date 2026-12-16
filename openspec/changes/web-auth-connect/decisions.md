@@ -1,6 +1,6 @@
 # Decisions: web-auth-connect
 
-Confirmed with Philipp Lackner on 2026-12-16, through the orchestrator session "OpenSpec Wave 4 cross-session proposals" (rounds 1 and 2, including the final confirmation; D22–D25 in round 3, D26 in round 4).
+Confirmed with Philipp Lackner on 2026-12-16, through the orchestrator session "OpenSpec Wave 4 cross-session proposals" (rounds 1 and 2, including the final confirmation; D22–D25 in round 3, D26 in round 4). D27–D31 were decided on 2026-12-16 after the artifact review (review.md), before implementation.
 
 **Workflow**: Test-first (careful-planning-tdd) — refresh, retry, session end, guard and redirects can be observed in tests, and mistakes are expensive. Decided once for all five parallel proposals. Includes the optional adversary pass. Docs, dependencies and configuration are `[plain]` tasks.
 
@@ -196,6 +196,41 @@ Connect the existing log in and register screens to the backend and give the app
 - **Alternatives**: Stay blank, with the data cleared.
 - **Why**: The user's choice.
 - **Depends on**: D4, D24
+
+### D27 — Refresh cookie after a second 401
+- **Question**: A request answers 401, the refresh succeeds and the retry answers 401 again. The session ends, but the refresh has just set a valid cookie. What happens to it?
+- **Decision**: It stays. No logout request is sent, and a reload may restore the session.
+- **Alternatives**: Send one logout request, so a reload shows log in.
+- **Why**: The user's choice. A reload can recover from a short backend fault.
+- **Depends on**: D3, D13
+
+### D28 — Tab closed or reloaded during an auth request
+- **Question**: The browser frees the lock when the tab closes, while the old request may still be running. What does the spec promise?
+- **Decision**: The no-overlap rule holds only while the sending tab stays open. A waiting tab sends its own refresh within 2 seconds, without a promise that it succeeds. The user may have to log in again.
+- **Alternatives**: Another design, for example a grace period in the backend.
+- **Why**: The shared spec has no grace period, and D3 rules out flags in browser storage.
+- **Depends on**: D3, D15, D16
+
+### D29 — Refresh that returns another user's token
+- **Question**: A tab that missed the message about a log in elsewhere refreshes into the other user's session. Does it check the user after each refresh?
+- **Decision**: No. The risk is accepted, and the spec is limited to session changes the tab was told about.
+- **Alternatives**: Request `GET /users/me` after each own refresh before the token is used.
+- **Why**: The user's choice. The check costs one request per refresh, and the case needs an unusual sequence.
+- **Depends on**: D15, D23
+
+### D30 — Open toasts when a session ends
+- **Question**: Does an open toast close when the session ends or another user takes over?
+- **Decision**: Yes. `ToastApi` gets `dismiss`. A refresh or a log in of the same user leaves toasts alone.
+- **Alternatives**: Leave it to a later change.
+- **Why**: Error toasts stay until closed and can name a column of the last user. `web-card-dnd-and-filter` depends on it.
+- **Depends on**: D4
+
+### D31 — Review fixes and protected files
+- **Question**: Are the other review findings applied, and may the Playwright setup edit protected files?
+- **Decision**: All are applied as proposed. Task 2.2 may edit `package.json`, `tsconfig*.json`, `eslint.config.mjs`, `.gitignore`, `.prettierignore` and `.prism/prism.yml`, only for what it describes.
+- **Alternatives**: Go through them one by one; the user makes the config edits.
+- **Why**: Each has one clear fix, and no check is loosened.
+- **Depends on**: D10
 
 ## Facts
 
