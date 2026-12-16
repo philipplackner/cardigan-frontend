@@ -203,6 +203,8 @@ export default defineConfig([
     'reports/**',
     '.stryker-tmp/**',
     '.claude/**',
+    'playwright-report/**',
+    'test-results/**',
   ]),
   {
     files: ['**/*.{ts,tsx,js,mjs}'],

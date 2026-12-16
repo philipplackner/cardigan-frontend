@@ -32,6 +32,11 @@ coverage
 # Mutation testing reports and sandbox
 reports
 .stryker-tmp
+
+# Playwright reports and results
+playwright-report
+test-results
+
 # --- PRISM ------------------------------------------------------------------
 # Appended by setup. Every line is here because PRISM ADDS something to your
 # repository that git would otherwise offer to commit.

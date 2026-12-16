@@ -8,8 +8,8 @@
 
 ## 2. Setup
 
-- [ ] 2.1 [plain] Check that `web-api-client` is implemented and that `api/openapi.json` still contains the four auth endpoints and `GET /users/me` with the shapes in decisions.md › Facts. Stop and report if not. Verify with `npm run api:check` passing.
-- [ ] 2.2 [plain] Add `@playwright/test` as a dev dependency and `npm run e2e` (`playwright test`). Cover `e2e/**` and `playwright.config.ts` with `tsc -b` through a referenced `tsconfig.e2e.json` that has DOM types, and with ESLint. Give that config `"files": []` next to `include`, so `tsc -b` passes while the E2E files don't exist yet. Add both paths to `files` of the `typecheck` and `build` steps in `.prism/prism.yml`. Ignore Playwright's report and result folders in git, ESLint and Prettier. No gate runs the suite. Verify with `npx playwright --version`, `npm run typecheck` and `npm run lint`.
+- [x] 2.1 [plain] Check that `web-api-client` is implemented and that `api/openapi.json` still contains the four auth endpoints and `GET /users/me` with the shapes in decisions.md › Facts. Stop and report if not. Verify with `npm run api:check` passing.
+- [x] 2.2 [plain] Add `@playwright/test` as a dev dependency and `npm run e2e` (`playwright test`). Cover `e2e/**` and `playwright.config.ts` with `tsc -b` through a referenced `tsconfig.e2e.json` that has DOM types, and with ESLint. Give that config `"files": []` next to `include`, so `tsc -b` passes while the E2E files don't exist yet. Add both paths to `files` of the `typecheck` and `build` steps in `.prism/prism.yml`. Ignore Playwright's report and result folders in git, ESLint and Prettier. No gate runs the suite. Verify with `npx playwright --version`, `npm run typecheck` and `npm run lint`.
 
 ## 3. Request code with a fetch function
 
