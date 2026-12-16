@@ -27,7 +27,7 @@
 
 - [x] 5.1 [scaffold] Add `src/core/auth/authTabs.ts` with `AuthMessage`, `AuthTabs` and a stub for `createBrowserAuthTabs`. Verify with `npm run typecheck`.
 - [x] 5.2 [red] Write C17–C21 from tests.md as `src/core/auth/authTabs.test.ts`, with the shared in-memory version in `src/core/auth/testing/createInMemoryAuthTabs.ts`.
-- [ ] 5.3 [green] Implement the browser version with the Web Lock, the `BroadcastChannel`, message validation and the fallback without `navigator.locks`, as design.md › Tabs describes. Verify with the tests of 5.2 passing.
+- [x] 5.3 [green] Implement the browser version with the Web Lock, the `BroadcastChannel`, message validation and the fallback without `navigator.locks`, as design.md › Tabs describes. Verify with the tests of 5.2 passing.
 
 ## 6. Session
 
