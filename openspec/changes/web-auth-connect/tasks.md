@@ -58,7 +58,7 @@
 
 ## 10. Docs and skills
 
-- [ ] 10.1 [plain] Update AGENTS.md: shared refresh across tabs and the delivered refresh cookie in Authentication, the cookie entry removed from Open Items, `npm run e2e` in Commands, and the local limits for Safari, LAN addresses and two local ports in one browser profile. Verify by reading the diff against decisions.md D10, D11, D15 and D21.
+- [x] 10.1 [plain] Update AGENTS.md: shared refresh across tabs and the delivered refresh cookie in Authentication, the cookie entry removed from Open Items, `npm run e2e` in Commands, and the local limits for Safari, LAN addresses and two local ports in one browser profile. Verify by reading the diff against decisions.md D10, D11, D15 and D21.
 - [ ] 10.2 [plain] Update the `react-security`, `react-data-layer` and `react-routing` skills as design.md › Docs and skills lists, and the facts in `.claude/tdd/project.md` that changed (`renderAppAt` with a session, in-memory tabs, Playwright set up, MSW 3's `onUnhandledFrame`). Verify that no skill example contradicts the code.
 
 ## 11. Adversarial pass

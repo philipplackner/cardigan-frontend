@@ -157,10 +157,16 @@ Scope is **register, login, refresh, logout only**. No email verification, no pa
 
 - **Access token:** short-lived JWT, held **in memory only** in `core/auth`, sent as `Authorization: Bearer`. Never in `localStorage`, `sessionStorage`, IndexedDB or a readable cookie.
 - **Refresh token:** set by the backend as an **httpOnly, Secure, SameSite=Strict cookie** scoped to the auth path. JavaScript never sees it. Restoring the session after a reload and refreshing after a `401` both call the refresh endpoint and rely on the browser sending the cookie.
-- Refresh tokens rotate on every use. Serialize refreshes across tabs with the Web Locks API and broadcast logout with a `BroadcastChannel`, as in `react-security`.
-- On logout or a failed refresh: clear the token, clear the Query cache, remove user-scoped storage, go to login. The "Session expired" state in Figma is shown when the session ended without an explicit logout.
-- **Backend dependency:** the cookie-based refresh for web needs a backend change (cookie for web, body token for mobile). Until the spec shows it, don't build the refresh flow against a guessed contract. Ask.
+- Refresh tokens rotate on every use, and reusing an old one revokes the session. Log in, register, refresh and logout requests therefore run one at a time across all tabs, under one Web Lock. Tabs that need a new access token at the same time share one refresh: the tab that refreshed passes the token on through a `BroadcastChannel`. Log in, logout and an expired session reach the other tabs the same way. See `react-security`.
+- The app refreshes only after a `401`, never early because of the expiry time. A request is retried once after the refresh. Only a refresh rejected with `401` `INVALID_REFRESH_TOKEN`, or a second `401` after a refresh, ends the session. Any other refresh failure is temporary and keeps the user signed in.
+- On logout or a rejected refresh: clear the token, clear the Query cache, remove user-scoped storage, go to login. The "Session expired" state in Figma is shown when the session ended without an explicit logout.
+- The web client sends `refreshTokenTransport: 'COOKIE'` with every auth request. The backend then sets, rotates and clears the cookie and leaves the refresh token out of the body. `BODY` is for the mobile apps.
+- The code is in `src/core/auth`. Requests through `requestJson` and `requestVoid` get the token, the refresh and the retry without extra code. `src/app/auth` clears the cache and navigates when the session changes.
 - Log in and register are rate limited per email. Refresh and log out are never rate limited. A `429` comes with code `RATE_LIMITED` and a `Retry-After` header. The auth screens show it in the error banner (see `openspec/specs/web-auth`).
+- **Local limits.** The dev server stays on `http://localhost`, and the refresh cookie is always `Secure`:
+  - Safari may reject the cookie on `http://localhost`. A reload then signs the user out. Use Chrome or Firefox locally.
+  - A LAN address such as `http://192.168.x.x:5173` doesn't work. The browser drops the cookie there and has no Web Locks.
+  - Two local servers on different ports in one browser profile share the cookie but not the lock or the channel, so they can end each other's session. Use separate browser profiles.
 
 ### Theme
 
@@ -214,10 +220,16 @@ All test types are expected. See `react-unit-testing` and `react-integration-tes
 | `npm run api:sync`     | Copy the OpenAPI spec from `/Users/philipplackner/IdeaProjects/cardigan/app/src/test/resources/openapi/`              |
 | `npm run api:generate` | Generate schemas and types from `api/openapi.json`                                                                    |
 | `npm run api:check`    | Regenerate into a temp folder and fail when `src/core/api/generated/` differs. Runs in the commit gate.               |
-| `npm run e2e`          | Playwright against the local backend (it must be running on `localhost:8080`)                                         |
+| `npm run e2e`          | Build the app and run Playwright (Chromium) against the local backend, which must already be running                  |
 | `npm run mutation`     | Run Stryker mutation testing on the product code. Prints a per-file table and writes `reports/mutation/mutation.html` |
 
 Scripts that don't exist yet get added in the change that sets up the tool.
+
+Notes on `e2e`:
+
+- No hook or gate runs it. Run it only when the user asks or before a release.
+- It starts its own preview server on port 4173, which proxies `/api` to `API_PROXY_TARGET` (default `http://localhost:8080`). It refuses to start when that host isn't `localhost`, `127.0.0.1` or `[::1]`.
+- Run `npx playwright install chromium` once before the first run.
 
 Notes on `mutation`:
 
@@ -263,7 +275,6 @@ Notes on `mutation`:
 
 Ask before building anything that depends on these:
 
-- The backend change for the web refresh cookie.
 - Designs for: network error and offline outside the auth screens, not-found page.
 - Final breakpoints.
 
