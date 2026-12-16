@@ -63,13 +63,11 @@ function withGivenFilter(
   isCompact: boolean,
 ): FilterState {
   const state = { ...previous, given }
-  const newest = state.reported.at(-1)
-  if (newest && isSameFilter(given, newest)) return { ...state, reported: [] }
+  if (isSameFilter(given, previous.given)) return state
   const echo = state.reported.findIndex((filter) => isSameFilter(given, filter))
   if (echo !== -1) {
     return { ...state, reported: state.reported.slice(echo + 1) }
   }
-  if (isSameFilter(given, previous.given)) return state
   return withFilter({ ...state, reported: [] }, given, isCompact)
 }
 

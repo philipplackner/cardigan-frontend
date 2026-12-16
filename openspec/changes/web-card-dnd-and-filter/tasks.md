@@ -71,8 +71,8 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 ## 12. Adversarial pass
 
 - [x] 12.1 [adversary] Run mutation testing and the adversarial pass on `src/features/boards/boardView`, with a focus on `api/cardMoveQueue.ts`, `utils/cardMoves.ts` and `utils/filterBoard.ts`.
-- [ ] 12.2 [red] Write tests for the scenarios "Holding Space", "Nothing to search after a failure" and "The newest text equals an older one" as `components/SettledQuestions.test.tsx`, and the hook-level cases of the last one as `hooks/useBoardFilter.echo.test.tsx`.
-- [ ] 12.3 [green] Keep late filter values from overwriting the user's text, as design.md section 5 describes. Verify with the tests of 12.2 and all existing tests passing.
+- [x] 12.2 [red] Write tests for the scenarios "Holding Space", "Nothing to search after a failure" and "The newest text equals an older one" as `components/SettledQuestions.test.tsx`, and the hook-level cases of the last one as `hooks/useBoardFilter.echo.test.tsx`.
+- [x] 12.3 [green] Keep late filter values from overwriting the user's text, as design.md section 5 describes. Verify with the tests of 12.2 and all existing tests passing.
 
 ## 13. Integration
 
