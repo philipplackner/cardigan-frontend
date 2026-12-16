@@ -63,7 +63,7 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 ## 11. Preview and manual checks
 
-- [ ] 11.1 [plain] Extend `src/preview/BoardViewPlayground.tsx`: the filter in state, the label list through `useLabelList` over an in-memory labels data access, some cards with descriptions, `moveCard` in the fail, lose-response and hold controls, and a way to leave the board while moves are unsaved. Verify by opening the preview page with `npm run dev` and using every new control.
+- [x] 11.1 [plain] Extend `src/preview/BoardViewPlayground.tsx`: the filter in state, the label list through `useLabelList` over an in-memory labels data access, some cards with descriptions, `moveCard` in the fail, lose-response and hold controls, and a way to leave the board while moves are unsaved. Verify by opening the preview page with `npm run dev` and using every new control.
 - [ ] 11.2 [plain] Do the manual checks M1–M10 of tests.md on the preview page at 390, 640, 834 and 1440 px, in light and dark mode, in Chrome, Safari and Firefox and with touch emulation. Compare with the Figma frames of 9.4 and 10.4, plus `36:8832` and `36:9474`. Write the results to `manual-checks.md` in the change folder, name every browser or device that couldn't be checked, and fix differences or raise them with the user.
 
 ## 12. Adversarial pass
