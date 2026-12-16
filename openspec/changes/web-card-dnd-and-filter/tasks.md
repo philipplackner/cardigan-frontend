@@ -76,8 +76,8 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 
 ## 13. Integration
 
-- [ ] 13.1 [plain] Run `openspec validate web-card-dnd-and-filter --strict` and the full check `npm run typecheck && npm run lint && npm run format:check && npm test && npm run duplication && npm run api:check && npm run build`. Verify that all pass.
-- [ ] 13.2 [plain] Run `npm run coverage -- src/features/boards src/features/labels src/core/ui src/core/utils`. Verify that the new files are listed and that no uncovered branch in the queue, the filter or the move functions is left unexplained.
+- [x] 13.1 [plain] Run `openspec validate web-card-dnd-and-filter --strict` and the full check `npm run typecheck && npm run lint && npm run format:check && npm test && npm run duplication && npm run api:check && npm run build`. Verify that all pass.
+- [x] 13.2 [plain] Run `npm run coverage -- src/features/boards src/features/labels src/core/ui src/core/utils`. Verify that the new files are listed and that no uncovered branch in the queue, the filter or the move functions is left unexplained.
 
 ## Workflow follow-up
 
