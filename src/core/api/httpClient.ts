@@ -1,3 +1,4 @@
+import { fetchWithAuth } from '@/core/auth/currentSession'
 import { createRequests } from './requests'
 
 export {
@@ -7,7 +8,5 @@ export {
   type RequestOptions,
 } from './requests'
 
-/** The request functions for feature `api/` modules. */
-export const { requestJson, requestVoid } = createRequests((url, init) =>
-  fetch(url, init),
-)
+/** The request functions for feature `api/` modules. They send the access token and refresh it after a 401. */
+export const { requestJson, requestVoid } = createRequests(fetchWithAuth)

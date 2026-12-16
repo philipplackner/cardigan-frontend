@@ -1,6 +1,9 @@
-import type { FetchFn } from '@/core/api/requests'
-import type { Credentials } from './authApi'
-import type { AuthTabs } from './authTabs'
+import { DataError, isDataError } from '@/core/api/DataError'
+import { currentUserDtoSchema } from '@/core/api/generated/zod.gen'
+import { createRequests, type FetchFn } from '@/core/api/requests'
+import * as authApi from './authApi'
+import type { Credentials, SessionUser, StartedSession } from './authApi'
+import type { AuthMessage, AuthTabs } from './authTabs'
 
 /** How long a tab that waited for the lock waits for the result of the tab that held it. */
 export const SHARED_RESULT_WAIT_MS = 1000
@@ -41,7 +44,325 @@ export type Session = {
   dispose(): void
 }
 
+type SignedIn = Extract<SessionState, { status: 'signedIn' }>
+
+function isRejectedRefresh(error: unknown): boolean {
+  return (
+    isDataError(error) &&
+    error.status === 401 &&
+    error.code === 'INVALID_REFRESH_TOKEN'
+  )
+}
+
+function orAborted(
+  promise: Promise<void>,
+  signal: AbortSignal | null | undefined,
+): Promise<void> {
+  if (!signal) return promise
+  let onAbort = () => {}
+  const aborted = new Promise<never>((_resolve, reject) => {
+    onAbort = () => reject(signal.reason)
+    if (signal.aborted) onAbort()
+    else signal.addEventListener('abort', onAbort, { once: true })
+  })
+  return Promise.race([promise, aborted]).finally(() =>
+    signal.removeEventListener('abort', onAbort),
+  )
+}
+
 /** Creates the session of one tab. It starts as 'unknown' until `ensureSession` is called. */
-export function createSession(_options: { tabs: AuthTabs }): Session {
-  throw new Error('not implemented')
+export function createSession({ tabs }: { tabs: AuthTabs }): Session {
+  let state: SessionState = { status: 'unknown' }
+  // Never part of the state, so it can't reach React, storage or a log.
+  let token: string | null = null
+  let user: SessionUser | null = null
+  let lastSessionId = 0
+  let restoring: Promise<void> | null = null
+  let runningRefresh: Promise<void> | null = null
+  let emailLoadingFor: number | null = null
+  let signedInMessages = 0
+  let messageDuringRefresh: AuthMessage | null = null
+  let onMessage: () => void = () => {}
+  const listeners = new Set<() => void>()
+
+  function setState(next: SessionState) {
+    state = next
+    for (const listener of [...listeners]) listener()
+  }
+
+  function setSignedIn(
+    sessionId: number,
+    nextToken: string | null,
+    nextUser: SessionUser | null,
+  ) {
+    token = nextToken
+    user = nextUser
+    const next: SignedIn = {
+      status: 'signedIn',
+      sessionId,
+      hasToken: token !== null,
+      email: user?.email ?? null,
+    }
+    const isUnchanged =
+      state.status === 'signedIn' &&
+      state.sessionId === next.sessionId &&
+      state.hasToken === next.hasToken &&
+      state.email === next.email
+    if (!isUnchanged) setState(next)
+  }
+
+  function startSession(
+    nextToken: string | null,
+    nextUser: SessionUser | null,
+  ) {
+    lastSessionId += 1
+    setSignedIn(lastSessionId, nextToken, nextUser)
+  }
+
+  function endSession(reason: 'none' | 'expired') {
+    token = null
+    user = null
+    setState({ status: 'signedOut', reason })
+  }
+
+  function expireEverywhere() {
+    endSession(state.status === 'unknown' ? 'none' : 'expired')
+    tabs.post({ type: 'ended', reason: 'expired' })
+  }
+
+  function isCurrent(sessionId: number) {
+    return state.status === 'signedIn' && state.sessionId === sessionId
+  }
+
+  function takeRefreshedToken(
+    accessToken: string,
+    refreshedUser: SessionUser | null,
+  ) {
+    const isOtherUser =
+      user !== null && refreshedUser !== null && user.id !== refreshedUser.id
+    if (state.status !== 'signedIn' || isOtherUser)
+      startSession(accessToken, refreshedUser)
+    else setSignedIn(state.sessionId, accessToken, user ?? refreshedUser)
+    void loadMissingEmail()
+  }
+
+  async function loadMissingEmail() {
+    if (state.status !== 'signedIn' || user !== null) return
+    const { sessionId } = state
+    if (emailLoadingFor === sessionId) return
+    emailLoadingFor = sessionId
+    try {
+      const { id, email } = await requestJson(
+        'GET',
+        '/users/me',
+        currentUserDtoSchema,
+      )
+      if (isCurrent(sessionId) && user === null)
+        setSignedIn(sessionId, token, { id, email })
+    } catch {
+      // The email stays empty and is loaded again with the next token.
+    } finally {
+      if (emailLoadingFor === sessionId) emailLoadingFor = null
+    }
+  }
+
+  function applySignedIn(accessToken: string, nextUser: SessionUser) {
+    signedInMessages += 1
+    if (state.status === 'signedIn' && user?.id === nextUser.id)
+      setSignedIn(state.sessionId, accessToken, nextUser)
+    else startSession(accessToken, nextUser)
+  }
+
+  function applyMessage(message: AuthMessage) {
+    switch (message.type) {
+      case 'signedIn':
+        applySignedIn(message.accessToken, message.user)
+        break
+      case 'refreshed':
+        if (state.status !== 'signedOut')
+          takeRefreshedToken(message.accessToken, message.user)
+        break
+      case 'ended':
+        if (state.status === 'signedOut') break
+        endSession(
+          state.status === 'signedIn' && message.reason === 'expired'
+            ? 'expired'
+            : 'none',
+        )
+        break
+      case 'refreshFailed':
+        break
+    }
+  }
+
+  const unsubscribeFromTabs = tabs.subscribe((message) => {
+    applyMessage(message)
+    messageDuringRefresh = message
+    onMessage()
+  })
+
+  async function resultOfOtherTab(): Promise<AuthMessage | null> {
+    if (!messageDuringRefresh) {
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, SHARED_RESULT_WAIT_MS)
+        onMessage = () => {
+          clearTimeout(timer)
+          resolve()
+        }
+      })
+      onMessage = () => {}
+    }
+    return messageDuringRefresh
+  }
+
+  async function requestRefresh(hasEnded: () => boolean) {
+    let accessToken: string
+    try {
+      accessToken = await authApi.refresh()
+    } catch (error) {
+      if (!hasEnded()) reportFailedRefresh(error)
+      return
+    }
+    if (hasEnded()) return
+    takeRefreshedToken(accessToken, user)
+    tabs.post({ type: 'refreshed', accessToken, user })
+  }
+
+  function reportFailedRefresh(error: unknown) {
+    if (isRejectedRefresh(error)) {
+      expireEverywhere()
+      return
+    }
+    const { kind, status } = isDataError(error)
+      ? error
+      : new DataError('unknown')
+    tabs.post({ type: 'refreshFailed', kind, status })
+    throw error
+  }
+
+  async function refreshInLock(
+    failedToken: string | null,
+    hasEnded: () => boolean,
+    waited: boolean,
+  ) {
+    if (hasEnded()) return
+    if (waited) {
+      const result = await resultOfOtherTab()
+      if (result?.type === 'refreshFailed')
+        throw new DataError(result.kind, { status: result.status })
+      if (hasEnded()) return
+    }
+    if (token !== failedToken) return
+    await requestRefresh(hasEnded)
+  }
+
+  function refreshShared(failedToken: string | null): Promise<void> {
+    if (runningRefresh) return runningRefresh
+    const startedIn = state
+    const hasEnded = () =>
+      startedIn.status === 'signedIn'
+        ? !isCurrent(startedIn.sessionId)
+        : state.status === 'signedOut'
+    messageDuringRefresh = null
+    runningRefresh = tabs
+      .runExclusive((waited) => refreshInLock(failedToken, hasEnded, waited))
+      .finally(() => {
+        runningRefresh = null
+      })
+    return runningRefresh
+  }
+
+  async function replaceToken(
+    failedToken: string | null,
+    sessionId: number,
+    signal: AbortSignal | null | undefined,
+  ) {
+    await orAborted(refreshShared(failedToken), signal)
+    // The refresh it joined may have been for an older token.
+    if (isCurrent(sessionId) && token === failedToken)
+      await orAborted(refreshShared(failedToken), signal)
+  }
+
+  function sendWithToken(url: string, init: RequestInit) {
+    const headers = new Headers(init.headers)
+    headers.set('Authorization', `Bearer ${token}`)
+    return fetch(url, { ...init, headers })
+  }
+
+  const fetchWithAuth: FetchFn = async (url, init) => {
+    if (state.status !== 'signedIn') return fetch(url, init)
+    const { sessionId } = state
+    const hadToken = token !== null
+    if (!hadToken) {
+      await replaceToken(null, sessionId, init.signal)
+      if (!isCurrent(sessionId))
+        throw new DataError('unauthorized', { status: 401 })
+    }
+
+    const sentToken = token
+    let response = await sendWithToken(url, init)
+    if (response.status !== 401 || !isCurrent(sessionId)) return response
+
+    if (hadToken) {
+      await replaceToken(sentToken, sessionId, init.signal)
+      if (!isCurrent(sessionId)) return response
+      response = await sendWithToken(url, init)
+      if (response.status !== 401 || !isCurrent(sessionId)) return response
+    }
+    expireEverywhere()
+    return response
+  }
+
+  const { requestJson } = createRequests(fetchWithAuth)
+
+  async function restore() {
+    try {
+      await refreshShared(null)
+    } catch {
+      // A temporary failure. The next request tries again.
+    }
+    if (state.status === 'unknown') startSession(null, null)
+  }
+
+  function startWith(request: () => Promise<StartedSession>): Promise<void> {
+    return tabs.runExclusive(async () => {
+      const started = await request()
+      startSession(started.accessToken, started.user)
+      tabs.post({ type: 'signedIn', ...started })
+    })
+  }
+
+  return {
+    getState: () => state,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    async ensureSession() {
+      if (state.status === 'unknown') await (restoring ??= restore())
+      return state
+    },
+    logIn: (credentials) => startWith(() => authApi.logIn(credentials)),
+    register: (credentials) => startWith(() => authApi.register(credentials)),
+    logOut() {
+      if (state.status === 'signedOut') return
+      endSession('none')
+      tabs.post({ type: 'ended', reason: 'loggedOut' })
+      const signedInBefore = signedInMessages
+      tabs
+        .runExclusive(async () => {
+          // After a newer log in elsewhere, the cookie belongs to that session.
+          if (signedInMessages === signedInBefore) await authApi.logOut()
+        })
+        .catch(() => {})
+    },
+    forgetExpiry() {
+      if (state.status === 'signedOut' && state.reason === 'expired')
+        setState({ status: 'signedOut', reason: 'none' })
+    },
+    fetchWithAuth,
+    dispose: unsubscribeFromTabs,
+  }
 }

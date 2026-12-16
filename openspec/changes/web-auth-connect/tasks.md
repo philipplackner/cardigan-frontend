@@ -33,8 +33,8 @@
 
 - [x] 6.1 [scaffold] Add `src/core/auth/createSession.ts` (`SessionState`, `Session`, `createSession`, `SHARED_RESULT_WAIT_MS`) and `src/core/auth/currentSession.ts` (`installSession`, `fetchWithAuth`) with stub bodies. Verify with `npm run typecheck`.
 - [x] 6.2 [red] Write C15, C22–C52, C63–C66, C70 and C75 from tests.md as `src/core/auth/createSession.test.ts` in `src/core/auth`. Split it by topic (`createSession.refresh.test.ts`, `createSession.tabs.test.ts`) when it gets long.
-- [ ] 6.3 [green] Implement the state, `ensureSession`, `logIn`, `register`, `logOut`, `forgetExpiry` and the message table as design.md › Session and › Tabs describe. The access token never appears in the state, in storage or in a log. Verify with the tests of 6.2 that don't call `fetchWithAuth` passing.
-- [ ] 6.4 [green] Implement `fetchWithAuth`, the shared refresh in the order design.md lists, loading the email, and `installSession`. Switch `httpClient.ts` to `createRequests(fetchWithAuth)`. Verify with the tests of 6.2 and all existing tests in `src/core/api` passing.
+- [x] 6.3 [green] Implement the state, `ensureSession`, `logIn`, `register`, `logOut`, `forgetExpiry` and the message table as design.md › Session and › Tabs describe. The access token never appears in the state, in storage or in a log. Verify with the tests of 6.2 that don't call `fetchWithAuth` passing.
+- [x] 6.4 [green] Implement `fetchWithAuth`, the shared refresh in the order design.md lists, loading the email, and `installSession`. Switch `httpClient.ts` to `createRequests(fetchWithAuth)`. Verify with the tests of 6.2 and all existing tests in `src/core/api` passing.
 
 ## 7. Form failures
 
