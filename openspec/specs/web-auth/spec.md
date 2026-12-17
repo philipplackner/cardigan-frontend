@@ -217,7 +217,7 @@ When log in or register fails with 429 `RATE_LIMITED`, the screen SHALL show the
 - **THEN** the banner reads "Too many attempts. Try again in 1 minute."
 
 #### Scenario: No usable Retry-After
-- **WHEN** register fails with 429 and `Retry-After` is missing or not a positive whole number
+- **WHEN** register fails with 429 and `Retry-After` is missing, not a positive whole number, or above 86400
 - **THEN** the banner reads "Couldn't reach Cardigan. Check your connection and try again."
 
 #### Scenario: Correct password over the limit
