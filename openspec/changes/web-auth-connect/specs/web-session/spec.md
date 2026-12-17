@@ -116,7 +116,7 @@ A protected request that answers 401 SHALL cause one refresh and one retry with 
 - **THEN** no refresh is sent and the request is not repeated
 
 ### Requirement: The session ends when it can't be kept
-A refresh rejected with 401 `INVALID_REFRESH_TOKEN`, and a retried request that answers 401 again, SHALL end the session as expired in every open tab. The request SHALL fail with the kind `unauthorized`.
+A refresh rejected with 401 `INVALID_REFRESH_TOKEN`, and a retried request that answers 401 again with the current access token, SHALL end the session as expired in every open tab. The request SHALL fail with the kind `unauthorized`. After a retried request that answers 401, the app SHALL NOT send a logout request. The refresh cookie stays valid, so a reload may restore the session.
 
 #### Scenario: Refresh rejected
 - **WHEN** a protected request answers 401 and the refresh answers 401 `INVALID_REFRESH_TOKEN`
@@ -129,6 +129,13 @@ A refresh rejected with 401 `INVALID_REFRESH_TOKEN`, and a retried request that 
 #### Scenario: Retry answers 401
 - **WHEN** the refresh succeeds and the retried request answers 401
 - **THEN** no second refresh is sent and log in shows the session expired banner
+
+### Requirement: A 401 for a replaced token keeps the session
+When a request that has used its one refresh answers 401, but its access token has been replaced while it ran, the session SHALL stay active. The request SHALL fail with the kind `unauthorized` and SHALL NOT be sent again.
+
+#### Scenario: Token replaced during the retry
+- **WHEN** a retry runs with token B, another tab replaces B with C, and the retry then answers 401
+- **THEN** the request fails with the kind `unauthorized`, every tab stays signed in, and the next protected request carries C
 
 ### Requirement: Other refresh failures keep the session
 When a refresh fails for any reason other than 401 `INVALID_REFRESH_TOKEN`, the user SHALL stay signed in. The waiting requests SHALL fail with the kind and status of the failed refresh. A later protected request SHALL try a refresh again.
@@ -156,6 +163,14 @@ Cancelling a request that waits for a refresh SHALL reject that request at once 
 - **WHEN** a request answers 401 and the refresh has not answered 30 seconds after the request started
 - **THEN** the request fails with the kind `timeout`
 
+#### Scenario: Retry hangs
+- **WHEN** a request answers 401, the refresh succeeds, and the retry has not answered 30 seconds after the request started
+- **THEN** the request fails with the kind `timeout` and the user stays signed in
+
+#### Scenario: Cancelled during the retry
+- **WHEN** the caller cancels a request while its retry is running
+- **THEN** the request rejects with its abort reason
+
 ### Requirement: Tabs share one refresh
 Tabs that need a new access token at the same time, including while loading, SHALL send one refresh request in total, and each tab SHALL continue with the access token from it. A failed refresh SHALL count for every waiting tab. When the refreshing tab closes before it has shared a result, a waiting tab SHALL refresh itself.
 
@@ -169,14 +184,14 @@ Tabs that need a new access token at the same time, including while loading, SHA
 
 #### Scenario: Refreshing tab closes
 - **WHEN** a tab closes during its refresh without sharing a result while another tab waits
-- **THEN** the waiting tab sends its own refresh
+- **THEN** the waiting tab sends its own refresh within 2 seconds after the other tab closed
 
 #### Scenario: Shared refresh fails
 - **WHEN** a tab's refresh answers 503 while another tab waits for it
 - **THEN** the waiting tab sends no refresh of its own and its request fails with the kind `server`
 
 ### Requirement: Auth requests never overlap
-Log in, register, refresh and logout requests SHALL run one after another across all tabs of the browser, so that no late response can replace or clear a newer refresh cookie.
+Log in, register, refresh and logout requests SHALL run one after another across all tabs of the browser, so that no late response can replace or clear a newer refresh cookie. This holds as long as the tab that sent the request stays open. When that tab closes or reloads during the request, the next auth request SHALL NOT wait for it. If the backend then rejects a refresh as reused, the session ends like after any rejected refresh.
 
 #### Scenario: Log out during a refresh
 - **WHEN** the user logs out while a refresh is running
@@ -187,7 +202,7 @@ Log in, register, refresh and logout requests SHALL run one after another across
 - **THEN** the log in request is sent after that refresh has finished
 
 ### Requirement: Log out
-Log out SHALL end the session in the app at once, without waiting for the backend. It SHALL then send one logout request with the `COOKIE` transport. A failure of that request SHALL be ignored and SHALL NOT be repeated or remembered.
+Log out SHALL end the session in the app at once, without waiting for the backend. It SHALL then send one logout request with the `COOKIE` transport. It SHALL NOT send it when a newer log in or register has replaced the session in the meantime. A failure of that request SHALL be ignored and SHALL NOT be repeated or remembered.
 
 #### Scenario: Log out
 - **WHEN** the user clicks "Log out"
@@ -202,7 +217,7 @@ Log out SHALL end the session in the app at once, without waiting for the backen
 - **THEN** the session is restored, because the refresh cookie is still valid
 
 ### Requirement: Nothing of an ended session stays
-When a session ends or another user takes over, all loaded server data SHALL be dropped before another user can see it. A response that belongs to the ended session SHALL NOT sign the user in again. A request that started in the ended session SHALL NOT be sent with another session's access token.
+When a session ends or another user takes over, all loaded server data and everything an open page still holds, such as dialogs and typed text, SHALL be dropped before another user can see it. A response of the ended session SHALL NOT sign the user in again. A request that started in it SHALL NOT be sent with another session's access token. This covers changes the tab was told about. A tab that missed a log in elsewhere can't tell that its refreshed token is another user's.
 
 #### Scenario: Next user
 - **WHEN** Ann logs out and Bob logs in in the same tab
@@ -212,8 +227,19 @@ When a session ends or another user takes over, all loaded server data SHALL be 
 - **WHEN** a request of Ann's session is waiting for a refresh, the session ends, and Bob logs in
 - **THEN** the request fails with the kind `unauthorized` and is not sent with Bob's access token
 
+#### Scenario: Other user on the same page
+- **WHEN** Ann's tab shows `/` with loaded data and Bob logs in in another tab
+- **THEN** the page is built anew for Bob, and none of Ann's data or input is left on it
+
+### Requirement: An open toast closes with the session
+When a session ends or another user takes over, an open toast SHALL close. A refresh or a log in of the same user SHALL NOT close it.
+
+#### Scenario: Open toast
+- **WHEN** an error toast is showing and the session ends, or another user takes over
+- **THEN** the toast closes
+
 ### Requirement: Session changes reach every tab
-Log out in one tab SHALL sign out all tabs, showing log in without a banner. Log in or register in one tab SHALL sign in tabs that show log in or register, and each SHALL go to its own target page. A tab signed in as a different user SHALL drop its data and open the board list as the new user. A tab signed in as the same user SHALL stay where it is. A signed-in tab that doesn't know its user yet SHALL treat a log in elsewhere as a different user.
+Log out in one tab SHALL sign out all tabs, showing log in without a banner. Log in or register in one tab SHALL sign in tabs that show log in or register, and each SHALL go to its own target page. A tab signed in as a different user SHALL drop its data and open the board list as the new user. A tab signed in as the same user SHALL stay where it is.
 
 #### Scenario: Log out in another tab
 - **WHEN** the user logs out in one of two tabs
@@ -223,13 +249,17 @@ Log out in one tab SHALL sign out all tabs, showing log in without a banner. Log
 - **WHEN** two tabs show log in, the second with `redirect=/boards/1`, and the user logs in in the first
 - **THEN** the second tab opens `/boards/1`, signed in, without a request of its own to log in
 
+#### Scenario: Register in another tab
+- **WHEN** two tabs are signed out, the second on `/register` with `redirect=/boards/1`, and the user registers in the first
+- **THEN** the second tab opens `/boards/1`, signed in, without a request of its own to register
+
+#### Scenario: Same user
+- **WHEN** a tab is signed in as Ann on a page and Ann logs in in another tab
+- **THEN** the first tab stays on that page and keeps its loaded data
+
 #### Scenario: Different user
 - **WHEN** a tab is signed in as Ann and Bob logs in in another tab
 - **THEN** Ann's tab drops its data, opens `/` and shows Bob's email
-
-#### Scenario: User not known yet
-- **WHEN** a signed-in tab has not loaded its user's email and Ann logs in in another tab
-- **THEN** the first tab drops its data, opens `/` and shows Ann's email
 
 #### Scenario: Unknown URL
 - **WHEN** a tab that isn't signed in shows the blank page of an unknown URL and the user logs in in another tab
@@ -239,8 +269,22 @@ Log out in one tab SHALL sign out all tabs, showing log in without a banner. Log
 - **WHEN** a signed-in tab shows the blank page of an unknown URL and the user logs out in another tab
 - **THEN** the tab opens log in
 
+### Requirement: A log in wins over a log out at the same time
+When a log in or register in one tab succeeds while a log out in another tab still waits to send its request, the log in SHALL win. All tabs SHALL end up signed in as the user who logged in, and no logout request SHALL be sent.
+
+#### Scenario: Messages cross
+- **WHEN** Bob's log in finishes in one tab at the moment another tab logs out
+- **THEN** both tabs end up signed in as Bob and no logout request is sent
+
+### Requirement: Log in elsewhere while the user is unknown
+A signed-in tab that doesn't know its user yet SHALL treat a log in elsewhere as a different user, unless it shows log in or register. Then it SHALL go to its own target page.
+
+#### Scenario: User not known yet
+- **WHEN** a signed-in tab has not loaded its user's email and Ann logs in in another tab
+- **THEN** the first tab drops its data, opens `/` and shows Ann's email
+
 ### Requirement: Pages that need a session
-Every page inside the app shell SHALL need a session. A signed-out user who opens one SHALL be sent to `/login` with the page in the `redirect` parameter. Opening a URL that matches no page SHALL still show a blank page without a redirect.
+Every page inside the app shell SHALL need a session. A signed-out user who opens one SHALL be sent to `/login` with the page in the `redirect` parameter. Opening a URL that matches no page SHALL still show a blank page without a redirect. *Session changes reach every tab* defines when a signed-in tab leaves it.
 
 #### Scenario: Protected page while signed out
 - **WHEN** a signed-out user opens a protected page with the path `/boards/1?q=bug#top`
@@ -281,7 +325,7 @@ After log in or register the app SHALL open the page in `redirect`, or the board
 - **THEN** the board list opens after log in
 
 ### Requirement: Log in and register while signed in
-A signed-in user who opens `/login` or `/register` SHALL be sent to the page in `redirect` if it is valid, otherwise to the board list.
+A signed-in user who opens `/login` or `/register` SHALL be sent to the page in `redirect` if it is valid, otherwise to the board list. While the session couldn't be checked for a temporary reason, the form SHALL show instead.
 
 #### Scenario: Signed in on log in
 - **WHEN** a signed-in user opens `/login`
@@ -318,7 +362,11 @@ The session SHALL hold the email from the log in or register response. After a p
 - **THEN** the sidebar shows no email and no error, and the request is sent again after the next successful refresh
 
 ### Requirement: Account in the sidebar
-On tablet and desktop the sidebar SHALL show the account footer with the user's email, its first character as the avatar and the "Log out" button.
+On tablet and desktop the sidebar SHALL show the account footer that `web-board-list` › *Sidebar account footer* defines, with the session's email. Its "Log out" button SHALL log out.
+
+#### Scenario: Email and avatar
+- **WHEN** a user logs in as `ann@example.com`
+- **THEN** the sidebar shows `ann@example.com`, the avatar `A` and the "Log out" button
 
 #### Scenario: Log out from the sidebar
 - **WHEN** a signed-in user presses "Log out" in the sidebar
@@ -327,6 +375,10 @@ On tablet and desktop the sidebar SHALL show the account footer with the user's 
 ### Requirement: Restored pages are reloaded
 When the browser shows the app again from its back/forward cache, the app SHALL reload the page.
 
-#### Scenario: Back after a logout elsewhere
-- **WHEN** the user leaves the app for another site, the session ends in another tab, and the user presses back
-- **THEN** the page reloads and log in shows
+#### Scenario: Restored after a logout elsewhere
+- **WHEN** the browser restores the app from its back/forward cache (`pageshow` with `persisted` true) after the session has ended in another tab
+- **THEN** the page is loaded anew and log in shows
+
+#### Scenario: Normal page load
+- **WHEN** the page is loaded without the back/forward cache (`pageshow` with `persisted` false)
+- **THEN** the app does not reload it

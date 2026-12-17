@@ -30,6 +30,7 @@ export function ToastProvider({
       setCurrent((previous) => ({ ...toast, key: (previous?.key ?? 0) + 1 }))
       setOpen(true)
     },
+    dismiss: () => setOpen(false),
   }
 
   return (

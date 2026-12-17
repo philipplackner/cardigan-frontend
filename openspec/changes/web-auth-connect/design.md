@@ -93,12 +93,14 @@ export type Session = {
 export function createSession(options: { tabs: AuthTabs }): Session
 ```
 
+`Session` is the app-wide session object. Only `src/app` and `core/auth` use it. `createAuthActions` gets just its `logIn` and `register`. Signed-in screens keep using the existing `AuthSession` from `useSession()`, which holds only `email` and `logOut`. `SignedInShell` builds it from the `Session`.
+
 `getState()` returns the same object until something changes, so `useSyncExternalStore` can read it. The access token is a closure variable and never part of the state.
 
 ```ts
 // src/core/auth/currentSession.ts
 export function installSession(session: Session): void
-/** Uses the installed session. Without one it is a plain fetch, so `core/api` works on its own. */
+/** Looks up the installed session on every call. Without one it calls the global `fetch`, also looked up on every call, so `core/api` works on its own and MSW can replace it. */
 export const fetchWithAuth: FetchFn
 ```
 
@@ -106,16 +108,16 @@ Alternative: module-level state as in the skill. Rejected, because two tabs coul
 
 **`fetchWithAuth`:**
 1. Remember the current `sessionId` and token. When signed out or unknown, send without a header and return the response as it is.
-2. Signed in without a token: refresh first. This counts as the one refresh of this request: if step 3 then answers 401, end the session as expired and return the response, without sending again.
+2. Signed in without a token: refresh first. This counts as the one refresh of this request: if step 3 then answers 401, end the session as expired, post `ended` with reason `expired` and return the response, without sending again. No logout request is sent (D27).
 3. Send with `Authorization: Bearer <token>`. Any status but 401 is returned. Any 401 counts, whatever its code.
 4. Call the shared refresh with the token this request failed with. It sends nothing when that token has been replaced and no refresh is running in any tab. If the current token is still the failed one afterwards, because this request joined a pass for an older token, call it once more. Waiting for it rejects at once when `init.signal` aborts. The refresh itself ignores that signal.
 5. If the `sessionId` changed while waiting, don't retry. Without a first response (step 2) throw `DataError('unauthorized', { status: 401 })`, otherwise return the first response.
 6. Refresh failed temporarily: throw its `DataError`. Refresh rejected: the session has ended, continue as in step 5.
-7. Retry once. If that answers 401 and the `sessionId` is unchanged, end the session as expired and return the response.
+7. Retry once, with the same `init.signal`. If that answers 401 and the `sessionId` is unchanged, end the session as expired, post `ended` with reason `expired` and return the response. No logout request is sent (D27). In this step and in step 2, if the current token is no longer the one this request was sent with, only return the response and keep the session (D33).
 
 **Shared refresh(failedToken)**, one promise per tab, run inside the tab lock. A call while it runs joins it, so a late 401 waits for a newer refresh (D25):
 1. If the session ended while waiting for the lock, stop.
-2. If the lock was taken when asked for (`waited`), wait up to `SHARED_RESULT_WAIT_MS` (1000) for the message of the tab that held it. A message that arrived while waiting for the lock counts. Adopt `refreshed`, pass on `refreshFailed`, stop on `ended`. With no message, go on. This step comes before the token check, so a late 401 also waits for a newer refresh in another tab.
+2. If the lock was taken when asked for (`waited`), wait up to `SHARED_RESULT_WAIT_MS` (1000) for the message of the tab that held it. A message that arrived while waiting for the lock counts. If the session ended or changed during the wait, stop, whatever message arrives. Otherwise adopt `refreshed`, pass on `refreshFailed`, stop on `ended`. With no message, go on. This step comes before the token check, so a late 401 also waits for a newer refresh in another tab.
 3. If the current token is not `failedToken`, stop. It was replaced and no refresh is running.
 4. Call `authApi.refresh()`.
 5. If the session ended in the meantime, drop the result and send no message.
@@ -123,11 +125,13 @@ Alternative: module-level state as in the skill. Rejected, because two tabs coul
 
 Posting happens before the lock is released.
 
+Whether a token "has been replaced" is never decided by comparing its text. The backend returns the same string for every token it issues to a user within one second. The session counts every token it stores, from its own refresh, a log in or a message, and compares that count with the one the request was sent with.
+
 **`ensureSession`** runs the same refresh once. Success → signed in. Rejected → `signedOut`, reason `none`. Temporary failure → `signedIn`, `hasToken: false`, `email: null`. Later calls return the current state.
 
-**`logIn` and `register`** run in the tab lock. On success they store token and user, give a new `sessionId` and post `signedIn`. On failure the state stays as it was.
+**`logIn` and `register`** run in the tab lock. On success they store token and user and post `signedIn`. They give a new `sessionId`, unless the tab is already signed in as the same user id. Then only the token is replaced, as for a `signedIn` message. On failure the state stays as it was.
 
-**`logOut`** sets `signedOut`/`none`, posts `ended`, then calls `authApi.logOut()` in the tab lock and ignores its failure. Does nothing when already signed out.
+**`logOut`** sets `signedOut`/`none`, posts `ended`, then calls `authApi.logOut()` in the tab lock and ignores its failure. The request isn't sent when a newer log in has replaced the session since the click, from a `signedIn` message or from this tab's own `logIn` or `register`. The cookie then belongs to the newer log in, which wins (D4). The lock can be granted before the message arrives, so when the lock was taken (`waited`), `logOut` waits up to `LOG_OUT_WAIT_MS` (250) for a `signedIn` message before it sends. This is shorter than the wait for a refresh result: the message was posted before the lock was released, so only its delivery is outstanding, and every log in queued behind the logout waits too. When `signedIn` arrives while the logout request still waits, the tab signs in and posts the same `signedIn` message once more. Its earlier `ended` message may have signed out the tab that logged in, and this brings every tab back (D32). Does nothing when already signed out.
 
 **Email:** whenever the tab gets a new token while the email is `null`, from its own refresh or a `refreshed` message without a user, the session requests `GET /users/me` with `createRequests(this.fetchWithAuth)` and `currentUserDtoSchema`, one at a time. The result is dropped when the `sessionId` has changed. Failures are ignored.
 
@@ -193,8 +197,9 @@ export function reloadOnCacheRestore(target: EventTarget, reload: () => void): (
 
 `safeRedirectPath` needs a string that starts with `/`, resolves it with `new URL(value, 'http://app.invalid')`, and refuses it when it starts with `//`, the origin differs, the resolved path starts with `//`, or the path without trailing slashes is `/login` or `/register`. It returns `pathname + search + hash` of the resolved URL. A prefix check alone misses `/<tab>/evil.example` and `/.//evil.example`.
 
-- `routes/_authenticated.tsx`: `beforeLoad` awaits `ensureSession()` and redirects a signed-out user to `/login` with `redirectParam(location.href)`. Its component is `SignedInShell` (`src/app/shell/SignedInShell.tsx`), which reads the session state, provides `useSession()` through `SessionProvider`, passes the account to `AppShell`, and renders nothing unless signed in.
-- `AppShell` gets an optional `account` prop (`{ email: string | null; onLogOut: () => void }`) and builds the footer with `sidebarAccount` from the boards feature.
+- `routes/_authenticated.tsx`: `beforeLoad` awaits `ensureSession()` and redirects a signed-out user to `/login` with `redirectParam(location.href)`. Its component is `SignedInShell` (`src/app/shell/SignedInShell.tsx`), which reads the session state, provides `useSession()` through `SessionProvider`, passes the account to `AppShell`, and renders nothing unless signed in. It renders `SessionProvider` and `AppShell` with `key={sessionId}`, so another user's session remounts the whole shell and page. Clearing the cache alone isn't enough: mounted queries keep their last result, and going to `/` from `/` remounts nothing. A refresh, a login of the same user, or taking over the email of an unknown user keeps the `sessionId`, so nothing remounts.
+- `AppShell` gets an optional `account` prop (`{ email: string | null; onLogOut: () => void }`) and builds the footer with `sidebarAccount` from the boards feature. It is a prop, not `useSession()`, so the shell can still render without a session in route tests. `SignedInShell` fills the prop and the provider from the same `AuthSession`.
+- **Toasts (D30):** `ToastApi` in `src/core/ui/ToastContext.ts` gets `dismiss: () => void`, which closes the toast that is showing and does nothing without one. The root route's component calls the hook `useCloseToastsOnSessionEnd(session)` (`src/app/auth/useCloseToastsOnSessionEnd.ts`) with the session from the router context. The hook subscribes to the session and calls `dismiss()` synchronously in the listener when a signed-in session becomes signed out or its `sessionId` changes, whatever page is open. It lives in React because the toast API is a context, so `connectSession` can't reach it.
 - `routes/login.tsx` and `routes/register.tsx`: `validateSearch` with `redirect: z.string().optional().catch(undefined)`. `beforeLoad` awaits `ensureSession()` and redirects to `safeRedirectPath(search.redirect)` when signed in with a token. `hasToken: false` shows the form (D5). The links between them are router links that pass `redirect` on. `/login` gets `isSessionExpired` from `state.reason === 'expired'` and calls `forgetExpiry()` in `onLeave`.
 - `onLoggedIn` and `onRegistered` do nothing in the routes. `connectSession` navigates, so a login that finishes after the user left the form, or in another tab, works the same way.
 - Pending routes show `BlankPage` through the existing `defaultPendingComponent` (D7). Before the first match there is nothing to show either.
@@ -209,7 +214,7 @@ export function reloadOnCacheRestore(target: EventTarget, reload: () => void): (
 | signed in before and after, elsewhere, `sessionId` changed | clear the cache, go to `/` |
 | anything else | nothing |
 
-Clearing is `queryClient.cancelQueries()` followed by `queryClient.clear()`. All these navigations use `replace: true` and `ignoreBlocker: true`, because the page's data is gone anyway.
+Clearing is `queryClient.cancelQueries()` followed by `queryClient.clear()`. Both run synchronously in the session listener, without awaiting `cancelQueries()`, so the cache is empty before the new shell renders and before the request that ended the session rejects. All these navigations use `replace: true` and `ignoreBlocker: true`, because the page's data is gone anyway.
 
 `App.tsx` creates the session with `createBrowserAuthTabs()`, calls `installSession`, creates the router and calls `connectSession` and `reloadOnCacheRestore(window, () => window.location.reload())` once at module level.
 
@@ -239,15 +244,15 @@ Forms are named by their titles "Log in to Cardigan" and "Create your account". 
 
 ### Tests
 
-- `renderAppAt(path, options?: { tabs?: AuthTabs })` creates a session with the given tabs or a fresh in-memory tab, installs it, connects it, and returns `session` next to `router` and `queryClient`. Two calls with tabs from one `createInMemoryAuthTabs()` are two browser tabs. `renderRouteTreeAt` passes a session in the context too.
-- Acceptance tests use `renderAppAt` with MSW handlers in `src/core/auth/testing/authHandlers.ts`. `/` is the only protected route, so they use `/?q=bug#top` where a target other than the board list is needed. Targets such as `/boards/1` are checked by URL only, because the page doesn't exist yet. After the session is restored, requests are made with `requestJson('GET', '/users/me', currentUserDtoSchema)`, and only against the tab rendered last, since `installSession` keeps one session.
+- `renderAppAt(path, options?: { tabs?: AuthTabs })` creates a session with the given tabs or a fresh in-memory tab, installs it, connects it, and returns `session` next to `router` and `queryClient`. Two calls with tabs from one `createInMemoryAuthTabs()` are two browser tabs. `renderRouteTreeAt` passes a session in the context too, installs it and connects it. Both take an optional `children` node that renders next to the router inside the `ToastProvider`, so a test can show a toast with `useToast()`.
+- Acceptance tests use `renderAppAt` with MSW handlers in `src/core/auth/testing/authHandlers.ts`. `/` is the only protected route, so they use `/?q=bug#top` where a target other than the board list is needed. Targets such as `/boards/1` are checked by URL only, because the page doesn't exist yet. After the session is restored, requests are made with `requestJson('GET', '/boards', z.unknown())`, so they can't be confused with the session's own email request. They go out from the tab rendered last, since `installSession` keeps one session. Requests from an earlier tab use the `fetchWithAuth` of the `session` that `renderAppAt` returned.
 - Component tests of `createSession` use MSW and several in-memory tabs in the `node` project. Fake timers cover the 1 s wait and the 30 s timeout.
 - `createBrowserAuthTabs` is tested in the `node` project, where Node 26 provides both `navigator.locks` and `BroadcastChannel`.
 - Existing route tests that open `/` need a signed-in session from now on.
 
 ### Playwright (D10)
 
-`@playwright/test`, Chromium only. `playwright.config.ts` starts `npm run build && npm run preview` on port 4173, which proxies `/api` to `API_PROXY_TARGET`. Specs live in `e2e/*.spec.ts`, so Vitest doesn't pick them up. `npm run e2e` runs them and needs a backend that is already running. Each test registers its own user with a unique email. Level name in tests.md: `e2e`. The suite covers what MSW can't prove:
+`@playwright/test`, Chromium only. `playwright.config.ts` starts `npm run build && npm run preview` on port 4173, which proxies `/api` to `API_PROXY_TARGET`. The config reads `API_PROXY_TARGET` the same way as `vite.config.ts` and throws before starting anything when its host isn't `localhost`, `127.0.0.1` or `[::1]`. `reuseExistingServer` is `false`, so a preview server started with another target is never used. Specs live in `e2e/*.spec.ts`, so Vitest doesn't pick them up. `npm run e2e` runs them and needs a backend that is already running. Each test registers its own user with a unique email. Level name in tests.md: `e2e`. The suite covers what MSW can't prove:
 
 - register, reload and still be signed in, log out, log in
 - the cookie is `HttpOnly`, `Secure` and `SameSite=Strict`, and browser storage is empty
@@ -259,17 +264,20 @@ Forms are named by their titles "Log in to Cardigan" and "Create your account". 
 
 ### Docs and skills (D21)
 
-- AGENTS.md: the Authentication section (shared refresh across tabs, backend dependency delivered), Open Items (cookie entry removed), `e2e` command, and the local limits for Safari and LAN addresses.
+- AGENTS.md: the Authentication section (shared refresh across tabs, backend dependency delivered), Open Items (cookie entry removed), `e2e` command, and the local limits: Safari, LAN addresses, and two local servers on different ports in one browser profile. Those share the refresh cookie but not the lock or the channel, so they can end each other's session. Use separate browser profiles.
 - `react-security`: session factory, plain request variant instead of direct `fetch`, shared refresh with `BroadcastChannel`, `safeRedirectPath` by URL resolution.
 - `react-data-layer`: `requestJson` sends the token. `react-routing`: the guard reads the session from the router context.
 
 ## Risks / Trade-offs
 
-- [The browser is closed or reloaded during a refresh and the new cookie is lost] → the next refresh counts as reuse and the user logs in again. `keepalive` makes it rarer. Accepted by the shared spec.
+- [The tab is closed or reloaded during an auth request] → the lock is released at once while `keepalive` lets the request finish, so the next refresh can be sent with the old cookie. The backend counts that as reuse and the user logs in again. The same happens when the new cookie is lost. `keepalive` only helps when the response arrives before the next refresh is sent. Accepted (D28), because the shared spec has no grace period and D3 and the spec rule out flags in browser storage.
 - [A failed logout signs the user back in on reload] → accepted in D3.
+- [A session that ended because the retry answered 401 leaves a valid cookie, so a reload may sign the user back in] → accepted in D27.
 - [A hanging refresh holds the lock, so login or logout waits] → limited to 30 s by the request timeout. Logout is immediate in the app.
 - [A frozen background tab misses the 1 s wait] → it refreshes itself with the current cookie, which is valid, at the cost of one extra rotation.
-- [A tab misses a `signedIn` message and later refreshes into another user's session] → `refreshed` carries the user when it is known, and a page restored from the cache reloads. A tab that misses the message completely isn't detected, because tokens are opaque.
+- [A tab misses a `signedIn` message and later refreshes into another user's session] → `refreshed` carries the user when it is known, and a page restored from the cache reloads. A tab that misses the message completely isn't detected, so its requests then act on the other user's account. Checking the user with `GET /users/me` after every refresh would detect it. Accepted without the check (D29).
+- [A log in finished just before the click on "Log out", the lock is free again, but its message hasn't arrived] → the logout request is sent at once and ends the new session. A wait before every logout would close this, but a tab closed during it would never tell the backend. The window is a few milliseconds.
+- [A tab that logs in while another logs out is signed out for a moment] → the second `signedIn` message signs it in again, and it opens the board list.
 - [A mutation of the ended session finishes late and writes to the new cache] → nothing in this change has mutations. The connect chunks must check this when they add cache updates.
 - [Access tokens pass through a `BroadcastChannel`] → same origin only. A script that can read it could also call the API as the user.
 

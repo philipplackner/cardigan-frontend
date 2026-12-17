@@ -23,6 +23,15 @@ function renderToasts(...toasts: ToastOptions[]) {
   )
 }
 
+function DismissButton() {
+  const { dismiss } = useToast()
+  return (
+    <button type="button" onClick={dismiss}>
+      Dismiss
+    </button>
+  )
+}
+
 afterEach(() => {
   vi.useRealTimers()
 })
@@ -111,6 +120,32 @@ describe('ToastProvider', () => {
     })
 
     expect(screen.getByText('Card moved')).toBeInTheDocument()
+  })
+
+  // tests.md: web-auth-connect C73
+  it('closes the toast that is showing with dismiss', async () => {
+    const user = userEvent.setup()
+    render(
+      <ToastProvider closeLabel="Close">
+        <ShowButton toast={{ type: 'error', message: 'Saving failed' }} />
+        <ShowButton toast={{ type: 'error', message: 'Moving failed' }} />
+        <DismissButton />
+      </ToastProvider>,
+    )
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' })
+
+    await user.click(dismiss)
+    expect(
+      screen.queryByRole('button', { name: 'Close' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Show Saving failed' }))
+    expect(screen.getByText('Saving failed')).toBeInTheDocument()
+    await user.click(dismiss)
+    expect(screen.queryByText('Saving failed')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Show Moving failed' }))
+    expect(screen.getByText('Moving failed')).toBeInTheDocument()
   })
 
   it('makes useToast fail with a clear message outside the provider', () => {

@@ -25,7 +25,8 @@ api/
 src/core/api/
   generated/          # generated Zod schemas and DTO types (npm run api:generate). Never edited
   config.ts           # validated environment config (API base path)
-  httpClient.ts       # requestJson / requestVoid, auth header, error conversion
+  httpClient.ts       # requestJson / requestVoid with the access token, for every feature
+  requests.ts         # createRequests(fetchFn): URL, timeout, parsing, error conversion
   DataError.ts        # see react-error-handling
   queryClient.ts      # see react-server-state
 src/features/notes/
@@ -116,8 +117,10 @@ export const apiBaseUrl: string = parseApiBaseUrl(import.meta.env)
 ## HTTP Client (`core/api`)
 
 ```ts
-// src/core/api/httpClient.ts
-type QueryParams = Record<string, string | number | boolean | null | undefined>
+// src/core/api/requests.ts
+export type FetchFn = (url: string, init: RequestInit) => Promise<Response>
+
+export type QueryParams = Record<string, string | number | boolean | null | undefined>
 
 export type RequestOptions = {
   query?: QueryParams
@@ -138,22 +141,19 @@ export function apiUrl(path: string, query: QueryParams = {}): string {
   return url.href
 }
 
-export function requestJson<T>(
-  method: string,
-  path: string,
-  schema: z.ZodType<T>,
-  options: RequestOptions = {},
-): Promise<T> {
-  return send(method, path, options, (response) => readJson(response, schema))
-}
-
-export function requestVoid(method: string, path: string, options: RequestOptions = {}): Promise<void> {
-  return send(method, path, options, async (response) => {
-    await response.body?.cancel()
-  })
+export function createRequests(fetchFn: FetchFn): Requests {
+  return {
+    requestJson: (method, path, schema, options = {}) =>
+      send(fetchFn, method, path, options, (response) => readJson(response, schema)),
+    requestVoid: (method, path, options = {}) =>
+      send(fetchFn, method, path, options, async (response) => {
+        await response.body?.cancel()
+      }),
+  }
 }
 
 async function send<T>(
+  fetchFn: FetchFn,
   method: string,
   path: string,
   options: RequestOptions,
@@ -170,7 +170,7 @@ async function send<T>(
   signal?.addEventListener('abort', forwardAbort, { once: true })
   try {
     signal?.throwIfAborted()
-    const response = await fetch(apiUrl(path, query), requestInit(method, body, controller.signal))
+    const response = await fetchFn(apiUrl(path, query), requestInit(method, body, controller.signal))
     if (!response.ok) throw await dataErrorFromResponse(response)
     return await read(response)
   } catch (error) {
@@ -186,12 +186,18 @@ async function send<T>(
 }
 ```
 
+```ts
+// src/core/api/httpClient.ts
+export const { requestJson, requestVoid } = createRequests(fetchWithAuth)
+```
+
 `requestInit` sets `Content-Type: application/json` and `JSON.stringify`s the body, passes `FormData` as is, and sends no body when it is `undefined`. `readJson` reads the text, then `JSON.parse` and `schema.safeParse`; either failure is a `DataError('serialization')`.
 
 - Every request has a timeout: 30 s by default, `timeoutMs` per call. The client runs its own `AbortController` and `setTimeout`, not `AbortSignal.timeout`, and forwards the caller's signal into that controller. A timeout fails as `DataError('timeout')`.
 - When the caller's signal is aborted, the request rejects with that signal's `reason` (an `AbortError` unless the caller chose another). TanStack Query aborts requests when a query is cancelled and handles that error itself.
-- Any other failure before a response is `DataError('network')`. A request is never repeated automatically.
-- The client uses plain `fetch` for now. `fetchWithAuth`, which adds the access token and handles a `401` with one refresh and one retry, replaces it in `web-auth-connect` (see **react-security**).
+- Any other failure before a response is `DataError('network')`. A request is never repeated automatically, except once after a `401` and a successful refresh.
+- `requestJson` and `requestVoid` send the access token. Their fetch function is `fetchWithAuth` from `core/auth/currentSession`, which handles a `401` with one refresh and one retry (see **react-security**). Feature code does nothing for auth. The timeout covers the whole call, including the refresh and the retry.
+- Only `core/auth/authApi.ts` builds its own request functions, with `createRequests` and plain `fetch`, so a failing refresh can't start another refresh.
 - `dataErrorFromResponse` maps the status, the problem-details body and `Retry-After` to a `DataError` (see **react-error-handling**).
 - For `FormData`, don't set `Content-Type`. The browser sets it with the multipart boundary.
 - Nothing else in the app calls `fetch` for the backend API.

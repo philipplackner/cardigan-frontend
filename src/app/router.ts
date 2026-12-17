@@ -1,10 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRouter, type RouterHistory } from '@tanstack/react-router'
+import type { Session } from '@/core/auth/createSession'
 import { BlankPage } from './BlankPage'
 import { routeTree } from './routeTree.gen'
 
 export type RouterContext = {
   queryClient: QueryClient
+  session: Session
 }
 
 /** Router options shared by the app router and test routers built from other route trees. */
@@ -16,15 +18,16 @@ export const routerDefaults = {
   defaultErrorComponent: BlankPage,
 } as const
 
-/** Creates the app router. Tests pass a memory history and a fresh QueryClient. */
+/** Creates the app router. Tests pass a memory history, a fresh QueryClient and their own session. */
 export function createAppRouter(
   queryClient: QueryClient,
+  session: Session,
   history?: RouterHistory,
 ) {
   return createRouter({
     routeTree,
     history,
-    context: { queryClient },
+    context: { queryClient, session },
     ...routerDefaults,
   })
 }

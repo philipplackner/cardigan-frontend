@@ -52,17 +52,22 @@ These rules apply to every test below, unless the test says otherwise.
 | `web-session` > Refresh and retry after a 401 > Expiry time passed | A19 |
 | `web-session` > Refresh and retry after a 401 > Other errors | A20 |
 | `web-session` > Refresh and retry after a 401 (any 401, every expiry) | C31, C32, C52 |
+| `web-session` > Refresh and retry after a 401 (same token text after a refresh) | C78 |
+| `web-session` > Log out (other messages during its wait) | C79 |
 | `web-session` > Refresh and retry after a 401 (a late 401 waits for a refresh in any tab, D25) | C63, C64, C65 |
 | `web-session` > The session ends when it can't be kept > Refresh rejected | A21 |
 | `web-session` > The session ends when it can't be kept > Refreshed before sending | A66, C25 |
 | `web-session` > The session ends when it can't be kept > Retry answers 401 | A22 |
 | `web-session` > The session ends when it can't be kept (in every open tab) | A56, C38 |
+| `web-session` > A 401 for a replaced token keeps the session > Token replaced during the retry | C77 |
 | `web-session` > Other refresh failures keep the session > Server error on refresh | A23 |
 | `web-session` > Other refresh failures keep the session > 401 that isn't from the backend | A24 |
 | `web-session` > Other refresh failures keep the session > Recovery | A25 |
 | `web-session` > Other refresh failures keep the session (kind and status) | C24 |
 | `web-session` > Cancelling and timeouts with a refresh > One of two requests is cancelled | A26 |
 | `web-session` > Cancelling and timeouts with a refresh > Refresh hangs | A27 |
+| `web-session` > Cancelling and timeouts with a refresh > Retry hangs | C70 |
+| `web-session` > Cancelling and timeouts with a refresh > Cancelled during the retry | C70 |
 | `web-session` > Cancelling and timeouts with a refresh (the refresh goes on) | C28 |
 | `web-session` > Tabs share one refresh > Two tabs get a 401 | A28 |
 | `web-session` > Tabs share one refresh > Two tabs load together | A29, A60 |
@@ -76,20 +81,29 @@ These rules apply to every test below, unless the test says otherwise.
 | `web-session` > Log out > Backend unreachable | A35 |
 | `web-session` > Log out > Reload after a failed logout | A36 |
 | `web-session` > Log out (one logout request) | C43 |
+| `web-session` > Log out (not sent after a newer log in) | C75 |
 | `web-session` > Nothing of an ended session stays > Next user | A37 |
 | `web-session` > Nothing of an ended session stays > Request from the old session | A38 |
+| `web-session` > Nothing of an ended session stays > Other user on the same page | C72 |
+| `web-session` > An open toast closes with the session > Open toast | C73, C74 |
+| `web-design-system` > Toast behavior > Session ends | C73, C74 |
 | `web-session` > Nothing of an ended session stays (late responses) | C29, C30, C40, C50, C55 |
 | `web-session` > Session changes reach every tab > Log out in another tab | A39, A61 |
 | `web-session` > Session changes reach every tab > Log in in another tab | A40, A61 |
 | `web-session` > Session changes reach every tab > Different user | A41 |
-| `web-session` > Session changes reach every tab > User not known yet | A67, C44 |
+| `web-session` > A log in wins over a log out at the same time > Messages cross | C76 |
+| `web-session` > Log in elsewhere while the user is unknown > User not known yet | A67, C44 |
 | `web-session` > Session changes reach every tab > Unknown URL | A68 |
 | `web-session` > Session changes reach every tab > Signed in on an unknown URL | A70, C68 |
-| `web-session` > Session changes reach every tab (same user stays) | A53 |
+| `web-session` > Session changes reach every tab > Register in another tab | C69 |
+| `web-session` > Session changes reach every tab > Same user | A53 |
+| `web-session` > Log in elsewhere while the user is unknown (on a form) | C53 |
 | `web-session` > Pages that need a session > Protected page while signed out | A42, C06 |
 | `web-session` > Pages that need a session > Board list while signed out | A10 |
 | `web-session` > Pages that need a session > Session expires on a page | A21 |
 | `web-session` > Pages that need a session (unknown URL) | A55 |
+| `web-app-shell` > Unknown URLs show a blank page > Unknown path | A55 |
+| `web-app-shell` > Loading and failed pages show a blank main area | existing tests in `routes.test.tsx`, A11 |
 | `web-session` > Landing page after log in and register > Back to the requested page | A43 |
 | `web-session` > Landing page after log in and register > Register instead | A44 |
 | `web-session` > Landing page after log in and register > After an explicit logout | A45 |
@@ -107,8 +121,9 @@ These rules apply to every test below, unless the test says otherwise.
 | `web-session` > User's email (loaded again after another tab's refresh, D24) | C45, C66 |
 | `web-session` > User's email (once, right user) | C49, C50 |
 | `web-session` > Account in the sidebar > Log out from the sidebar | A34 |
-| `web-session` > Account in the sidebar (email and first character) | A52 |
-| `web-session` > Restored pages are reloaded > Back after a logout elsewhere | A63, C07 |
+| `web-session` > Account in the sidebar > Email and avatar | A52 |
+| `web-session` > Restored pages are reloaded > Restored after a logout elsewhere | A63, C07, C71 |
+| `web-session` > Restored pages are reloaded > Normal page load | C07, C71 |
 
 ## Acceptance tests
 
@@ -285,7 +300,7 @@ These rules apply to every test below, unless the test says otherwise.
 - Level: route
 - Arrange: signed in. The probe always answers 401. Refresh answers `access-2`.
 - Act: send the probe.
-- Expect: two probe requests, one refresh, the call fails with the kind `unauthorized`, and log in shows the session expired banner.
+- Expect: two probe requests, one refresh, the call fails with the kind `unauthorized`, and log in shows the session expired banner. No logout request is sent.
 - Must fail when: the second 401 refreshes again (more than one refresh) or leaves the user on the page.
 
 ### A23: A server error on refresh fails the request and keeps the session
@@ -529,7 +544,7 @@ These rules apply to every test below, unless the test says otherwise.
 - Must fail when: the user of the response is ignored and loaded again.
 
 ### A53: A tab of the same user stays where it is
-- Source: web-session > Session changes reach every tab (last sentence)
+- Source: web-session > Session changes reach every tab > Same user
 - Level: route, one tab and a raw tab
 - Arrange: signed in as Ann at `/?q=bug#top`, with the email loaded and a loaded query.
 - Act: the raw tab posts `signedIn` with Ann's user and `access-5`.
@@ -588,9 +603,9 @@ These rules apply to every test below, unless the test says otherwise.
 - Source: design > Playwright, third bullet; web-session > Tabs share one refresh > Two tabs load together
 - Level: e2e
 - Arrange: a new user with two pages in one browser context, both signed in.
-- Act: reload both pages at the same time, then reload the first once more.
-- Expect: both show the app shell and the email after the first reload, and the first one again after the last reload.
-- Must fail when: the Web Lock doesn't work across tabs. The second refresh reuses a rotated token and revokes the session.
+- Act: route `**/api/v1/auth/refresh` for the whole context, count the requests and hold each one before it is sent. Reload both pages. When the first refresh is held and both documents have loaded, wait 500 ms, then let all held requests continue. Afterwards remove the route and reload the first page once more.
+- Expect: exactly one refresh request was counted for the two reloads. Both pages show the app shell and the email, and the first one again after the last reload.
+- Must fail when: the Web Lock or the `BroadcastChannel` doesn't work across real tabs. Two refreshes are then counted, and without the lock both carry the same cookie and revoke the session.
 
 ### A61: Log out and log in reach the other real tab
 - Source: design > Playwright, fourth bullet; web-session > Session changes reach every tab
@@ -609,8 +624,8 @@ These rules apply to every test below, unless the test says otherwise.
 - Must fail when: the second refresh sends an outdated cookie or isn't sent.
 
 ### A63: The app reloads when it is restored from the page cache
-- Source: web-session > Restored pages are reloaded > Back after a logout elsewhere; D19
-- Level: e2e. jsdom can't observe `location.reload()`, and Playwright turns the real back/forward cache off, so the restore is simulated. This is the only test of the wiring in `App.tsx`.
+- Source: web-session > Restored pages are reloaded > Restored after a logout elsewhere; D19
+- Level: e2e. jsdom can't observe `location.reload()`, and Playwright turns the real back/forward cache off, so the restore is simulated.
 - Arrange: a signed-in user. Set a marker on `window`, then clear the context's cookies, as after a logout elsewhere.
 - Act: dispatch `new PageTransitionEvent('pageshow', { persisted: true })` on `window`.
 - Expect: a new document loads without the marker, and the log in form shows.
@@ -637,11 +652,11 @@ These rules apply to every test below, unless the test says otherwise.
 - Level: route
 - Arrange: refresh answers 503, then 200 with `access-2`. `/users/me` answers 200. Open `/?q=bug#top` and wait for the app shell. The probe always answers 401.
 - Act: send the probe.
-- Expect: the probe was sent once, with `access-2`. One refresh was sent after the one of the page load. The call fails with the kind `unauthorized`, and log in shows the session expired banner.
+- Expect: the probe was sent once, with `access-2`. One refresh was sent after the one of the page load. The call fails with the kind `unauthorized`, and log in shows the session expired banner. No logout request is sent.
 - Must fail when: the request gets its normal refresh and retry on top of the refresh before it.
 
 ### A67: A tab that doesn't know its user switches to the new log in
-- Source: web-session > Session changes reach every tab > User not known yet; D23
+- Source: web-session > Log in elsewhere while the user is unknown > User not known yet; D23
 - Level: route, one tab and a raw tab
 - Arrange: refresh answers 200, `/users/me` answers 500. Open `/?q=bug#top`, wait for the failed email request, and load a query with the returned `queryClient`.
 - Act: the raw tab posts `signedIn` with Ann's token and user.
@@ -1207,7 +1222,7 @@ These rules apply to every test below, unless the test says otherwise.
 - Unit under test: `connectSession`
 - Technique: state transition
 - Arrange: refresh answers 503. Open `/login` with `redirect` `/boards/1`, so the form shows while signed in without a token.
-- Act: the raw tab posts `refreshed` with `access-2` and `user` `null`.
+- Act: the raw tab posts `refreshed` with `access-2` and `user` `null`, or `signedIn` with `access-2` and Ann's user (parameterized).
 - Expect: the URL becomes `/boards/1` and no form shows.
 - Must fail when: only a new `sessionId` or a change from signed out counts, so the tab stays on the form.
 
@@ -1360,3 +1375,114 @@ These rules apply to every test below, unless the test says otherwise.
 - Act: the raw tab posts `ended` with the reason `expired`, or `signedIn` with Bob's token and user (parameterized).
 - Expect: the query cache no longer holds Ann's data. Expired: log in shows with the session expired banner, and `redirect` is `/does-not-exist?q=bug#top`. Bob: the URL is `/` and the sidebar shows Bob's email.
 - Must fail when: unknown URLs are left out of the reaction for every tab, not only for tabs that aren't signed in.
+
+### C69: Register reaches the other tab
+- Source: web-session > Session changes reach every tab > Register in another tab
+- Level: route, two tabs
+- Unit under test: `Session.register`, `connectSession`
+- Technique: equivalence class: the other way to start a session
+- Arrange: signed out. The first tab is at `/register`, the second at `/register` with `redirect` `/boards/1`.
+- Act: register in the first tab.
+- Expect: the first tab opens `/`, the second tab's URL becomes `/boards/1`. One register request in total. A probe from the second tab carries the new token.
+- Must fail when: only log in posts `signedIn`, or only `/login` reacts to it.
+
+### C70: The timeout and the caller's signal also cover the retry
+- Source: web-session > Cancelling and timeouts with a refresh > Retry hangs, Cancelled during the retry; D17
+- Level: module, fake timers
+- Unit under test: `requestJson` with an installed session
+- Technique: boundary, and state transition: abort during the second send
+- Arrange: signed in. The probe answers 401 after 10 seconds, the refresh answers `access-2`, and the retry never answers.
+- Act: (a) advance to 29,999 ms, then to 30,000 ms after the start. (b) Abort the caller's signal with an own reason object while the retry is held.
+- Expect: (a) pending at 29,999 ms, then it fails with the kind `timeout`. (b) It rejects with that same reason object. In both cases the session stays signed in.
+- Must fail when: the retry is sent without the signal, or with a timer of its own.
+
+### C71: The real app reloads a restored page
+- Source: design > Routes and wiring (`App.tsx` calls `reloadOnCacheRestore`)
+- Level: route (`App.test.tsx`)
+- Unit under test: `App`
+- Technique: wiring
+- Arrange: render `App`. Spy on `console.error` and silence it. jsdom reports `location.reload()` there as a navigation that isn't implemented.
+- Act: dispatch a `pageshow` event with `persisted` `false` on `window`, then one with `true`.
+- Expect: no such report after the first event, exactly one after the second.
+- Must fail when: `App.tsx` never calls `reloadOnCacheRestore`.
+- Note: if the Vitest setup doesn't let the test see that report, leave C71 out, say so in the final message, and A63 stays the only wiring test.
+
+### C72: Another user's login remounts the page at `/`
+- Source: web-session > Nothing of an ended session stays > Other user on the same page; design > Routes and wiring (`key={sessionId}`)
+- Level: route, one tab and a raw tab
+- Unit under test: `SignedInShell`, `connectSession`
+- Technique: state transition: new user while the same route stays open
+- Arrange: signed in as Ann at `/`, through `renderRouteTreeAt` with `SignedInShell` as the shell and an index page that shows a `useQuery` result naming Ann's board and has a text field. Type text into the field.
+- Act: the raw tab posts `signedIn` with Bob's token and user.
+- Expect: Ann's board name and the typed text are gone, and the query is requested again with Bob's token.
+- Must fail when: only the cache is cleared. The mounted query and the text field then keep Ann's data.
+
+### C73: `dismiss` closes the toast that is showing
+- Source: web-session > An open toast closes with the session > Open toast; design > Routes and wiring (Toasts)
+- Level: component, next to the existing toast tests
+- Unit under test: `ToastProvider`, `useToast`
+- Technique: state transition
+- Arrange: a `ToastProvider` with a child that calls `useToast()`.
+- Act: (a) call `dismiss` without a toast. (b) Show an error toast, call `dismiss`. (c) Show another error toast.
+- Expect: (a) nothing shows and nothing is thrown. (b) The toast is gone. (c) The new toast shows.
+- Must fail when: `dismiss` only affects success toasts, or a dismissed provider can't show the next toast.
+
+### C74: An open toast closes when the session ends or changes, and only then
+- Source: web-session > An open toast closes with the session > Open toast; design > Routes and wiring (Toasts); D30
+- Level: route, one tab and a raw tab
+- Unit under test: `useCloseToastsOnSessionEnd` in the root route
+- Technique: decision table
+- Arrange: signed in as Ann at `/`. Show an error toast "Couldn't move the card to Review." through a child passed to `renderAppAt`.
+- Act: (a) press "Log out". (b) The raw tab posts `ended` with the reason `expired`. (c) The raw tab posts `signedIn` with Bob's token and user. (d) The raw tab posts `signedIn` with Ann's user and `access-5`. (e) The raw tab posts `refreshed` with `access-5` and `user` `null`. Each case starts anew.
+- Expect: the toast is gone in (a), (b) and (c). In (d) and (e) it still shows.
+- Must fail when: the toast of the ended session stays on screen for the next user, or every refresh closes toasts.
+
+### C75: A queued logout isn't sent after a newer log in
+- Source: web-session > Log out; design > Session (`logOut`); D4
+- Level: module
+- Unit under test: `Session.logOut` with a raw tab
+- Technique: ordering
+- Arrange: signed in as Ann. The raw tab holds the lock, as during its own log in.
+- Act: call `logOut()`. Then (a) the raw tab posts `signedIn` with `access-7` and Ann's user and releases the lock, or (b) it releases the lock without a message.
+- Expect: (a) no logout request is sent, and this tab is signed in and its next probe carries `access-7`. (b) One logout request is sent.
+- Must fail when: the queued logout runs anyway and revokes the session of the newer log in.
+
+### C76: A log in that crosses with a log out wins in every tab
+- Source: web-session > A log in wins over a log out at the same time > Messages cross; D32
+- Level: module, two sessions on shared in-memory tabs
+- Unit under test: `Session.logOut`, `Session.logIn`
+- Technique: race: both messages are under way at the same time
+- Arrange: tab A is signed in as Ann. Tab B's page load refresh answered 503, so it is signed in without a token. Tab B's log in as Bob, or as Ann (parameterized), is running and its response is held. Messages between the tabs arrive with a delay.
+- Act: release the log in response, and call `logOut()` in tab A after tab B has posted `signedIn` and before the message arrives.
+- Expect: in the end both tabs are signed in with the email of the user who logged in, and the next probe of each tab carries that log in's token. No logout request was sent.
+- Must fail when: tab A's `ended` message signs out the tab that just logged in, and nothing brings it back.
+
+### C77: A 401 for a token that was replaced meanwhile keeps the session
+- Source: web-session > A 401 for a replaced token keeps the session > Token replaced during the retry; D33
+- Level: module
+- Unit under test: `fetchWithAuth` with a raw tab
+- Technique: ordering, parameterized: a retry after a refresh, and a request that refreshed before it was sent
+- Arrange: the request's last send runs with `access-2` and is held. A raw tab records messages.
+- Act: the raw tab posts `refreshed` with `access-3` and `user` `null`. Then the held request answers 401.
+- Expect: the call fails with the kind `unauthorized` and isn't sent again. The state is still signed in with the same `sessionId`, no `ended` message was posted, and the next probe carries `access-3`.
+- Must fail when: every second 401 ends the session, whatever token it was sent with.
+
+### C78: A refresh that returns the same token text counts as a replacement
+- Source: web-session > Refresh and retry after a 401 ("one refresh and one retry"); web-session > A 401 for a replaced token keeps the session; design > Session (shared refresh, last paragraph)
+- Level: module
+- Unit under test: `fetchWithAuth`
+- Technique: break vector: the backend returns an identical access token within one second
+- Arrange: signed in with `access-1`. (a) The probe answers 401 once, then 200. The refresh answers `access-1` again. (b) The retry after a refresh runs with `access-2` and is held, with a raw tab that records messages.
+- Act: (a) send the probe. (b) The raw tab posts `refreshed` with `access-2` again and `user` `null`, then the held retry answers 401.
+- Expect: (a) exactly one refresh and one retry, and the call succeeds. (b) The call fails with the kind `unauthorized`, the session stays signed in, and no `ended` message was posted.
+- Must fail when: tokens are compared by their text.
+
+### C79: A waiting logout ignores other messages
+- Source: web-session > Log out ("SHALL NOT send it when a newer log in or register has replaced the session in the meantime"); design > Session (`logOut`)
+- Level: module, fake timers
+- Unit under test: `Session.logOut` with a raw tab
+- Technique: ordering: an unrelated message arrives first
+- Arrange: signed in as Ann. The raw tab holds the lock. Call `logOut()`, then release the lock.
+- Act: during the wait, the raw tab posts `refreshed` with `access-5` and `user` `null`, and after that `signedIn` with `access-7` and Ann's user, both within 250 ms.
+- Expect: no logout request was sent, and this tab is signed in. Its next probe carries `access-7`.
+- Must fail when: any message ends the wait, so the logout request goes out and revokes the newer session.

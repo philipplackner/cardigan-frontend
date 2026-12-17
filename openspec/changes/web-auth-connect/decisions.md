@@ -1,6 +1,6 @@
 # Decisions: web-auth-connect
 
-Confirmed with Philipp Lackner on 2026-12-16, through the orchestrator session "OpenSpec Wave 4 cross-session proposals" (rounds 1 and 2, including the final confirmation; D22–D25 in round 3, D26 in round 4).
+Confirmed with Philipp Lackner on 2026-12-16, through the orchestrator session "OpenSpec Wave 4 cross-session proposals" (rounds 1 and 2, including the final confirmation; D22–D25 in round 3, D26 in round 4). D27–D31 were decided on 2026-12-16 after the artifact review (review.md), before implementation. D32–D34 were decided the same day after the adversarial pass.
 
 **Workflow**: Test-first (careful-planning-tdd) — refresh, retry, session end, guard and redirects can be observed in tests, and mistakes are expensive. Decided once for all five parallel proposals. Includes the optional adversary pass. Docs, dependencies and configuration are `[plain]` tasks.
 
@@ -197,6 +197,62 @@ Connect the existing log in and register screens to the backend and give the app
 - **Why**: The user's choice.
 - **Depends on**: D4, D24
 
+### D27 — Refresh cookie after a second 401
+- **Question**: A request answers 401, the refresh succeeds and the retry answers 401 again. The session ends, but the refresh has just set a valid cookie. What happens to it?
+- **Decision**: It stays. No logout request is sent, and a reload may restore the session.
+- **Alternatives**: Send one logout request, so a reload shows log in.
+- **Why**: The user's choice. A reload can recover from a short backend fault.
+- **Depends on**: D3, D13
+
+### D28 — Tab closed or reloaded during an auth request
+- **Question**: The browser frees the lock when the tab closes, while the old request may still be running. What does the spec promise?
+- **Decision**: The no-overlap rule holds only while the sending tab stays open. A waiting tab sends its own refresh within 2 seconds, without a promise that it succeeds. The user may have to log in again.
+- **Alternatives**: Another design, for example a grace period in the backend.
+- **Why**: The shared spec has no grace period, and D3 rules out flags in browser storage.
+- **Depends on**: D3, D15, D16
+
+### D29 — Refresh that returns another user's token
+- **Question**: A tab that missed the message about a log in elsewhere refreshes into the other user's session. Does it check the user after each refresh?
+- **Decision**: No. The risk is accepted, and the spec is limited to session changes the tab was told about.
+- **Alternatives**: Request `GET /users/me` after each own refresh before the token is used.
+- **Why**: The user's choice. The check costs one request per refresh, and the case needs an unusual sequence.
+- **Depends on**: D15, D23
+
+### D30 — Open toasts when a session ends
+- **Question**: Does an open toast close when the session ends or another user takes over?
+- **Decision**: Yes. `ToastApi` gets `dismiss`. A refresh or a log in of the same user leaves toasts alone.
+- **Alternatives**: Leave it to a later change.
+- **Why**: Error toasts stay until closed and can name a column of the last user. `web-card-dnd-and-filter` depends on it.
+- **Depends on**: D4
+
+### D31 — Review fixes and protected files
+- **Question**: Are the other review findings applied, and may the Playwright setup edit protected files?
+- **Decision**: All are applied as proposed. Task 2.2 may edit `package.json`, `tsconfig*.json`, `eslint.config.mjs`, `.gitignore`, `.prettierignore` and `.prism/prism.yml`, only for what it describes.
+- **Alternatives**: Go through them one by one; the user makes the config edits.
+- **Why**: Each has one clear fix, and no check is loosened.
+- **Depends on**: D10
+
+### D32 — Log out and log in at the same moment
+- **Question**: A log out in one tab crosses with a log in that finishes in another. Which one wins?
+- **Decision**: The log in. All tabs end up signed in as the new user, and no logout request is sent.
+- **Alternatives**: The log out wins; accept a mixed result.
+- **Why**: Matches D4. Found by the adversarial pass.
+- **Depends on**: D4, D16
+
+### D33 — 401 for a token that was replaced meanwhile
+- **Question**: A retry answers 401, but another tab has replaced its token while it ran. Does the session end?
+- **Decision**: No. Only this request fails, as unauthorized, and it isn't sent a third time.
+- **Alternatives**: End the session as expired.
+- **Why**: The newest token may be fine. Found by the adversarial pass.
+- **Depends on**: D2, D24, D25
+
+### D34 — Query strings in `redirect`
+- **Question**: The router's search parser rewrites values such as `?q=1e3` to `?q=1000`. Must the query string survive exactly?
+- **Decision**: Not in this change. `web-boards-connect` settles it when it adds the search text to the board URL.
+- **Alternatives**: A custom search parser now; accept it for good.
+- **Why**: No page reads search values yet, and the parser affects all routes.
+- **Depends on**: D18
+
 ## Facts
 
 - `api/openapi.json` is identical to the backend snapshot and contains `POST /auth/register` (201), `/auth/login` (200), `/auth/refresh` (200), `/auth/logout` (204) and `GET /users/me` — source: both files, compared with `cmp`
@@ -210,6 +266,7 @@ Connect the existing log in and register screens to the backend and give the app
 - `sidebarAccount` builds the footer props and is exported by the boards feature; nothing mounts it — source: `src/features/boards/utils/sidebarAccount.ts`, `src/app/shell/AppShell.tsx`
 - jsdom has no `navigator.locks` — source: jsdom; Node 26 has it
 - `package.json`, `tsconfig*.json`, `eslint.config.mjs` and `vitest.config.ts` are protected: the agent must ask before editing them — source: `.prism/prism.yml`
+- The backend's access tokens hold only `sub`, `type`, `iat` and `exp` in whole seconds, so two tokens issued to a user within one second are identical — source: five refreshes against the local backend on 2026-12-16
 
 ## Out of scope
 
