@@ -23,6 +23,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import type { BoardCard, BoardColumn } from '../types'
 import type { CardDrop } from '../utils/cardMoves'
+import type { ReleasedCard } from '../utils/boardMotion'
 import {
   targetAtPoint,
   targetForKey,
@@ -50,6 +51,8 @@ export type CardDrag = {
   isKeyboardDrag: boolean
   /** Where the pointer lifted the card. `null` for keyboard drags. */
   liftedAt: { x: number; y: number } | null
+  /** Where the last pointer drag let go of its card. */
+  released: ReleasedCard | null
   /** The target of a keyboard drag. Pointer drags get theirs from `pointerTargetOf`. */
   keyboardTarget: DropTarget | null
   /** The latest text for screen readers. Empty for pointer drags. */
@@ -65,6 +68,7 @@ type DragState = {
     isKeyboard: boolean
     at: { x: number; y: number } | null
   } | null
+  released: ReleasedCard | null
   /** Only for keyboard drags. */
   target: DropTarget | null
   announcement: string
@@ -143,12 +147,16 @@ export function useCardDrag({
   boardKey,
   columns,
   areaRef,
+  copyRef,
   onDrop,
-}: CardDragParams): CardDrag {
+}: CardDragParams & {
+  copyRef: RefObject<HTMLElement | null>
+}): CardDrag {
   const { t } = useTranslation('boardView')
   const [state, setState] = useState<DragState>({
     columns,
     lifted: null,
+    released: null,
     target: null,
     announcement: '',
     scrolled: NOT_SCROLLED,
@@ -232,6 +240,11 @@ export function useCardDrag({
     }),
   )
 
+  const releasedCard = (cardId: string, isKeyboard: boolean) => {
+    const rect = isKeyboard ? null : copyRef.current?.getBoundingClientRect()
+    return rect ? { cardId, left: rect.left, top: rect.top } : null
+  }
+
   const detectTarget: CollisionDetection = ({
     active,
     droppableRects,
@@ -273,6 +286,7 @@ export function useCardDrag({
         const target = isKeyboard ? targetOfCard(shown, cardId) : null
         update({
           lifted: { cardId, isKeyboard, at: pointerOf(activatorEvent) },
+          released: null,
           target,
           scrolled: NOT_SCROLLED,
           announcement: announce('lifted', shown, cardId, target),
@@ -288,6 +302,7 @@ export function useCardDrag({
         const drop = isKeyboard ? target : pointerTargetOf(collisions)
         update({
           lifted: null,
+          released: releasedCard(cardId, isKeyboard),
           target: null,
           announcement: announce('dropped', shown, cardId, target),
         })
@@ -299,6 +314,7 @@ export function useCardDrag({
         const place = targetOfCard(shown, lifted.cardId)
         update({
           lifted: null,
+          released: releasedCard(lifted.cardId, lifted.isKeyboard),
           target: null,
           announcement:
             lifted.isKeyboard && place
@@ -309,6 +325,7 @@ export function useCardDrag({
     },
     card: liftedId === undefined ? null : (findCard(columns, liftedId) ?? null),
     liftedAt: state.lifted?.at ?? null,
+    released: state.released,
     isKeyboardDrag: state.lifted?.isKeyboard ?? false,
     keyboardTarget: state.target,
     announcement: state.announcement,

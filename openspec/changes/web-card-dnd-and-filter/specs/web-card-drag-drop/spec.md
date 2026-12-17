@@ -29,7 +29,7 @@ A touch held on a card tile for 250 ms while moving by at most 8 px SHALL lift t
 - **THEN** the column row scrolls and no card is lifted
 
 ### Requirement: What shows during a drag
-While a card is lifted, a tilted copy SHALL follow the pointer, the card's old place SHALL show a dashed gap of the same size, and a drop line SHALL show where the card would land. No drop line SHALL show when a drop would change nothing. In a keyboard move the tilted copy SHALL stay at the old place.
+While a card is lifted, a tilted copy SHALL follow the pointer, the card's old place SHALL show a dashed gap of the same size, and a drop line SHALL show where the card would land. No drop line SHALL show when a drop would change nothing. The drop line SHALL fade in and SHALL NOT move any card. In a keyboard move the tilted copy SHALL stay at the old place.
 
 #### Scenario: Over another column
 - **WHEN** `CRD-115` is lifted and is over the gap between two cards of "Review"
@@ -42,6 +42,36 @@ While a card is lifted, a tilted copy SHALL follow the pointer, the card's old p
 #### Scenario: Over the old place
 - **WHEN** the lifted card is over its old place
 - **THEN** no drop line shows
+
+### Requirement: Cards slide to their new place
+When cards change places on the board, they SHALL slide from their old to their new place within 200 ms. This covers a dropped card, the cards that make room or close the gap, and a move that is undone. A card dropped with a pointer SHALL start where it was let go, also when it returns to its old place.
+
+#### Scenario: Pointer drop
+- **WHEN** the user drops `CRD-115` between two cards of "Review"
+- **THEN** it slides from where it was let go to its new place, and the card below it slides down
+
+#### Scenario: Keyboard drop
+- **WHEN** the user moves `CRD-115` to "Review" with the keyboard
+- **THEN** it slides there from its old place
+
+#### Scenario: Undone move
+- **WHEN** a move of `CRD-115` fails
+- **THEN** it slides back to its old place
+
+### Requirement: Limits of the board's motion
+Cards SHALL NOT slide when cards appear or disappear, as with a filter, an added or a deleted card, or while a card is lifted. A card SHALL be liftable while others still slide. When the user prefers reduced motion, cards SHALL change places and the drop line SHALL show at once.
+
+#### Scenario: Filter
+- **WHEN** the user types a search text that hides cards
+- **THEN** the other cards show at their new places at once
+
+#### Scenario: Next card
+- **WHEN** the user lifts a card while others still slide
+- **THEN** the slide ends at once and the card is lifted
+
+#### Scenario: Reduced motion
+- **WHEN** the operating system's reduced motion setting is on and the user drops a card
+- **THEN** it shows at its new place at once
 
 ### Requirement: Drop line in a column without visible cards
 While a lifted card is over a column without visible cards, the drop line SHALL show above the column's dashed box, and the box SHALL stay.

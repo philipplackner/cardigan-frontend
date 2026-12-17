@@ -346,6 +346,13 @@ Cards on the web board can be dragged within and across columns by mouse, touch 
 - **Why**: User decision on 2026-12-16.
 - **Depends on**: D27
 
+### D49 — Motion on the board
+- **Question**: The drop line pushes the cards apart, and cards and columns jump to their new place. Should this be animated?
+- **Decision**: (a) The drop line fades in within 150 ms, in the space between the cards, so nothing moves during a drag. (b) A dropped card slides within 200 ms from where it was let go to its place, and the other cards slide to make room or close the gap. (c) Columns slide past each other within 200 ms when one is moved. (d) A card whose move is undone slides back. (e) With the system's reduced motion setting on, everything changes at once. This replaces the non-goal "a drop animation".
+- **Alternatives**: Keep the instant changes; only fix the drop line.
+- **Why**: User decision on 2026-12-17, after trying the preview. Figma has no motion for the board.
+- **Depends on**: D7
+
 ## Facts
 
 - Figma page `9:6` has frames for dragging (desktop, phone), move failed, search with label filter, the label filter popover and sheet, and no results. Search and filter have no tablet frame, and the default tablet frame overlaps the search field and the label button — source: Figma `get_metadata` and screenshots.

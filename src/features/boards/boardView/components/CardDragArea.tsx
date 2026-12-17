@@ -1,5 +1,5 @@
 import { DndContext, DragOverlay, useDndContext } from '@dnd-kit/core'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Card } from '@/core/ui'
 import { CardDropContext } from '../hooks/CardDropContext'
@@ -14,6 +14,7 @@ import {
 } from '../hooks/useCardDrag'
 import { sortLabels } from '../utils/sortLabels'
 import { targetOfCard } from '../utils/dropTarget'
+import { BoardMotion } from './BoardMotion'
 import { ScrollEdgeHint } from './ScrollEdgeHint'
 
 type CardDragAreaProps = CardDragParams & {
@@ -24,7 +25,8 @@ type CardDragAreaProps = CardDragParams & {
 /** Makes the card tiles inside it movable by mouse, touch and keyboard. */
 export function CardDragArea({ children, ...params }: CardDragAreaProps) {
   const { t } = useTranslation('boardView')
-  const drag = useCardDrag(params)
+  const copyRef = useRef<HTMLDivElement>(null)
+  const drag = useCardDrag({ ...params, copyRef })
   const { areaRef } = params
   const isDragging = drag.card !== null
   useAutoScroll({
@@ -36,9 +38,16 @@ export function CardDragArea({ children, ...params }: CardDragAreaProps) {
     <div className="relative flex min-h-[0] flex-1 flex-col">
       <DndContext {...drag.dndProps}>
         <DropLineProvider drag={drag} columns={params.columns}>
-          {children}
+          <BoardMotion
+            columns={params.columns}
+            areaRef={areaRef}
+            isCardLifted={isDragging}
+            released={drag.released}
+          >
+            {children}
+          </BoardMotion>
         </DropLineProvider>
-        <CardCopy drag={drag} boardKey={params.boardKey} />
+        <CardCopy drag={drag} boardKey={params.boardKey} copyRef={copyRef} />
       </DndContext>
       <ScrollEdgeHint areaRef={areaRef} isDragging={isDragging} />
       <p id={DRAG_INSTRUCTIONS_ID} hidden>
@@ -80,7 +89,15 @@ function DropLineProvider({ drag, columns, children }: DropLineProviderProps) {
 }
 
 // Keyboard drags: the copy stays at the card's old place, so it has to scroll with the board.
-function CardCopy({ drag, boardKey }: { drag: CardDrag; boardKey: string }) {
+function CardCopy({
+  drag,
+  boardKey,
+  copyRef,
+}: {
+  drag: CardDrag
+  boardKey: string
+  copyRef: RefObject<HTMLDivElement | null>
+}) {
   const { card, scrolled, isKeyboardDrag } = drag
   return (
     <DragOverlay
@@ -99,7 +116,7 @@ function CardCopy({ drag, boardKey }: { drag: CardDrag; boardKey: string }) {
       }
     >
       {card && (
-        <div aria-hidden data-testid="drag-copy">
+        <div ref={copyRef} aria-hidden data-testid="drag-copy">
           <Card
             displayId={`${boardKey}-${card.number}`}
             title={card.title}

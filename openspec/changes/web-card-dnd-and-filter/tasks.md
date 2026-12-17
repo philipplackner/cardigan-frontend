@@ -79,6 +79,11 @@ Paths are relative to `src/features/boards/boardView/` unless they start with `s
 - [x] 13.1 [plain] Run `openspec validate web-card-dnd-and-filter --strict` and the full check `npm run typecheck && npm run lint && npm run format:check && npm test && npm run duplication && npm run api:check && npm run build`. Verify that all pass.
 - [x] 13.2 [plain] Run `npm run coverage -- src/features/boards src/features/labels src/core/ui src/core/utils`. Verify that the new files are listed and that no uncovered branch in the queue, the filter or the move functions is left unexplained.
 
+## 14. Motion
+
+- [x] 14.1 [red] Write the tests of tests.md section 14 as `utils/boardMotion.test.ts` and `components/BoardMotion.test.tsx`.
+- [x] 14.2 [green] Add the motion of design.md section 7 (D49): `utils/boardMotion.ts`, `components/BoardMotion.tsx`, and a drop line that takes no space. Verify with the tests of 14.1 and the full check of 13.1 passing, and by M11 in Chrome.
+
 ## Workflow follow-up
 
 - web-boards-connect adds the board route, stores the filter in the URL with history replacement, passes `useLabelList` as `labelList`, and adds route-level tests. It must hand a reported filter back unchanged (no trimming, sorting or removing of values), and may skip only values that a newer one has replaced. When it skips values and hands back only the newest, and that one equals an older one, the skipped values stay in the board view's list, so a later real change to one of them, for example with Back, is taken for an echo once.

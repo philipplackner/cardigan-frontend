@@ -39,7 +39,15 @@ export function BoardColumn({
   // The drop index doesn't count the dragged card.
   const others = column.cards.filter((card) => card.id !== dropLine?.cardId)
   const cardBelowLine = dropLine ? others[dropLine.index] : undefined
-  const line = <DropIndicator data-testid="drop-indicator" />
+  // Without a height of its own and minus the column's gap, so no card moves.
+  const line = (
+    <div className="relative -mb-8 h-[0]">
+      <DropIndicator
+        data-testid="drop-indicator"
+        className="absolute inset-x-[0] -top-6 motion-safe:animate-fade-in"
+      />
+    </div>
+  )
   // An open quick add takes the place of "No matching cards".
   const isBoxShown = column.cards.length === 0 && !(isFiltered && footer)
   return (

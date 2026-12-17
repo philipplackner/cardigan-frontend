@@ -58,4 +58,5 @@ export {
   useHasCompactFilter,
   useIsPhoneLayout,
 } from './useIsPhoneLayout'
+export { prefersReducedMotion } from './prefersReducedMotion'
 export * as icons from './icons'

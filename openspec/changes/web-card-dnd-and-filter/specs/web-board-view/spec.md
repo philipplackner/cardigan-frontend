@@ -139,3 +139,22 @@ When a change other than a card move returns 404 for a column, or a column move 
 #### Scenario: Board gone during recovery
 - **WHEN** the reload after a stale change returns 404 for the board
 - **THEN** the board list opens, the toast "This board no longer exists." shows, and the "no longer exists. The board was reloaded." toast does not show
+
+### Requirement: Moving a column
+"Move left" and "Move right" SHALL move the column one position and SHALL wait for the server. The columns SHALL show the new order only when the move succeeds. They SHALL then slide to their new places within 200 ms, or change at once when the user prefers reduced motion. While a column move runs, the move items of every column menu on the board SHALL be disabled.
+
+#### Scenario: Move right
+- **WHEN** the board has "To do", "In progress", "Done" and the user chooses "Move right" on "To do"
+- **THEN** after the move succeeds the columns are "In progress", "To do", "Done"
+
+#### Scenario: Move fails
+- **WHEN** the move of "To do" fails without a response
+- **THEN** the columns keep their order and the error toast "Couldn't move “To do”. Check your connection and try again." shows
+
+#### Scenario: Move running
+- **WHEN** the move of "To do" is still running and the user opens the menu of "Done"
+- **THEN** "Move left" and "Move right" are disabled and "Rename" and "Delete column" are enabled
+
+#### Scenario: Columns slide
+- **WHEN** "Move right" on "To do" succeeds
+- **THEN** "To do" and "In progress" slide past each other, each with its cards

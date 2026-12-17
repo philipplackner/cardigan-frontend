@@ -90,6 +90,7 @@ refers to these checks:
 - **M8** On a phone, columns are 300 px wide and scroll without snapping.
 - **M9** Screen readers: NVDA in Chrome or Firefox (focus mode) and VoiceOver in Safari. Lift, move, drop and cancel a card: every text is read. In browse mode, note what Space does on a tile. When the screen reader turns it into a click, the card opens and isn't lifted.
 - **M10** Auto-scroll takes the same time from one end of the board to the other on a 60 Hz and on a 120 Hz display, with the pointer past the edge.
+- **M11** Motion: the drop line fades in and no card moves during a drag. A dropped card, the cards around it, a moved column and an undone move slide without a jump, also on a scrolled board. A card can be lifted at once after a drop or a column move, and lands where the line shows. With reduced motion, nothing slides or fades.
 
 ## Coverage
 
@@ -105,6 +106,12 @@ test in the repo already covers.
 | `web-card-drag-drop` > What shows during a drag > Over another column | A02, A89, M3 |
 | `web-card-drag-drop` > What shows during a drag > Keyboard move | A02, M3 |
 | `web-card-drag-drop` > What shows during a drag > Over the old place | A03 |
+| `web-card-drag-drop` > Cards slide to their new place > Pointer drop | 14 Pointer drop, M11 |
+| `web-card-drag-drop` > Cards slide to their new place > Keyboard drop | 14 Keyboard drop, M11 |
+| `web-card-drag-drop` > Cards slide to their new place > Undone move | 14 Undone move, M11 |
+| `web-card-drag-drop` > Limits of the board's motion > Filter | 14 Filter |
+| `web-card-drag-drop` > Limits of the board's motion > Next card | 14 Next card, M11 |
+| `web-card-drag-drop` > Limits of the board's motion > Reduced motion | 14 Reduced motion, M11 |
 | `web-card-drag-drop` > Drop line in a column without visible cards > Empty column | A04 |
 | `web-card-drag-drop` > Drop target > Below a short column | C12, C13, M4 |
 | `web-card-drag-drop` > Drop target > Outside all columns | A90, C13, M4 |
@@ -201,6 +208,10 @@ test in the repo already covers.
 | `web-board-view` > Adding a column > Add a column | Existing: `AddColumn.test.tsx` |
 | `web-board-view` > Adding a column > Duplicate name | Existing: `AddColumn.test.tsx` |
 | `web-board-view` > Adding a column > Add a column while filtered | A43 |
+| `web-board-view` > Moving a column > Move right | Existing: `ColumnMenu.test.tsx` |
+| `web-board-view` > Moving a column > Move fails | Existing: `ColumnMenu.test.tsx` |
+| `web-board-view` > Moving a column > Move running | Existing: `ColumnMenu.test.tsx` |
+| `web-board-view` > Moving a column > Columns slide | 14 Columns slide, M11 |
 | `web-board-view` > Refresh > Refresh shows changes from another device | Existing: `BoardMenuAndRefresh.test.tsx` |
 | `web-board-view` > Refresh > Refresh running | Existing: `BoardMenuAndRefresh.test.tsx` |
 | `web-board-view` > Refresh > Refresh with an open quick add | Existing: `BoardMenuAndRefresh.test.tsx` |
@@ -1592,7 +1603,7 @@ test in the repo already covers.
 
 ## Tests added after the plan
 
-The tests of 11.3 and 12.2 were added for decisions that came up during the
+The tests of 11.3, 12.2 and 14 were added for decisions that came up during the
 implementation. They have no `A` or `C` number. The comments in the test code name
 the task and the scenario, as the headings here do.
 
@@ -1676,6 +1687,23 @@ the task and the scenario, as the headings here do.
   - a new value empties the list: "t" and "to" are reported, the host gives "vps" → "vps" without a report; then "t" → "t"
   - same text, other labels: "t" and "to" are reported, the host gives "t" with `api` → "t" with `api`
 - Must fail when: an echo is matched with the newest equal value instead of the oldest, a repeated value of the host counts as an echo or as a change, or a new value leaves old echoes in the list.
+
+### 14 Motion on the board
+
+All through `renderBoardView` in `components/BoardMotion.test.tsx`, with the rectangles
+of the mouse tests and a stub of `Element.prototype.animate` that records the start
+offset. Sources: specs/web-card-drag-drop > Cards slide to their new place, Limits of the
+board's motion;
+specs/web-board-view > Moving a column; decisions.md D49.
+
+- **Pointer drop:** 115 is dropped between 104 and 106 → 115 starts at the copy's place, and 106 starts 110 px above its new place. 104 doesn't slide. A drop outside all columns → 115 slides back from the copy's place, nothing else slides. Must fail when the slide starts at the old place.
+- **Keyboard drop:** 115→Review → 115 starts at its old place in "In progress".
+- **Undone move:** a failed 115→Review → 115 starts at its place in "Review".
+- **Columns slide:** "Move right" on "To do" → "To do" starts 316 px to the left and "In progress" 316 px to the right. No card slides on its own. Must fail when a card's offset isn't relative to its column.
+- **Filter:** typing a text that hides cards, and clearing it → nothing slides.
+- **Next card:** a lift during a slide cancels the slide. A failed move while another card is lifted doesn't slide.
+- **Reduced motion:** with the setting on, a drop slides nothing.
+- `utils/boardMotion.test.ts`: `isRearranged` for another order, another column, moved columns, the same order, an added, a removed and a replaced card. `moveOffsets` for a card within a column, across columns, in a moved column, and for new, gone and unmoved items.
 
 ### Adversarial tests
 
