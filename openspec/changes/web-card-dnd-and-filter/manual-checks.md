@@ -33,7 +33,7 @@ To look at: in the page header, the count badge covers part of the filter icon, 
 | M8 Columns on a phone | Passed. 300 px wide, no snapping. | A real phone |
 | M9 Screen readers | Not checked. Only the texts in the live region were read by the script, and they are right. | NVDA in Chrome or Firefox, VoiceOver in Safari |
 | M10 Refresh rates | Not checked. | A 60 Hz and a 120 Hz display |
-| M11 Motion | Passed on 2026-12-17, measured frame by frame at 1440 px and, with a scrolled board, at 834 px: the line moves no card, and a drop by mouse and keyboard, a drop outside the columns and a moved column slide within about 200 ms. A card lifted during a slide landed at the right place. With reduced motion nothing slid or faded, but the dropped card showed at its old place for one frame, as it did before. An undone move ran only in the automated tests. | Safari, Firefox, a real phone |
+| M11 Motion | Passed on 2026-12-17, measured frame by frame at 1440 px and, with a scrolled board, at 834 px: the line moves no card, and a drop by mouse and keyboard, a drop outside the columns and a moved column slide within about 300 ms, with a small overshoot. A card lifted during a slide landed at the right place. With reduced motion nothing slid or faded, but the dropped card showed at its old place for one frame, as it did before. An undone move ran only in the automated tests. | Safari, Firefox, a real phone |
 
 Dark mode was looked at during a drag at 390, 640, 834 and 1440 px. The popover, the sheet and the result bar were looked at in light and dark mode.
 

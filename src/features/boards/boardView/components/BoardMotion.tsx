@@ -17,7 +17,11 @@ type BoardMotionProps = {
   children: ReactNode
 }
 
-const SLIDE: KeyframeAnimationOptions = { duration: 200, easing: 'ease-out' }
+// Goes about 5 % too far and settles back.
+const SLIDE: KeyframeAnimationOptions = {
+  duration: 300,
+  easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)',
+}
 
 function findParts(area: HTMLElement) {
   const columns = new Map<string, HTMLElement>()

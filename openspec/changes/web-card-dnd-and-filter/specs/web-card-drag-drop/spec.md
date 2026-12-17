@@ -44,7 +44,7 @@ While a card is lifted, a tilted copy SHALL follow the pointer, the card's old p
 - **THEN** no drop line shows
 
 ### Requirement: Cards slide to their new place
-When cards change places on the board, they SHALL slide from their old to their new place within 200 ms. This covers a dropped card, the cards that make room or close the gap, and a move that is undone. A card dropped with a pointer SHALL start where it was let go, also when it returns to its old place.
+When cards change places on the board, they SHALL slide from their old to their new place within 300 ms, going slightly too far and settling back. This covers a dropped card, the cards that make room or close the gap, and a move that is undone. A card dropped with a pointer SHALL start where it was let go, also when it returns to its old place.
 
 #### Scenario: Pointer drop
 - **WHEN** the user drops `CRD-115` between two cards of "Review"

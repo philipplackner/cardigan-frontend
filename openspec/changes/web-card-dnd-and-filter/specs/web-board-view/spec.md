@@ -141,7 +141,7 @@ When a change other than a card move returns 404 for a column, or a column move 
 - **THEN** the board list opens, the toast "This board no longer exists." shows, and the "no longer exists. The board was reloaded." toast does not show
 
 ### Requirement: Moving a column
-"Move left" and "Move right" SHALL move the column one position and SHALL wait for the server. The columns SHALL show the new order only when the move succeeds. They SHALL then slide to their new places within 200 ms, or change at once when the user prefers reduced motion. While a column move runs, the move items of every column menu on the board SHALL be disabled.
+"Move left" and "Move right" SHALL move the column one position and SHALL wait for the server. The columns SHALL show the new order only when the move succeeds. They SHALL then slide to their new places within 300 ms, going slightly too far and settling back, or change at once when the user prefers reduced motion. While a column move runs, the move items of every column menu on the board SHALL be disabled.
 
 #### Scenario: Move right
 - **WHEN** the board has "To do", "In progress", "Done" and the user chooses "Move right" on "To do"
