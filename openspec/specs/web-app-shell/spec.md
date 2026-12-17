@@ -35,14 +35,14 @@ On a phone, the top bar SHALL show the bar that the current page provides. The t
 - **THEN** no top bar is shown
 
 ### Requirement: Unknown URLs show a blank page
-A URL that matches no page SHALL show a blank page and SHALL keep the URL the user entered. There SHALL be no redirect.
+A URL that matches no page SHALL show a blank page and SHALL keep the URL the user entered. Opening it SHALL NOT redirect. The only exception is a signed-in tab whose session ends or is taken over by another user, as `web-session` › *Session changes reach every tab* defines.
 
 #### Scenario: Unknown path
 - **WHEN** the user opens `/does-not-exist`
 - **THEN** a blank page is shown and the address bar still shows `/does-not-exist`
 
 ### Requirement: Loading and failed pages show a blank main area
-While a page inside the shell is still loading, and when it fails to load or render, its main area SHALL be blank and the shell SHALL stay usable. In development builds a failure SHALL be logged to the browser console. Production builds SHALL NOT log it.
+Once the session is known, while a page inside the shell is still loading, and when it fails to load or render, its main area SHALL be blank and the shell SHALL stay usable. Until the session is known, `web-session` › *Blank page while the session is checked* applies. In development builds a failure SHALL be logged to the browser console. Production builds SHALL NOT log it.
 
 #### Scenario: Page fails to render
 - **WHEN** a page inside the shell throws while rendering
@@ -68,10 +68,10 @@ Server data the web app has loaded SHALL stay on screen until the user refreshes
 - **THEN** the data is loaded again
 
 ### Requirement: Failed requests are not retried automatically
-A request for server data or a change that fails SHALL NOT be repeated automatically. A request made while the browser is offline SHALL be sent at once and SHALL NOT be held to be sent when the network returns.
+A request for server data or a change that fails SHALL NOT be repeated automatically. The only exception is the single retry after a 401 and a successful refresh, as `web-session` defines. A request made while the browser is offline SHALL be sent at once and SHALL NOT be held to be sent when the network returns.
 
 #### Scenario: Load fails
-- **WHEN** loading a page's data fails
+- **WHEN** loading a page's data fails with anything other than a 401
 - **THEN** exactly one request was sent
 
 #### Scenario: Change made offline
