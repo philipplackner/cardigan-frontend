@@ -2,7 +2,9 @@
 
 <!-- Written by the tdd-test-designer agent from the change's planning
      artifacts only. Every test states where its expected result comes from.
-     A test that asserts something no artifact states is a bug in this plan. -->
+     A test that asserts something no artifact states is a bug in this plan.
+     Updated on 2026-12-17, after the implementation, for decisions D45 to D48
+     and for tests that were strengthened during the adversarial pass. -->
 
 Scope: the whole change is test-first (decisions.md › Workflow, D1).
 
@@ -40,6 +42,10 @@ Conventions for every test below:
   checks at the step named in it.
 - Tests that change the layout while the board is open use `setPhone` of the
   `matchMedia` stub that `renderBoardView` installs.
+- **Phone, desktop, compact, wide:** "phone" means `isPhone: true`, which has the
+  compact filter controls. "Desktop" means the default, which has the wide ones.
+  The tests of 11.3 set a window width instead, with the option `width` and
+  `setWidth` (decisions.md D45).
 - While a modal sheet is open, the board behind is hidden from role queries. Use
   `hidden: true` there.
 - **Apostrophes** follow the artifacts exactly: the move-failed toast uses ’, the
@@ -69,7 +75,8 @@ their setup only; their assertions stay.
 ## Not automated
 
 Touch, auto-scroll and layout aren't reliable in jsdom, and a mouse drag is tested
-only with stubbed rectangles (A89, A90). So design.md › 12 has them checked by hand
+only with stubbed rectangles (A89, A90). The same goes for the adversarial tests of
+touch and auto-scroll. So design.md › 12 has them checked by hand
 on the preview page (Chrome, Safari, Firefox, touch emulation). The Coverage table
 refers to these checks:
 
@@ -78,7 +85,7 @@ refers to these checks:
 - **M3** Visuals: the copy is tilted and follows the pointer, the gap is dashed and the size of the card. In a keyboard move the copy stays at the old place. (That both render is tested in A02.)
 - **M4** Drops far below a short column, on the header, and at the old place. Repeat the drops on the header and on the sidebar with the board scrolled right and down, so that a column lies behind them: the card returns to its old place.
 - **M5** Auto-scroll near each edge at 390, 834 and 1440 px. With the pointer over the sidebar or outside the window it goes on at full speed, and it stops when the pointer returns, the drag ends or the end is reached.
-- **M6** Header at 834 px and 640 px: nothing overlaps, the search field shrinks before the name is cut off. Where the name is cut off, the search field measures 140 px.
+- **M6** Header at 640, 700, 833 and 834 px: nothing overlaps or is cut off, and the page doesn't scroll sideways. Below 834 px the compact controls show, with the search field in its own row. At 834 px the wide ones show: the search field shrinks before the name is cut off, and measures 140 px where the name is cut off.
 - **M7** The "Labels" button is highlighted with a selection, and a long chip row scrolls sideways.
 - **M8** On a phone, columns are 300 px wide and scroll without snapping.
 - **M9** Screen readers: NVDA in Chrome or Firefox (focus mode) and VoiceOver in Safari. Lift, move, drop and cancel a card: every text is read. In browse mode, note what Space does on a tile. When the screen reader turns it into a click, the card opens and isn't lifted.
@@ -108,7 +115,7 @@ test in the repo already covers.
 | `web-card-drag-drop` > Auto-scroll > Pointer past the edge | C45, M5 |
 | `web-card-drag-drop` > Auto-scroll speed > Faster towards the edge | C45, M5 |
 | `web-card-drag-drop` > Auto-scroll speed > Far past the edge | C45, M5 |
-| `web-card-drag-drop` > Auto-scroll speed (same at every refresh rate) | M10 |
+| `web-card-drag-drop` > Auto-scroll speed (same at every refresh rate) | `useAutoScroll.adversary.test.tsx`, M10 |
 | `web-card-drag-drop` > Edge hint on phones > At the start of the board | A06, C16 |
 | `web-card-drag-drop` > Edge hint on phones > Scrolled to the end during a drag | A06, C16 |
 | `web-card-drag-drop` > Edge hint on phones > Desktop | A07 |
@@ -120,6 +127,7 @@ test in the repo already covers.
 | `web-card-drag-drop` > Moving a card with the keyboard > Within a column | A11 |
 | `web-card-drag-drop` > Moving a card with the keyboard > Cancel | A12 |
 | `web-card-drag-drop` > Moving a card with the keyboard > At the edge | A13, C14 |
+| `web-card-drag-drop` > Moving a card with the keyboard > Holding Space | 12.2 Holding Space |
 | `web-card-drag-drop` > Keys handled by a screen reader > Space in browse mode | A01, M9 |
 | `web-card-drag-drop` > Focus after a keyboard drop > Dropped in another column | A10 |
 | `web-card-drag-drop` > Focus after a keyboard drop (after a cancel) | A12 |
@@ -212,16 +220,22 @@ test in the repo already covers.
 | `web-board-filter` > Label filter > Two labels | A48, C19 |
 | `web-board-filter` > Label filter > Text and label | A48, C19 |
 | `web-board-filter` > Filtering works without requests > Typing | A49 |
-| `web-board-filter` > Filter controls on tablet and desktop > Clear the text | A50 |
-| `web-board-filter` > Filter controls on tablet and desktop > One label selected | A51, M7 |
-| `web-board-filter` > Header on narrow widths > Tablet | M6 |
-| `web-board-filter` > Header on narrow widths > Name cut off last | M6 |
-| `web-board-filter` > Filter controls on phones > Nothing selected | A40 |
-| `web-board-filter` > Filter controls on phones > Two labels selected | A51 |
-| `web-board-filter` > Phone search field > X on an empty field | A52 |
-| `web-board-filter` > Phone search field > Closing | A53 |
-| `web-board-filter` > Phone search field > Shrinking a wide window | A80, C30 |
-| `web-board-filter` > Phone search field > Starting with a text | A54 |
+| `web-board-filter` > Compact and wide filter controls > Narrow window | 11.3 Narrow window, M6 |
+| `web-board-filter` > Compact and wide filter controls > Just below the limit | 11.3 Just below the limit, M6 |
+| `web-board-filter` > Compact and wide filter controls > At the limit | 11.3 At the limit, M6 |
+| `web-board-filter` > Compact and wide filter controls > Labels in a narrow window | 11.3 Labels in a narrow window |
+| `web-board-filter` > Compact and wide filter controls > Window gets narrower with a filter | 11.3 Window gets narrower with a filter, C39 |
+| `web-board-filter` > Compact and wide filter controls (no sideways scrolling, no overlap) | M6 |
+| `web-board-filter` > Wide filter controls > Clear the text | A50 |
+| `web-board-filter` > Wide filter controls > One label selected | A51, M7 |
+| `web-board-filter` > Narrow header with wide controls > Tablet | M6 |
+| `web-board-filter` > Narrow header with wide controls > Name cut off last | M6 |
+| `web-board-filter` > Compact filter controls > Nothing selected | A40 |
+| `web-board-filter` > Compact filter controls > Two labels selected | A51 |
+| `web-board-filter` > Compact search field > X on an empty field | A52 |
+| `web-board-filter` > Compact search field > Closing | A53 |
+| `web-board-filter` > Compact search field > Shrinking a wide window | A80, C30 |
+| `web-board-filter` > Compact search field > Starting with a text | A54 |
 | `web-board-filter` > Label list in a popover > Select a label | A55 |
 | `web-board-filter` > Label list in a popover > Find a label | A56 |
 | `web-board-filter` > Label list in a popover > Clear | A57 |
@@ -235,18 +249,19 @@ test in the repo already covers.
 | `web-board-filter` > Label list loading and failure > First load failed | A60, C40 |
 | `web-board-filter` > Label list loading and failure > Reload failed | C40 |
 | `web-board-filter` > Label list loading and failure > Loaded before on another page | C41 |
+| `web-board-filter` > Label list loading and failure > Nothing to search after a failure | 12.2 Nothing to search after a failure |
 | `web-board-filter` > No labels > User without labels | A61 |
 | `web-board-filter` > No labels > Loading | A60 |
 | `web-board-filter` > Selected label was deleted > Deleted on another device | A44, C32 |
 | `web-board-filter` > Selected label was deleted > List not loaded yet | A62, C32 |
 | `web-board-filter` > Result bar > One match | A64 |
-| `web-board-filter` > Result bar > No match for a text on desktop | A64 |
-| `web-board-filter` > Result bar > No match for labels on desktop | A64 |
-| `web-board-filter` > Result bar > No match on a phone | A64 |
+| `web-board-filter` > Result bar > No match for a text with wide controls | A64 |
+| `web-board-filter` > Result bar > No match for labels with wide controls | A64 |
+| `web-board-filter` > Result bar > No match with compact controls | A64 |
 | `web-board-filter` > Result bar (announced, no bar without a filter) | A47, A64 |
-| `web-board-filter` > Active filters > Desktop | A65 |
-| `web-board-filter` > Active filters > Remove a chip on a phone | A66 |
-| `web-board-filter` > Clear filters > Clear on a phone | A67 |
+| `web-board-filter` > Active filters > Chips with wide controls | A65 |
+| `web-board-filter` > Active filters > Remove a chip with compact controls | A66 |
+| `web-board-filter` > Clear filters > Clear with compact controls | A67 |
 | `web-board-filter` > Columns while filtered > Some match | A63 |
 | `web-board-filter` > Columns while filtered > Empty column | A63 |
 | `web-board-filter` > Columns while filtered > No match with an open quick add | A81, C46 |
@@ -258,14 +273,15 @@ test in the repo already covers.
 | `web-board-filter` > Filter lifetime > Reported changes | A73 |
 | `web-board-filter` > Filter lifetime > Opened again without a filter | A74, C29 |
 | `web-board-filter` > Filter handed back by the app > App hands a change back late | C29 |
+| `web-board-filter` > Filter handed back by the app > The newest text equals an older one | 12.2 The newest text equals an older one |
 | design.md › 2 Card moves | C01 – C08 |
 | decisions.md › D41 Only one toast at a time | C47 |
 | design.md › 3 The move queue | C21 – C28, C44, C48 – C52 |
 | design.md › 4 Filter functions | C17 – C20 |
-| design.md › 5 Filter state | C29 – C32 |
+| design.md › 5 Filter state | C29 – C32, 12.2 The newest text equals an older one |
 | design.md › 6 View model and screen state (focus, label reloads) | C34, C35, C36 |
 | design.md › 7 Dragging | C12 – C16, C33, C37, C45, C53 |
-| design.md › 8 Filter components (single copy, focus, drop line with an open quick add) | A40, C39, C46 |
+| design.md › 8 Filter components (single copy, compact or wide, focus, drop line with an open quick add) | A40, C39, C46, 11.3 |
 | design.md › 9 `core/ui` additions | C42, C43 |
 | design.md › 10 The label list | C40, C41 |
 | design.md › 12 Test doubles | C09, C10, C11 |
@@ -580,7 +596,7 @@ test in the repo already covers.
 - Must fail when: the waiting moves live outside the query client and survive `clear()`.
 
 ### A39: The desktop header has the filter controls in order
-- Source: specs/web-board-view > Board header on tablet and desktop > Board with cards; specs/web-board-filter > Filter controls on tablet and desktop
+- Source: specs/web-board-view > Board header on tablet and desktop > Board with cards; specs/web-board-filter > Wide filter controls
 - Level: feature
 - Arrange: board loaded, not a phone.
 - Act: none.
@@ -588,7 +604,7 @@ test in the repo already covers.
 - Must fail when: the controls come after "Refresh", or the X always shows on desktop.
 
 ### A40: The phone app bar has the filter buttons, and only one copy exists
-- Source: specs/web-board-view > Board app bar on phones > Phone app bar; specs/web-board-filter > Filter controls on phones > Nothing selected; design.md › 8
+- Source: specs/web-board-view > Board app bar on phones > Phone app bar; specs/web-board-filter > Compact filter controls > Nothing selected; design.md › 8
 - Level: feature
 - Arrange: `isPhone: true`, board loaded.
 - Act: none.
@@ -668,7 +684,7 @@ test in the repo already covers.
 - Must fail when: the search is debounced, or calls the backend.
 
 ### A50: "Clear search" empties the field and keeps focus
-- Source: specs/web-board-filter > Filter controls on tablet and desktop > Clear the text
+- Source: specs/web-board-filter > Wide filter controls > Clear the text
 - Level: feature
 - Arrange: type "token" on desktop.
 - Act: press "Clear search".
@@ -676,7 +692,7 @@ test in the repo already covers.
 - Must fail when: focus is lost with the removed button.
 
 ### A51: The label button carries the number of selected labels
-- Source: specs/web-board-filter > Filter controls on tablet and desktop > One label selected; Filter controls on phones > Two labels selected; design.md › 8
+- Source: specs/web-board-filter > Wide filter controls > One label selected; Compact filter controls > Two labels selected; design.md › 8
 - Level: feature
 - Arrange: parameterized: desktop with `api`; phone with `api` and `bug`.
 - Act: none.
@@ -684,15 +700,15 @@ test in the repo already covers.
 - Must fail when: the plural is wrong ("1 labels"), or the badge number is read out twice.
 
 ### A52: X never closes the phone search field
-- Source: specs/web-board-filter > Phone search field > X on an empty field
+- Source: specs/web-board-filter > Compact search field > X on an empty field
 - Level: feature
 - Arrange: phone.
 - Act: press the app bar's "Search cards". Type "token", press "Clear search", then press it again.
-- Expect: after opening, the field has focus, the app bar button has `aria-expanded="true"` and "Clear search" already shows. After each press the field is open and empty.
+- Expect: after opening, the field has focus, the app bar button has `aria-expanded="true"` and "Clear search" already shows. After typing, the field has "token" and only 127 and 109 show. After each press the field is open and empty.
 - Must fail when: X closes the empty field, or only shows with text.
 
 ### A53: The phone search icon closes the field and clears the text
-- Source: specs/web-board-filter > Phone search field > Closing
+- Source: specs/web-board-filter > Compact search field > Closing
 - Level: feature
 - Arrange: phone, started with "token" and `api`.
 - Act: press the app bar's "Search cards".
@@ -700,7 +716,7 @@ test in the repo already covers.
 - Must fail when: closing keeps the hidden text active, or clears the labels too.
 
 ### A54: A phone board with a search text starts with the field open
-- Source: specs/web-board-filter > Phone search field > Starting with a text; design.md › 8
+- Source: specs/web-board-filter > Compact search field > Starting with a text; design.md › 8
 - Level: feature
 - Arrange: phone, started with "token".
 - Act: none.
@@ -788,7 +804,7 @@ test in the repo already covers.
 - Must fail when: the phone uses the desktop text, or labels alone are called a search.
 
 ### A65: Desktop shows the text and the sorted labels in the bar
-- Source: specs/web-board-filter > Active filters > Desktop
+- Source: specs/web-board-filter > Active filters > Chips with wide controls
 - Level: feature
 - Arrange: desktop, started with the text "websocket" and the labels `web`, then `api`. No card matches, so no tile repeats the label names.
 - Act: none.
@@ -796,15 +812,15 @@ test in the repo already covers.
 - Must fail when: chips follow the order of selection, or have a remove button on desktop.
 
 ### A66: A phone chip removes its own label
-- Source: specs/web-board-filter > Active filters > Remove a chip on a phone
+- Source: specs/web-board-filter > Active filters > Remove a chip with compact controls
 - Level: feature
 - Arrange: phone, started with `web`, then `api`.
 - Act: press "Remove “api” from the filter".
-- Expect: before: the buttons for `api` and `web` in this order, both before `filter-result`. After: only the one for `web`, and `onFilterChange` was called last with only `web`.
+- Expect: before: the buttons for `api` and `web` in this order, both before `filter-result`. Each label shows once outside the columns. After: only the button and the label for `web`, and `onFilterChange` was called last with only `web`.
 - Must fail when: removing goes by index in the unsorted list, which removes `web`.
 
 ### A67: "Clear filters" clears everything but keeps the phone field open
-- Source: specs/web-board-filter > Clear filters > Clear on a phone
+- Source: specs/web-board-filter > Clear filters > Clear with compact controls
 - Level: feature
 - Arrange: phone, started with "token" and `api`.
 - Act: press "Clear filters".
@@ -908,7 +924,7 @@ test in the repo already covers.
 - Must fail when: the queue ignores the running delete, or drops the moves when the delete starts.
 
 ### A80: A cleared search is closed after the window shrinks to a phone
-- Source: specs/web-board-filter > Phone search field > Shrinking a wide window; decisions.md D44 (d)
+- Source: specs/web-board-filter > Compact search field > Shrinking a wide window; decisions.md D44 (d)
 - Level: feature
 - Arrange: desktop.
 - Act: type "token", press "Clear search", switch to phone.
@@ -1132,11 +1148,11 @@ test in the repo already covers.
 - Unit under test: `targetAtPoint`
 - Technique: boundary values
 - Arrange:
-  - (a) An area x 0–616, y 50–900. Two columns, x 0–300 and 316–616, top 50. The second is empty.
+  - (a) An area x 0–616, y 50–900. Two columns, x 0–300 with top 50 and x 316–616 with top 66. The second is empty.
   - (b) An area x 0–900, y 50–900. Two scrolled, empty columns: x -200–100, top -300; and x 800–1100, top 50.
-- Act: (a) x = 0, 300, 308 and 316; y = 49, 50, 900 and 901; no columns at all. (b) The points (-10, 100), (50, 40), (50, 100), (900, 100) and (950, 100).
-- Expect: (a) x: first, first, `null`, second with index 0. y: `null`, inside, inside, `null`. No columns: `null`. (b) `null`, `null`, first, second, `null`.
-- Must fail when: the space below a short column is outside, the gap between columns snaps to a neighbor, or the part of a column outside the board area takes drops.
+- Act: (a) x = 0, 300, 308 and 316; y = 49, 50, 65, 66, 900 and 901 in each column; no columns at all. (b) The points (-10, 100), (50, 40), (50, 100), (900, 100) and (950, 100).
+- Expect: (a) x: first, first, `null`, second with index 0. y: `null`, only the first at 50 and 65, both at 66 and 900, `null`. No columns: `null`. (b) `null`, `null`, first, second, `null`.
+- Must fail when: the space below a short column is outside, the gap between columns snaps to a neighbor, the column's own top is ignored, or the part of a column outside the board area takes drops.
 
 ### C14: Arrow keys move the target
 - Source: specs/web-card-drag-drop > Moving a card with the keyboard; decisions.md D15
@@ -1164,8 +1180,8 @@ test in the repo already covers.
 - Unit under test: `scrollableSides`
 - Technique: boundary values
 - Arrange: `clientWidth` 390, `scrollWidth` 1240, so the end is at 850.
-- Act: `left` 0, 0.5, 400, 849.5, 850; and content that fits (`scrollWidth` 390).
-- Expect: right only, right only, both, left only, left only; and none.
+- Act: `left` 0, 0.5, 1, 400, 849, 849.5, 850; and content that fits (`scrollWidth` 390).
+- Expect: right only three times, both, left only three times; and none.
 - Must fail when: fractional scroll positions leave the hint on at the end.
 
 ### C17: Folded, normalized contains
@@ -1239,8 +1255,8 @@ test in the repo already covers.
 - Arrange:
   - (a) The board loaded.
   - (b) The board loaded and no mounted view. A load started before the move is held. As in A24, it answers with the board as it was before the move.
-- Act: (a) two failing moves in a row (`other`), then, after the reload, a successful move. (b) A successful move, then release the old load.
-- Expect: (a) exactly one more load after both failures, and none after the success. (b) The cached board has the move, also when nothing is loading anymore, and no message is called.
+- Act: (a) two failing moves in a row (`other`), then, after the reload, a successful move. Then a move fails, and while its reload is held, a second move fails with `outOfRange` and a third one is saved. Then one more move fails with `other`. (b) A successful move, then release the old load.
+- Expect: (a) exactly one more load after both failures, and none after the success. The stale move gets its own load, only after the third move has ended, and `onStale` is called for it once, also after the last failure. (b) The cached board has the move, also when nothing is loading anymore, and no message is called.
 - Must fail when: the mark isn't cleared after a reload, so every later save loads the board again; or nobody cancels the old load without a mounted view, so it takes the saved move back.
 
 ### C24: Forgotten moves are silent
@@ -1274,7 +1290,7 @@ test in the repo already covers.
 - Technique: equivalence classes
 - Arrange: hold a first move within "To do". Queue a second one from "Review" to "Done", then take its card (case b: its target column) out of the cached board. The first move's response doesn't cover these columns, so it can't put them back. Case (c): remove the board from the cache instead.
 - Act: release the first move.
-- Expect: (a), (b) the second move isn't sent; after a reload `onStale` is called for it. (c) It is sent with the plan's `index`.
+- Expect: (a), (b) the second move isn't sent; after a reload `onStale` is called for it. (c) It is sent with the plan's `index`, no message is called, and the board isn't loaded.
 - Must fail when: the queue sends a request it knows to be wrong, or gives up when the board isn't cached.
 
 ### C27: A failure after the board was removed from the cache
@@ -1314,7 +1330,7 @@ test in the repo already covers.
 - Must fail when: a late echo overwrites what the user typed on, labels are compared in order, or every value ever reported is ignored forever, so Back to an earlier filter does nothing.
 
 ### C30: Opening and closing the search
-- Source: design.md › 5 (`isSearchOpen`); specs/web-board-filter > Phone search field; decisions.md D31, D44 (d)
+- Source: design.md › 5 (`isSearchOpen`); specs/web-board-filter > Compact search field; decisions.md D31, D44 (d)
 - Level: feature
 - Unit under test: `useBoardFilter`
 - Technique: state transition
@@ -1411,7 +1427,7 @@ test in the repo already covers.
 - Must fail when: the text outlives the popover.
 
 ### C39: The filter survives a change between phone and desktop
-- Source: design.md › 8 ("once, for the current layout"), 5 ("a phone never has a hidden active search")
+- Source: design.md › 8 ("once, for the current layout"), 5 ("the compact controls never have a hidden active search")
 - Level: feature (through `renderBoardView`, then `setPhone` of the `matchMedia` stub)
 - Unit under test: `BoardViewScreen`
 - Technique: state transition
@@ -1460,7 +1476,7 @@ test in the repo already covers.
 - Technique: equivalence classes
 - Arrange: `OptionListSkeleton` inside a `role="dialog"`; `DropIndicator` with a `data-testid`.
 - Act: render.
-- Expect: the skeleton rows add no text and no accessible element. The `DropIndicator` element can be found by that test ID.
+- Expect: the skeleton has as many rows as asked for, and they add no text and no accessible element. The `DropIndicator` element can be found by that test ID.
 - Must fail when: `DropIndicator` drops the props it is given, or the skeleton is read out.
 
 ### C44: What is reported when the reload finds no board
@@ -1568,8 +1584,106 @@ test in the repo already covers.
 - Technique: decision table
 - Arrange: hold the next `loadBoard`, press "Refresh", then lift 115 with Space. In (a), (b) and (d) also press Right, which targets the third place in "Review".
 - Act / Expect: change the board with `changeBoard`, release the load, then:
-  - (a) 106 is gone → "CRD-115, position 2 of 2 in Review." is announced, and `drop-indicator` is after 104. Space sends "Review" and position 1
+  - (a) 106 is gone → "CRD-115, position 2 of 2 in Review." is announced, and `drop-indicator` is after 104. Space sends "Review" and position 1. The same in the card's own column: 127 is lifted and 124 goes → "CRD-127, position 3 of 3 in To do.", no `drop-indicator`, and Space sends nothing
   - (b) "Review" is now named "QA" → nothing new is announced. Space announces "CRD-115 dropped in QA, position 3 of 3."
   - (c) "In progress" is now named "Doing" → nothing new is announced. Escape announces "Move canceled. CRD-115 is back in Doing."
-  - (d) "Done" has one more card → nothing new is announced, the drag goes on, and Space sends "Review" and position 2
+  - (d) "Done" has one more card → nothing new is announced, the drag goes on, and Space sends "Review" and position 2. The same for a target that isn't at the end of its column: 118 is lifted and moved Right, and "Done" loses a card → Space sends "In progress" and position 0
 - Must fail when: the target index stays past the end of the column, the names are kept from the lift, or every change of the board ends the drag or is announced.
+
+## Tests added after the plan
+
+The tests of 11.3 and 12.2 were added for decisions that came up during the
+implementation. They have no `A` or `C` number. The comments in the test code name
+the task and the scenario, as the headings here do.
+
+### 11.3 Narrow window
+- Source: specs/web-board-filter > Compact and wide filter controls > Narrow window; decisions.md D45
+- Level: feature (`components/CompactFilter.test.tsx`, through `renderBoardView`, as for all tests of 11.3)
+- Arrange: width 700, without a filter.
+- Act: none.
+- Expect: the page header has the buttons "Search cards", "Filter by label", "Refresh" and "Board actions" in this order. The document has no textbox "Search cards" and no button "Labels".
+- Must fail when: the compact controls depend on the phone layout only, or they also render in the hidden app bar.
+
+### 11.3 Just below the limit
+- Source: specs/web-board-filter > Compact and wide filter controls > Just below the limit; decisions.md D45 (c)
+- Level: feature
+- Arrange: width 833.
+- Act: none.
+- Expect: the page header has the buttons "Search cards" and "Filter by label". There is no search field and no button "Labels".
+- Must fail when: the limit is lower than 834 px.
+
+### 11.3 At the limit
+- Source: specs/web-board-filter > Compact and wide filter controls > At the limit; decisions.md D45 (c)
+- Level: feature
+- Arrange: width 834.
+- Act: none.
+- Expect: the page header has the textbox "Search cards" and the button "Labels". There is no button "Search cards" or "Filter by label".
+- Must fail when: 834 px itself still counts as narrow.
+
+### 11.3 Labels in a narrow window
+- Source: specs/web-board-filter > Compact and wide filter controls > Labels in a narrow window; decisions.md D45 (b)
+- Level: feature
+- Arrange: width 700.
+- Act: open "Filter by label" and check `api`.
+- Expect: the dialog has "Show 6 cards", and "Remove “api” from the filter" comes before `filter-result`.
+- Must fail when: only the two buttons are compact, and the list or the chips still follow the phone layout.
+
+### 11.3 Window gets narrower with a filter
+- Source: specs/web-board-filter > Compact and wide filter controls > Window gets narrower with a filter
+- Level: feature
+- Arrange: width 1440. Type "token" and check `api` in the popover, then close it.
+- Act: `setWidth(700)`.
+- Expect: the page header has "Filter by label, 1 label selected". The search field contains "token", isn't in the page header and comes before `filter-result`. 127 and 109 still show.
+- Must fail when: the switch at 834 px loses the filter, or hides a search text that still filters.
+
+### 12.2 Holding Space
+- Source: specs/web-card-drag-drop > Moving a card with the keyboard > Holding Space; decisions.md D46
+- Level: feature (`components/SettledQuestions.test.tsx`, through `renderBoardView`)
+- Arrange: board loaded.
+- Act: parameterized on 115: (a) hold Space so that the key repeats four times, release it, press Space again. (b) Space, Right, then hold Space the same way and release it.
+- Expect: (a) while held and after the release, 115 is still lifted at its place: `card-gap` and `drag-copy` show, there is no `drop-indicator`, and the announcer has the "Picked up CRD-115. …" text. The next press announces "CRD-115 dropped in In progress, position 3 of 3." and nothing is sent. (b) 115 is dropped in "Review" and not lifted again. Sent once, with "Review" and position 2. `onOpenCard` isn't called in either case.
+- Must fail when: a repeated key press drops the card right after the lift, or lifts it again after the drop.
+
+### 12.2 Nothing to search after a failure
+- Source: specs/web-board-filter > Label list loading and failure > Nothing to search after a failure; decisions.md D47
+- Level: feature (`components/SettledQuestions.test.tsx`)
+- Arrange: desktop, label list `error` with an `onReload` spy.
+- Act: open "Labels", press "Try again", then `setLabelList` to `ready`.
+- Expect: with "Couldn't load your labels" there is no "Find a label", and "Try again" calls `onReload` once. Afterwards "Find a label" shows and the error is gone.
+- Must fail when: the field shows above the error, or stays hidden after the labels have loaded.
+
+### 12.2 The newest text equals an older one
+- Source: specs/web-board-filter > Filter handed back by the app > The newest text equals an older one; design.md › 5; decisions.md D48
+- Level: feature (`components/SettledQuestions.test.tsx` for the scenario, `hooks/useBoardFilter.echo.test.tsx` with `renderHook` for the cases below)
+- Unit under test: `useBoardFilter`
+- Technique: state transition
+- Arrange: a host that doesn't pass changes back by itself. For the scenario, `changeBoard` gives 106 a title without a "t", so that "t" and no filter show different cards.
+- Act: the scenario: type "t", "to", delete back to "t". The host then gives "t", "to", "t".
+- Expect: after every step the field contains "t" and all cards but 106 show. There are exactly three reports.
+- Cases of the hook:
+  - every echo in order: "t", "to", "t" are reported and given back → the text stays "t"
+  - labels: `api` is selected, unselected and selected again; the host gives these values back → `api` stays selected
+  - typing on between echoes: "t" and "to" are reported, the host gives "t", then "t" and "tx" are reported → "to", "t" and "tx" from the host change nothing
+  - an echo counts once: after all echoes of "t", "to", "t", the host gives "to" → "to"
+  - older values are removed: "t", "to", "tok" are reported, the host gives "to", which changes nothing, then "t" → "t"
+  - only the newest comes back: "t", "to", "t" are reported and the host gives "t", then "to" → still "t"; after "t" again, "to" → "to". This is the known limit in design.md › Risks
+  - the search field: on a phone, open it, type "t" and close it; the host gives "t", then "" → the text stays empty and the field closed
+  - a dropped label: the hook reports a filter without a gone label, then "t" is typed; the host gives that reported filter → the text stays "t"
+  - a repeated echo: the host gives "t" twice before "to" and "t" → the text stays "t"
+  - the first value repeated: "t" and "" are reported; the host gives "", "t", "" → the text stays empty
+  - labels repeated in another order: the host gives its last labels in another order → no change and no report
+  - a replacing value repeated: the host gives "vps", the user types "vp", the host gives "vps" again → "vp"
+  - a new value empties the list: "t" and "to" are reported, the host gives "vps" → "vps" without a report; then "t" → "t"
+  - same text, other labels: "t" and "to" are reported, the host gives "t" with `api` → "t" with `api`
+- Must fail when: an echo is matched with the newest equal value instead of the oldest, a repeated value of the host counts as an echo or as a change, or a new value leaves old echoes in the list.
+
+### Adversarial tests
+
+The adversarial pass (task 12.1) added tests in `*.adversary.test.ts(x)` files next to
+the code. Each one names its source in a comment, so they aren't listed one by one:
+
+- `api/cardMoveQueue.adversary.test.tsx`: reloads that replace each other, forgotten moves, other boards, the leave prompt
+- `components/BoardView.adversary.test.tsx`: keyboard and pointer drags, the messages, the filter bar
+- `hooks/useAutoScroll.adversary.test.tsx`: speed at each edge and refresh rate, start and stop
+- `hooks/useBoardFilter.adversary.test.tsx`: a host that renders again with its old filter
+- `utils/cardMoves.adversary.test.ts`: a moved card that a refresh took off the board
