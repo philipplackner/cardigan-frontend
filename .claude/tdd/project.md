@@ -9,6 +9,7 @@ scripts use.
 ## Schemas
 
 - Test-first schema: `careful-planning-tdd`
+- Test-first schema that also plans a stack of pull requests (`slices.md`): `careful-planning-tdd-stacked`
 - Plain schema (changes with nothing a test could observe): `careful-planning`
 - The `Workflow` line of a change (test-first or plain, and which parts) is in: `decisions.md` of the change
 
@@ -68,4 +69,6 @@ An area is a folder path passed to Vitest as a filter: one feature (`src/feature
 
 - Conventional Commits with a scope where it fits: `feat(boards): ...`, `fix(auth): ...`, `test(cards): ...`, `refactor: ...`, `build: ...`, `docs: ...`, `chore(deps): ...`. Imperative mood, lowercase, no trailing period.
 - One logical change per commit. Auth changes (`core/auth`, the HTTP client's auth handling) go in their own commits. Regenerated API code goes in its own commit with the spec change that caused it.
-- Commit only when the full check above passes. Commit locally only, never push, never amend, never `--no-verify`.
+- Commit only when the full check above passes. Never amend, never `--no-verify`. Push only when the Git Workflow section of `AGENTS.md` allows it.
+- In a change with several slices (`slices.md`), only a commit that fixes a lower slice gets the trailer `Slice: S<n>`, naming that slice.
+- `openspec/schemas/careful-planning-tdd-stacked/scripts/restack.sh` may rebase a change's slice branches. That is the one exception to any rule here against rewriting commits.
