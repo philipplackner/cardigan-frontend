@@ -255,8 +255,15 @@ Notes on `mutation`:
 - Conventional Commits with a scope where it fits: `feat(boards): ...`, `fix(auth): ...`, `refactor: ...`, `test(cards): ...`, `build: ...`, `docs: ...`, `chore(deps): ...`. Imperative mood, lowercase, no trailing period.
 - One logical change per commit. Auth changes (`core/auth`, the HTTP client's auth handling) go into their own commits.
 - Regenerated API code goes into its own commit together with the spec change that caused it.
-- Commit locally only. **Never push.** The user pushes.
-- Never amend or rewrite existing commits, never skip hooks (`--no-verify`), never commit `.env.local` or other secrets.
+- Push when the user asks for it, when opening a change's pull requests, or after `restack.sh` rebuilt a change's slice branches (then with `--force-with-lease`).
+- Never amend or rewrite existing commits, never skip hooks (`--no-verify`), never commit `.env.local` or other secrets. One exception: `openspec/schemas/careful-planning-tdd-stacked/scripts/restack.sh` may rebase the slice branches of a change.
+- A bug fix goes into the open pull request whose change made the code wrong, not into whatever branch is checked out. For slice branches, follow "After the pull requests are open" in `openspec/schemas/careful-planning-tdd-stacked/schema.yaml`.
+
+### Branches
+
+- `master` holds production-ready code.
+- `dev` holds candidates for production. It is the base branch of every OpenSpec change.
+- Each OpenSpec change gets one or more branches off `dev`, one per pull request, as its `slices.md` plans them.
 
 ---
 
