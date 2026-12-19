@@ -157,8 +157,8 @@ describe('parseCoverageArgs', () => {
       expect(options(['src/core']).compareBranch).toBeUndefined()
     })
 
-    it('compares against origin/master by default', () => {
-      expect(options(['--diff']).compareBranch).toBe('origin/master')
+    it('compares against origin/dev by default', () => {
+      expect(options(['--diff']).compareBranch).toBe('origin/dev')
     })
 
     it.each([
@@ -188,7 +188,7 @@ describe('parseCoverageArgs', () => {
         dirs: ['src/core'],
         lines: 80,
         branches: 70,
-        compareBranch: 'origin/master',
+        compareBranch: 'origin/dev',
       })
     })
 
@@ -211,7 +211,7 @@ describe('parseCoverageArgs', () => {
     it('does not take a directory after --diff as its value', () => {
       expect(options(['--diff', 'src/core'])).toMatchObject({
         dirs: ['src/core'],
-        compareBranch: 'origin/master',
+        compareBranch: 'origin/dev',
       })
     })
 

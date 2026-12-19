@@ -16,7 +16,7 @@ type ThresholdOption = (typeof THRESHOLD_OPTIONS)[number]
 
 const PERCENT = /^\d+(\.\d+)?$/
 
-export const DEFAULT_COMPARE_BRANCH = 'origin/master'
+export const DEFAULT_COMPARE_BRANCH = 'origin/dev'
 
 // Update both together: the date pins diff-cover's own dependencies.
 export const DIFF_COVER_VERSION = '11.0.4'
