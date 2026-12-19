@@ -104,7 +104,7 @@ gates:
         - package.json
         - package-lock.json
 
-baseBranch: master             # what turn and push compare against
+baseBranch: dev                # what turn and push compare against
 
 # The agent must ask before changing any of these, so it can't loosen a gate to
 # make its own change pass. Mirrored as `permissions.ask` in .claude/settings.json.
